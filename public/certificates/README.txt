@@ -1,0 +1,1 @@
+Đặt ảnh chứng chỉ của bạn vào thư mục này (ví dụ: excel.png, n8n.png, chatgpt.png, gemini.png, capcut.png), sau đó điền đường dẫn `/certificates/ten-file.png` vào trường `imageUrl` trong `src/data/portfolioData.ts`.

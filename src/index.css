@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme="dark"] {
+  --bg-canvas: #090b0f;
+  --bg-surface: #10141c;
+  --bg-surface-2: #161c27;
+  --border-subtle: #222938;
+  --border-strong: #323c52;
+  --text-primary: #eef1f6;
+  --text-secondary: #98a2b3;
+  --text-muted: #667085;
+  --accent-signal: #7c93ff;
+  --accent-cyan: #38bdf8;
+  --accent-live: #34d399;
+  --font-display: "Space Grotesk", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root[data-theme="light"] {
+  --bg-canvas: #f7f8fb;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eef2f8;
+  --border-subtle: #d9deea;
+  --border-strong: #bcc4d6;
+  --text-primary: #151a24;
+  --text-secondary: #5f697a;
+  --text-muted: #7a8496;
+  --accent-signal: #566fe8;
+  --accent-cyan: #1687bd;
+  --accent-live: #16865f;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: rgba(124, 147, 255, 0.2);
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  button,
+  a,
+  [tabindex] {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-signal);
+    outline-offset: 3px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural dot grid for AI studio canvas */
+.bg-dot-matrix {
+  background-image: radial-gradient(rgba(152, 162, 179, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root[data-theme="light"] .bg-dot-matrix {
+  background-image: radial-gradient(rgba(86, 111, 232, 0.16) 1px, transparent 1px);
+}
+
+/* Horizontal scrollbar hiding for mobile fallback track */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
