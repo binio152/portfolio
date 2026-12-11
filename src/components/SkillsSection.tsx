@@ -49,11 +49,11 @@ export function SkillsSection({ lang }: SkillsSectionProps) {
     <section
       id="skills"
       ref={sectionRef}
-      className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-12 sm:py-16 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-16 xl:py-20"
+      className="screen-section border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-12 sm:py-16 lg:py-16 xl:py-20"
     >
-      <div className="mx-auto w-full max-w-none px-4 sm:px-6 lg:px-16 xl:px-24">
+      <div className="page-shell showcase-shell">
         <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
+          <h2 className="section-title">
             {t(UI_COPY.skills.sectionTitle, lang)}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:text-lg">
@@ -67,10 +67,10 @@ export function SkillsSection({ lang }: SkillsSectionProps) {
             <article
               key={group.id}
               data-skill-card
-              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
             >
               <div>
-                <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+                <div className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
                   <img
                     src={group.imageUrl}
                     alt={t(group.imageAlt, lang)}

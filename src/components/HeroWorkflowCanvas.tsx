@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
+import { Pause, Play } from "lucide-react";
 import { Lang } from "../data/portfolioData";
 import { HeroToolsLoopComposition } from "../remotion/HeroToolsLoopComposition";
 
@@ -20,57 +21,54 @@ const STATIC_TOOLS = [
 ];
 
 export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
-  const playerRef = useRef<PlayerRef>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const player = useRef<PlayerRef>(null);
+  const [playing, setPlaying] = useState(true);
+  const [staticLayout, setStaticLayout] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 639px)").matches);
+  const playbackLabel = playing
+    ? lang === "vi" ? "Tạm dừng" : lang === "ko" ? "일시 정지" : "Pause"
+    : lang === "vi" ? "Phát" : lang === "ko" ? "재생" : "Play";
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(mq.matches);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 639px)");
+    const sync = () => setStaticLayout(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    let attempts = 0;
-    const startPlayback = () => {
-      const player = playerRef.current;
-      if (!player) return;
-
-      if (!player.isPlaying() && attempts < 20) {
-        player.play();
-      }
-      attempts += 1;
-    };
-
-    startPlayback();
-    const retryId = window.setInterval(startPlayback, 500);
-
-    return () => window.clearInterval(retryId);
-  }, [lang, theme, reducedMotion]);
-
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_0_40px_rgba(124,147,255,0.08)]">
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-2.5">
+    <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] workflow-panel">
+      <div className="workflow-toolbar">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[#34D399]" aria-hidden="true" />
-          <span className="font-mono-tech text-[11px] text-[var(--text-primary)]">
+          <span className="h-2 w-2 rounded-full bg-[var(--accent-live)]" aria-hidden="true" />
+          <span className="text-sm font-semibold text-[var(--text-primary)]">
             {lang === "ko" ? "일상 업무 도구 & AI" : lang === "vi" ? "Công cụ & AI hằng ngày" : "Daily AI & Office Stack"}
           </span>
         </div>
-        <span translate="no" className="font-mono-tech text-[11px] text-[var(--accent-signal)]">
-          Remotion Loop
-        </span>
+        {!staticLayout && (
+          <button
+            type="button"
+            className="workflow-toggle"
+            onClick={(event) => {
+              const instance = player.current;
+              if (!instance) return;
+              if (instance.isPlaying()) instance.pause();
+              else instance.play(event);
+              setPlaying(instance.isPlaying());
+            }}
+          >
+            {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+            {playbackLabel}
+          </button>
+        )}
       </div>
 
-      {reducedMotion ? (
-        <div className="bg-dot-matrix grid grid-cols-2 gap-2.5 bg-[var(--bg-canvas)] p-4 sm:grid-cols-4">
+      {staticLayout ? (
+        <div className="bg-dot-matrix grid grid-cols-2 gap-2 bg-[var(--bg-canvas)] p-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           {STATIC_TOOLS.map(({ name, icon }) => (
             <div
               key={name}
-              className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3 text-xs font-medium text-[var(--text-primary)]"
+              className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-2 text-xs font-medium text-[var(--text-primary)]"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white">
                 <img
@@ -84,10 +82,9 @@ export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
           ))}
         </div>
       ) : (
-        <div className="aspect-[16/10] w-full bg-[var(--bg-canvas)]">
+        <div className="aspect-[43/26] w-full bg-[var(--bg-canvas)]">
           <Player
-            key={`${lang}-${theme}`}
-            ref={playerRef}
+            ref={player}
             component={HeroToolsLoopComposition}
             inputProps={{ lang, theme }}
             durationInFrames={240}
@@ -95,10 +92,9 @@ export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
             compositionHeight={520}
             fps={30}
             loop
-            autoPlay
+            autoPlay={playing}
             clickToPlay={false}
             spaceKeyToPlayOrPause={false}
-            controls={false}
             acknowledgeRemotionLicense
             style={{ width: "100%", height: "100%" }}
           />

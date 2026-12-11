@@ -57,22 +57,21 @@ export function JourneySection({ lang, theme }: JourneySectionProps) {
   return (
     <section
       id="journey"
-      className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-12 sm:py-16 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-16 xl:py-20"
+      className="screen-section border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-12 sm:py-16 lg:py-16 xl:py-20"
     >
-      <div className="mx-auto w-full max-w-none px-4 sm:px-6 lg:px-16 xl:px-24">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
-            {t(UI_COPY.journey.sectionTitle, lang)}
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:text-lg">
-            {t(UI_COPY.journey.sectionDesc, lang)}
-          </p>
-        </div>
-
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 lg:items-center">
+      <div className="page-shell feature-shell">
+        <div className="media-split grid grid-cols-1 gap-8 lg:items-center lg:gap-10">
           {/* Left: Clean Single-Line Vertical Timeline (3 Milestones) */}
-          <div className="lg:col-span-5">
-            <div className="relative ml-2.5 space-y-5 border-l border-[var(--border-subtle)] pl-7">
+          <div className="min-w-0">
+            <div className="max-w-2xl">
+              <h2 className="section-title">
+                {t(UI_COPY.journey.sectionTitle, lang)}
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:text-lg">
+                {t(UI_COPY.journey.sectionDesc, lang)}
+              </p>
+            </div>
+            <div className="relative ml-2.5 mt-7 space-y-5 border-l border-[var(--border-subtle)] pl-7">
               {EXPERIENCE_STAGES.map((stage) => {
                 const selected = stage.id === activeStageId;
                 return (
@@ -117,7 +116,7 @@ export function JourneySection({ lang, theme }: JourneySectionProps) {
           </div>
 
           {/* Right: Live Remotion Player */}
-          <div className="lg:col-span-7">
+          <div className="min-w-0">
             <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">

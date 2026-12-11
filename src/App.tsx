@@ -8,20 +8,21 @@ import { Hero } from "./components/Hero";
 import { JourneySection } from "./components/JourneySection";
 import { SkillsSection } from "./components/SkillsSection";
 import { CertificatesSection } from "./components/CertificatesSection";
-import { ContactFooter } from "./components/ContactFooter";
+import { Footer } from "./components/Footer";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export type Theme = "dark" | "light";
 
 export function App() {
+  const [certificatesPinned, setCertificatesPinned] = useState(false);
   const [lang, setLang] = useState<Lang>(() => {
     const saved = window.localStorage.getItem("portfolio-lang");
     return saved === "en" || saved === "ko" ? saved : "vi";
   });
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = window.localStorage.getItem("portfolio-theme");
-    return saved === "light" ? "light" : "dark";
+    return saved === "dark" ? "dark" : "light";
   });
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101119" : "#f7f7fa");
     window.localStorage.setItem("portfolio-theme", theme);
   }, [theme]);
 
@@ -62,9 +63,9 @@ export function App() {
         <Hero lang={lang} theme={theme} />
         <JourneySection lang={lang} theme={theme} />
         <SkillsSection lang={lang} />
-        <CertificatesSection lang={lang} />
+        <CertificatesSection lang={lang} onPinChange={setCertificatesPinned} />
       </main>
-      <ContactFooter lang={lang} />
+      <Footer lang={lang} certificatesPinned={certificatesPinned} />
     </div>
   );
 }

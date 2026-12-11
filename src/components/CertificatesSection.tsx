@@ -7,9 +7,10 @@ import { CERTIFICATES, Lang, UI_COPY, t, type CertificateItem } from "../data/po
 
 interface CertificatesSectionProps {
   lang: Lang;
+  onPinChange: (pinned: boolean) => void;
 }
 
-export function CertificatesSection({ lang }: CertificatesSectionProps) {
+export function CertificatesSection({ lang, onPinChange }: CertificatesSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -44,7 +45,10 @@ export function CertificatesSection({ lang }: CertificatesSectionProps) {
             ease: "none",
             scrollTrigger: {
               trigger: section,
-              start: "top top",
+              // Allow for scroll rounding when an anchor lands at the sticky header.
+              start: () => "top top+=" + (Math.ceil(document.querySelector("header")?.getBoundingClientRect().height ?? 0) + 1),
+              onToggle: (trigger) => onPinChange(trigger.isActive),
+              onRefresh: (trigger) => onPinChange(trigger.isActive),
               pin: true,
               scrub: 0.75,
               anticipatePin: 1,
@@ -60,10 +64,11 @@ export function CertificatesSection({ lang }: CertificatesSectionProps) {
               },
             },
           });
+          return () => onPinChange(false);
         }
       );
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [onPinChange] }
   );
 
   useEffect(() => {
@@ -103,12 +108,12 @@ export function CertificatesSection({ lang }: CertificatesSectionProps) {
     <section
       id="certificates"
       ref={sectionRef}
-      className="relative border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-12 sm:py-16 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-16 xl:py-20"
+      className="screen-section certificates-section relative bg-[var(--bg-canvas)]"
     >
-      <div className="mx-auto w-full max-w-none px-4 sm:px-6 lg:px-16 xl:px-24">
+      <div className="page-shell showcase-shell">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-4xl">
-            <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
+            <h2 className="section-title">
               {t(UI_COPY.certificates.sectionTitle, lang)}
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:text-lg">
@@ -145,7 +150,7 @@ export function CertificatesSection({ lang }: CertificatesSectionProps) {
         {/* Horizontal Scroll Viewport */}
         <div
           ref={scrollContainerRef}
-          className="no-scrollbar mt-9 overflow-x-auto md:overflow-hidden"
+          className="no-scrollbar mt-6 overflow-x-auto md:overflow-hidden"
         >
           <div
             ref={trackRef}
@@ -282,7 +287,7 @@ export function CertificatesSection({ lang }: CertificatesSectionProps) {
                 href={previewCert.verifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-signal)] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(86,111,232,0.16)] hover:brightness-105"
+                className="inline-flex items-center gap-1.5 primary-action"
               >
                 <span>{t(UI_COPY.certificates.verifyCta, lang)}</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

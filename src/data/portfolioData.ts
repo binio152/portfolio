@@ -41,14 +41,12 @@ export const UI_COPY = {
     journey: { vi: "Kinh nghiệm & Đào tạo", en: "Experience", ko: "경력 & 교육" },
     skills: { vi: "Kỹ năng", en: "Skills", ko: "기술" },
     certificates: { vi: "Chứng chỉ", en: "Certificates", ko: "자격증" },
-    contact: { vi: "Liên hệ", en: "Contact", ko: "연락처" },
     downloadCv: { vi: "Tải CV", en: "Resume", ko: "이력서" },
   },
   hero: {
-    headline: { vi: "Hỗ trợ văn phòng chuyên nghiệp với tư duy dữ liệu và công nghệ AI.", en: "Professional office support with data and AI capabilities.", ko: "데이터와 AI 역량을 갖춘 전문 사무 지원." },
+    headline: { vi: "Hỗ trợ văn phòng với tư duy dữ liệu và công nghệ AI.", en: "Office support with data and AI capabilities.", ko: "데이터와 AI 역량을 갖춘 사무 지원." },
     subheadline: { vi: "Excel, Google Workspace, n8n và các AI Agent hỗ trợ quản lý hồ sơ, thống kê số liệu, soạn thảo tài liệu, tối ưu quy trình hành chính và xử lý công việc đa phương tiện cơ bản.", en: "Excel, Google Workspace, n8n, and AI assistants support records management, reporting, document drafting, office administration, and basic multimedia tasks.", ko: "Excel, Google Workspace, n8n 및 AI 도구를 활용해 서류 관리, 데이터 보고, 문서 작성, 사무 행정 및 기본 멀티미디어 업무를 지원합니다." },
     ctaPrimary: { vi: "Xem kinh nghiệm & đào tạo", en: "View experience", ko: "경력 및 교육 보기" },
-    ctaSecondary: { vi: "Liên hệ trao đổi", en: "Contact me", ko: "연락하기" },
   },
   journey: {
     sectionTitle: { vi: "Kinh nghiệm & Đào tạo", en: "Experience & Education", ko: "경력 및 교육" },
@@ -57,19 +55,13 @@ export const UI_COPY = {
     reducedMotionNote: { vi: "Chế độ giảm chuyển động đang bật — hiển thị bản tóm tắt tĩnh.", en: "Reduced motion enabled — showing accessible summary.", ko: "움직임 줄이기 모드가 켜져 있어 정적 요약을 표시합니다." },
   },
   skills: {
-    sectionTitle: { vi: "Kỹ năng chuyên môn & Minh họa", en: "Core Office Skills & Visuals", ko: "핵심 업무 기술 및 사례" },
+    sectionTitle: { vi: "Kỹ năng chuyên môn", en: "Core Office Skills", ko: "핵심 업무 기술" },
     sectionDesc: { vi: "Tập trung vào sự chỉn chu trong thống kê dữ liệu, soạn thảo hành chính, tự động hóa công việc lặp lại và xử lý tài liệu cơ bản.", en: "Focused on accurate data reporting, structured administration, everyday automation, and clean internal documents.", ko: "정확한 데이터 보고, 체계적인 행정 업무, 반복 작업 자동화 및 기본 문서 작성 능력에 중점을 둡니다." },
   },
   certificates: {
     sectionTitle: { vi: "Chứng chỉ đã hoàn thành", en: "Verified Certificates", ko: "취득 자격증" },
     sectionDesc: { vi: "Cuộn ngang qua 14 chứng chỉ thực tế; nhấn vào ảnh để phóng to hoặc xem chi tiết.", en: "Scroll through 14 verified credentials; click any image to zoom or view details.", ko: "14개의 자격증을 가로로 확인하세요. 이미지를 선택하면 확대하거나 상세 내용을 볼 수 있습니다." },
     verifyCta: { vi: "Xem chi tiết", en: "View details", ko: "자세히 보기" },
-  },
-  contact: {
-    heading: { vi: "Sẵn sàng đồng hành cùng đội ngũ hành chính, văn phòng và đào tạo.", en: "Ready to support office administration and training teams.", ko: "행정, 사무 및 교육 팀과 함께할 준비가 되어 있습니다." },
-    desc: { vi: "Cơ hội phù hợp tại các vị trí Hành chính – Văn phòng, Thống kê dữ liệu, hỗ trợ vận hành tại TP.HCM và các tổ chức Việt – Hàn.", en: "Suitable opportunities in Office Administration, Reporting, Work Coordination, or Operations Support in Vietnam.", ko: "호치민과 베트남–한국 조직에서 행정·사무, 데이터 보고, 업무 조율 또는 운영 지원 분야의 기회를 찾고 있습니다." },
-    copyEmail: { vi: "Sao chép Email", en: "Copy Email", ko: "이메일 복사" },
-    copied: { vi: "Đã sao chép email: binhtran.connect@gmail.com", en: "Copied: binhtran.connect@gmail.com", ko: "복사 완료: binhtran.connect@gmail.com" },
   },
 };
 
