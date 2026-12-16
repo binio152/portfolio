@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="silk" x1=".15" y1=".2" x2=".85" y2=".8">
+ <stop stop-color="#d1deff"/><stop offset=".19" stop-color="#8095ff"/><stop offset=".26" stop-color="#ffdfef"/><stop offset=".37" stop-color="#ccdafe"/><stop offset=".57" stop-color="#b8a9ff"/><stop offset=".7" stop-color="#779dff"/><stop offset=".78" stop-color="#cffaff"/><stop offset=".94" stop-color="#ffcdf8"/><stop offset="1" stop-color="#ae98ff"/></linearGradient>
+ <linearGradient id="fade" x2=".95" y2=".45"><stop stop-color="white" stop-opacity="0"/><stop offset=".45" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity=".15"/></linearGradient>
+ <path id="wave" d="M-20 967 C270 494 281 849 541 291 S953 285 1290 48 C1140 339 1075 890 646 786 S146 808 -20 967Z"/>
+</defs>
+<g fill="url(#silk)" stroke="url(#fade)" stroke-width="4">
+<use href="#wave" opacity=".64"/><use href="#wave" transform="translate(3 6)" fill="url(#fade)" opacity=".78"/>
+<use href="#wave" transform="translate(60 -36) rotate(9 600 490)" opacity=".44"/>
+<use href="#wave" transform="translate(60 -32) rotate(9 600 490)" fill="url(#fade)" opacity=".8"/>
+<path d="M0 967 Q230 720 495 803 T1200 456 Q910 880 570 829 T0 967" opacity=".7"/>
+</g></svg>

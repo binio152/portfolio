@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -27,6 +27,11 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = {
+      vi: "Trần Xuân Bình — Portfolio Văn phòng, Thống kê & Trợ lý AI",
+      en: "Tran Xuan Binh — Office, Reporting & AI Support",
+      ko: "쩐 쑤안 빈 — 사무, 데이터 보고 및 AI 지원",
+    }[lang];
     window.localStorage.setItem("portfolio-lang", lang);
     // Recompute ScrollTrigger positions after language text length or fonts settle
     const id = window.requestAnimationFrame(() => {
@@ -61,7 +66,7 @@ export function App() {
       />
       <main id="main-content">
         <Hero lang={lang} theme={theme} />
-        <JourneySection lang={lang} theme={theme} />
+        <JourneySection lang={lang} />
         <SkillsSection lang={lang} />
         <CertificatesSection lang={lang} onPinChange={setCertificatesPinned} />
       </main>

@@ -16,13 +16,22 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
 
   useEffect(() => {
     const sections = document.querySelectorAll<HTMLElement>(".screen-section");
-    const observer = new IntersectionObserver((entries) => {
-      const current = entries.find((entry) => entry.isIntersecting);
-      if (current) setActiveSection('#' + current.target.id);
-    }, { rootMargin: "-28% 0px -68% 0px" });
-
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    let observer: IntersectionObserver;
+    const observe = () => {
+      observer?.disconnect();
+      const offset = Math.round(window.innerHeight * .3);
+      observer = new IntersectionObserver(entries => {
+        const current = entries.find(entry => entry.isIntersecting);
+        if (current) setActiveSection("#" + current.target.id);
+      }, { rootMargin: `-${offset}px 0px -${window.innerHeight - offset - 2}px 0px` });
+      sections.forEach(section => observer.observe(section));
+    };
+    observe();
+    window.addEventListener("resize", observe);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", observe);
+    };
   }, []);
 
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -49,8 +58,8 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
       </a>
 
       <div className="page-shell chrome-shell site-header-row flex items-center justify-between gap-2">
-        <a href="#top" className="flex min-w-0 items-center gap-2 rounded-md text-[var(--text-primary)] transition-colors hover:text-[var(--accent-signal)]">
-          <span translate="no" className="chrome-mark size-8">
+        <a href="#top" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2 rounded-md text-[var(--text-primary)] transition-colors hover:text-[var(--accent-signal)]">
+          <span translate="no" className="chrome-mark">
             {PROFILE.brandMark}
           </span>
           <span className="font-display max-w-[140px] truncate text-sm font-semibold tracking-tight sm:max-w-none sm:text-base">
@@ -58,7 +67,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
           </span>
         </a>
 
-        <nav aria-label={lang === "ko" ? "주요 메뉴" : lang === "vi" ? "Điều hướng chính" : "Primary navigation"} className="hidden items-center gap-6 lg:flex">
+        <nav aria-label={lang === "ko" ? "주요 메뉴" : lang === "vi" ? "Điều hướng chính" : "Primary navigation"} className="primary-nav hidden items-center lg:flex">
           {navLinks.map((item) => (
             <a key={item.href} href={item.href} aria-current={activeSection === item.href ? "location" : undefined} className="section-link">
               {item.label}
@@ -97,7 +106,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
             rel="noopener noreferrer"
             className="header-cv hidden items-center gap-1.5 sm:inline-flex"
           >
-            <FileDown className="h-3.5 w-3.5 text-[var(--accent-signal)]" aria-hidden="true" />
+            <FileDown size={17} aria-hidden="true" />
             <span>{t(UI_COPY.nav.downloadCv, lang)}</span>
           </a>
 

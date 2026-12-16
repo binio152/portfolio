@@ -1,9 +1,9 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { ExternalLink, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
-import { CERTIFICATES, Lang, UI_COPY, t, type CertificateItem } from "../data/portfolioData";
+import { formatCertificateDate, CERTIFICATES, Lang, UI_COPY, t, type CertificateItem } from "../data/portfolioData";
 
 interface CertificatesSectionProps {
   lang: Lang;
@@ -11,6 +11,7 @@ interface CertificatesSectionProps {
 }
 
 export function CertificatesSection({ lang, onPinChange }: CertificatesSectionProps) {
+  const previewRef = useRef<HTMLDialogElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -24,8 +25,8 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
 
       mm.add(
         {
-          isDesktop: "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
-          isFallback: "(max-width: 767px), (prefers-reduced-motion: reduce)",
+          isDesktop: "(min-width: 1024px) and (min-height: 768px) and (prefers-reduced-motion: no-preference)",
+          isFallback: "(max-width: 1023px), (max-height: 767px), (prefers-reduced-motion: reduce)",
         },
         (context) => {
           const track = trackRef.current;
@@ -35,9 +36,18 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
 
           if (!context.conditions?.isDesktop) {
             gsap.set(track, { clearProps: "x" });
-            return;
+            const sync = () => {
+              const distance = container.scrollWidth - container.clientWidth;
+              const ratio = distance > 0 ? container.scrollLeft / distance : 0;
+              setProgress(ratio);
+              setActiveIndex(Math.round(ratio * (CERTIFICATES.length - 1)));
+            };
+            sync();
+            container.addEventListener("scroll", sync);
+            return () => container.removeEventListener("scroll", sync);
           }
 
+          container.scrollLeft = 0;
           const getDistance = () => Math.max(0, track.scrollWidth - container.clientWidth);
 
           gsap.to(track, {
@@ -73,35 +83,24 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
 
   useEffect(() => {
     if (!previewCert) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPreviewCert(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const dialog = previewRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
   }, [previewCert]);
 
   const nudgeHorizontal = (dir: -1 | 1) => {
     const container = scrollContainerRef.current;
-    if (!container) return;
-
-    if (
-      window.innerWidth < 768 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      container.scrollBy({ left: dir * 320, behavior: "smooth" });
+    const track = trackRef.current;
+    if (!container || !track) return;
+    const step = track.children[1].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
+    const st = ScrollTrigger.getAll().find(trigger => trigger.trigger === sectionRef.current);
+    if (!st) {
+      container.scrollBy({ left: dir * step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       return;
     }
-
-    const st = ScrollTrigger.getAll().find((t) => t.trigger === sectionRef.current);
-    if (st) {
-      const nextIdx = Math.max(0, Math.min(CERTIFICATES.length - 1, activeIndex + dir));
-      const targetProgress = nextIdx / (CERTIFICATES.length - 1);
-      const targetY = st.start + (st.end - st.start) * targetProgress;
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-      return;
-    }
-
-    window.scrollBy({ top: 360 * dir, behavior: "smooth" });
+    const distance = Math.max(1, track.scrollWidth - container.clientWidth);
+    const next = gsap.utils.clamp(0, 1, st.progress + dir * step / distance);
+    window.scrollTo({ top: st.start + (st.end - st.start) * next, behavior: "smooth" });
   };
 
   return (
@@ -111,17 +110,9 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
       className="screen-section certificates-section relative bg-[var(--bg-canvas)]"
     >
       <div className="page-shell showcase-shell">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-4xl">
-            <h2 className="section-title">
-              {t(UI_COPY.certificates.sectionTitle, lang)}
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:text-lg">
-              {t(UI_COPY.certificates.sectionDesc, lang)}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="section-title">{t(UI_COPY.certificates.sectionTitle, lang)}</h2>
+          <div className="gallery-nav">
             <span className="font-mono-tech tabular-nums text-xs text-[var(--text-secondary)]">
               {String(activeIndex + 1).padStart(2, "0")} /{" "}
               {String(CERTIFICATES.length).padStart(2, "0")}
@@ -150,7 +141,7 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
         {/* Horizontal Scroll Viewport */}
         <div
           ref={scrollContainerRef}
-          className="no-scrollbar mt-6 overflow-x-auto md:overflow-hidden"
+          className="no-scrollbar certificate-viewport"
         >
           <div
             ref={trackRef}
@@ -159,7 +150,7 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
             {CERTIFICATES.map((cert) => (
               <article
                 key={cert.id}
-                className="flex w-[90vw] max-w-[580px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:w-[540px] sm:p-6"
+                className="credential"
               >
                 <div>
                   {/* Real Coursera Certificate Image + Zoom Button */}
@@ -193,11 +184,11 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className="font-mono-tech text-xs font-medium sm:text-sm"
-                        style={{ color: cert.accentColor }}
+                        style={{ color: "color-mix(in srgb, " + cert.accentColor + " 35%, var(--text-primary))" }}
                       >
                         {t(cert.category, lang)}
                       </span>
-                      <span className="font-mono-tech text-xs text-[var(--text-muted)] sm:text-sm">{cert.date}</span>
+                      <span className="font-mono-tech text-xs text-[var(--text-muted)] sm:text-sm">{formatCertificateDate(cert.date, lang)}</span>
                     </div>
                     <h3 className="mt-1.5 text-lg font-semibold leading-snug text-[var(--text-primary)] sm:text-xl">
                       {cert.title}
@@ -231,7 +222,7 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
         {/* Desktop Scroll Progress Track */}
         <div
           aria-hidden="true"
-          className="mt-5 hidden h-1 w-full overflow-hidden rounded-full bg-[var(--bg-surface-2)] md:block"
+          className="credential-progress"
         >
           <div
             className="h-full bg-[var(--accent-signal)] transition-[width] duration-100"
@@ -242,12 +233,13 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
 
       {/* Lightbox Modal for Certificate Zoom */}
       {previewCert && (
-        <div
-          role="dialog"
+        <dialog
+          ref={previewRef}
+          onCancel={() => setPreviewCert(null)}
           aria-modal="true"
           aria-label={previewCert.title}
           onClick={() => setPreviewCert(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[var(--bg-canvas)]/90 p-4 backdrop-blur-sm"
+          className="credential-preview"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -259,7 +251,7 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
                   {previewCert.title}
                 </p>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  {previewCert.issuer} · {previewCert.date}
+                  {previewCert.issuer} · {formatCertificateDate(previewCert.date, lang)}
                 </p>
               </div>
               <button
@@ -278,7 +270,7 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
                 alt={previewCert.title}
                 width={1280}
                 height={720}
-                className="max-h-[75vh] w-full object-contain"
+                className="max-h-[72svh] w-full object-contain"
               />
             </div>
 
@@ -294,7 +286,7 @@ export function CertificatesSection({ lang, onPinChange }: CertificatesSectionPr
               </a>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   );

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
 import { Pause, Play } from "lucide-react";
 import { Lang } from "../data/portfolioData";
@@ -10,9 +10,9 @@ interface HeroWorkflowCanvasProps {
 }
 
 const STATIC_TOOLS = [
-  { name: "Gemini", icon: "/images/hero/gemini.png" },
   { name: "ChatGPT", icon: "/images/hero/chatgpt-new.png" },
   { name: "Claude", icon: "/images/hero/claude.png" },
+  { name: "Gemini", icon: "/images/hero/gemini.png" },
   { name: "n8n", icon: "/images/hero/n8n.png" },
   { name: "Excel", icon: "/images/hero/excel.png" },
   { name: "Workspace", icon: "/images/hero/google-workspace.png" },
@@ -40,7 +40,7 @@ export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
     <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] workflow-panel">
       <div className="workflow-toolbar">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[var(--accent-live)]" aria-hidden="true" />
+          <span className="window-dots" aria-hidden="true" />
           <span className="text-sm font-semibold text-[var(--text-primary)]">
             {lang === "ko" ? "일상 업무 도구 & AI" : lang === "vi" ? "Công cụ & AI hằng ngày" : "Daily AI & Office Stack"}
           </span>
@@ -58,13 +58,13 @@ export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
             }}
           >
             {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-            {playbackLabel}
+            <span className="sr-only">{playbackLabel}</span>
           </button>
         )}
       </div>
 
       {staticLayout ? (
-        <div className="bg-dot-matrix grid grid-cols-2 gap-2 bg-[var(--bg-canvas)] p-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+        <div className="static-tools grid grid-cols-2 gap-2 bg-[var(--bg-canvas)] p-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           {STATIC_TOOLS.map(({ name, icon }) => (
             <div
               key={name}
@@ -82,7 +82,7 @@ export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
           ))}
         </div>
       ) : (
-        <div className="aspect-[43/26] w-full bg-[var(--bg-canvas)]">
+        <div className="aspect-[43/26] w-full">
           <Player
             ref={player}
             component={HeroToolsLoopComposition}

@@ -1,112 +1,61 @@
-﻿import { useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { SkillWindow } from "./SkillWindow";
+import { useEffect, useState } from "react";
+import { ChartColumn, Workflow, PanelsTopLeft, Languages, ChevronDown } from "lucide-react";
 import { Lang, SKILL_GROUPS, UI_COPY, t } from "../data/portfolioData";
 
-interface SkillsSectionProps {
-  lang: Lang;
-}
+const icons = { sheets: ChartColumn, automation: Workflow, creative: PanelsTopLeft, engineering: Languages };
 
-export function SkillsSection({ lang }: SkillsSectionProps) {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(
-        {
-          reduceMotion: "(prefers-reduced-motion: reduce)",
-          normal: "(prefers-reduced-motion: no-preference)",
-        },
-        (context) => {
-          if (context.conditions?.reduceMotion) {
-            gsap.set("[data-skill-card]", { opacity: 1, y: 0 });
-            return;
-          }
-
-          gsap.set("[data-skill-card]", { opacity: 0, y: 24 });
-          ScrollTrigger.batch("[data-skill-card]", {
-            start: "top 86%",
-            once: true,
-            onEnter: (batch) =>
-              gsap.to(batch, {
-                opacity: 1,
-                y: 0,
-                duration: 0.65,
-                stagger: 0.08,
-                ease: "power3.out",
-                clearProps: "transform",
-              }),
-          });
-        }
-      );
-    },
-    { scope: sectionRef }
-  );
+export function SkillsSection({ lang }: { lang: Lang }) {
+  const [selected, setSelected] = useState(SKILL_GROUPS[0].id);
+  const [wide,setWide] = useState(()=>matchMedia("(min-width: 64rem)").matches);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 64rem)");
+    const expand = () => {setWide(desktop.matches); setCollapsed(false);};
+    desktop.addEventListener("change", expand);
+    return () => desktop.removeEventListener("change", expand);
+  }, []);
+  const active = SKILL_GROUPS.find(group => group.id === selected)!;
 
   return (
-    <section
-      id="skills"
-      ref={sectionRef}
-      className="screen-section border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-12 sm:py-16 lg:py-16 xl:py-20"
-    >
-      <div className="page-shell showcase-shell">
-        <div className="max-w-2xl">
-          <h2 className="section-title">
-            {t(UI_COPY.skills.sectionTitle, lang)}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:text-lg">
-            {t(UI_COPY.skills.sectionDesc, lang)}
-          </p>
-        </div>
-
-        {/* Balanced 2x2 Responsive Grid fitted cleanly inside 100vh on desktop */}
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-7">
-          {SKILL_GROUPS.map((group) => (
-            <article
-              key={group.id}
-              data-skill-card
-              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
-            >
-              <div>
-                <div className="aspect-[3/2] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-                  <img
-                    src={group.imageUrl}
-                    alt={t(group.imageAlt, lang)}
-                    width={960}
-                    height={540}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                </div>
-
-                <div className="mt-5">
-                  <p className="font-mono-tech text-xs text-[var(--accent-signal)] sm:text-sm">
-                    {t(group.subtitle, lang)}
-                  </p>
-                  <h3 className="mt-1 text-lg font-semibold text-[var(--text-primary)] sm:text-xl">
-                    {t(group.title, lang)}
+    <section id="skills" className="screen-section">
+      <div className="page-shell showcase-shell media-split grid grid-cols-1 items-center">
+        <div className="min-w-0">
+          <h2 className="section-title">{t(UI_COPY.skills.sectionTitle, lang)}</h2>
+          <p className="gallery-intro">{t(UI_COPY.skills.sectionDesc, lang)}</p>
+          <div className="skill-list">
+            {SKILL_GROUPS.map(group => {
+              const Icon = icons[group.id];
+              const open = !collapsed && selected === group.id;
+              return (
+                <div key={group.id} className="skill-row">
+                  <h3>
+                    <button type="button" aria-expanded={open}
+                      aria-controls={group.id} onClick={() => {
+                        setCollapsed(open && !matchMedia("(min-width: 64rem)").matches);
+                        setSelected(group.id);
+                      }}>
+                      <Icon aria-hidden="true" size={22} />
+                      {t(group.title, lang)}
+                      <ChevronDown aria-hidden="true" size={18} />
+                    </button>
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                    {t(group.description, lang)}
-                  </p>
+                  <div id={group.id} hidden={!open} className="skill-info">
+                    {!wide && open && <SkillWindow group={group} lang={lang}/>}
+                    <strong>{t(group.subtitle,lang)}</strong>
+                    <p>{t(group.description, lang)}</p>
+                    <ul>
+                      {group.items.map((item, i) => (
+                        <li key={item}>{group.itemLabels?.[i] ? t(group.itemLabels[i], lang) : item}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-4">
-                {group.items.map((skill, index) => (
-                  <span
-                    key={skill}
-                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-                  >
-                    {group.itemLabels ? t(group.itemLabels[index], lang) : skill}
-                  </span>
-                ))}
-              </div>
-            </article>
-          ))}
+              );
+            })}
+          </div>
         </div>
+        {wide && <SkillWindow group={active} lang={lang}/>}
       </div>
     </section>
   );
