@@ -56,9 +56,9 @@ const stageArt=(id:string)=>"/images/story-ui/"+id+".webp";
 // Existing JourneySection chapter facts; shown here without importing the Remotion runtime.
 const stageDetails={
  "seoul-study":[
-      { label: { vi: "Chuyên ngành", en: "Major", ko: "전공" }, detail: { vi: "Kỹ thuật Máy tính", en: "Computer Engineering", ko: "컴퓨터공학" } },
+      { label: { vi: "Nền tảng kỹ thuật", en: "Technical Foundation", ko: "기술 기반" }, detail: { vi: "Kỹ thuật Máy tính và lập trình", en: "Computer Engineering and programming", ko: "컴퓨터공학 및 프로그래밍" } },
+      { label: { vi: "Tư duy dữ liệu", en: "Data Literacy", ko: "데이터 이해" }, detail: { vi: "Phân tích và xử lý thông tin", en: "Information analysis and processing", ko: "정보 분석 및 처리" } },
       { label: { vi: "Ngoại ngữ", en: "Languages", ko: "외국어" }, detail: { vi: "TOPIK 5 · Tiếng Anh B1", en: "TOPIK 5 · English B1", ko: "TOPIK 5 · 영어 B1" } },
-      { label: { vi: "Tư duy dữ liệu", en: "Data & Logic", ko: "데이터 및 논리" }, detail: { vi: "Phân tích và xử lý dữ liệu", en: "Analytical and data processing skills", ko: "분석 및 데이터 처리" } },
  ],
  "seoul-fullstack":[
       { label: { vi: "Frontend", en: "Frontend", ko: "프론트엔드" }, detail: { vi: "React, giao diện web", en: "React and web interfaces", ko: "React 및 웹 인터페이스" } },
