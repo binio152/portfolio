@@ -1,179 +1,130 @@
-import {inspection} from "./inspection";
 import * as T from "three";
 import gsap from "gsap";
-import {buildAtelier} from "./atelier";
-import {arrivalFacing,facingAt,focusDistance,groundHeight,homeDistance,isFocusIndex,pointAt,routeLength,walkDuration,type FocusIndex} from "./navigation";
-
+import {loadRoom,type RoomAsset} from "./room-asset";
 export type Theme="light"|"dark";
-export interface StoryScene{
- setProgress(progress:number):void;
+export interface StoryScene {
  setTheme(theme:Theme):void;
- /** Reports actual arrival. A superseding action or disposal resolves false. */
  navigate(index:number|null,options?:{reducedMotion?:boolean}):Promise<boolean>;
- focus(index:number|null):void;
  resize():void;
  dispose():void;
 }
-
-/** One invalidation-driven renderer, one owner of scene navigation. */
+type Station=0|1|2|null;
+const valid=(i:number|null):i is Station=>i===null||i===0||i===1||i===2;
+const clamp=T.MathUtils.clamp;
+const wrap=(n:number)=>((n+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+/** Camera-only scene. The GLB, not the old procedural atelier, owns all art. */
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,onFocus:(index:number|null)=>void=()=>{}):StoryScene|null{
- const context=canvas.getContext("webgl2",{alpha:true,antialias:true});
- if(!context)return null;
+ const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.1,55);
- // Neutral, broad cel lighting. No point-light stacks, bloom or render passes.
- const ambient=new T.HemisphereLight(0xedf3fa,0x9aa8b4,1.05);
- const key=new T.DirectionalLight(0xfff6ed,1.55);key.position.set(-4,8,5);key.castShadow=true;
- key.shadow.mapSize.set(512,512);
- Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:22});
- key.shadow.normalBias=.019;key.shadow.bias=-.00035;
- const rim=new T.DirectionalLight(0xb5d9e8,.43);rim.position.set(4,5,-5);
- scene.add(ambient,key,rim);
- const atelier=buildAtelier(scene);
- const bounds=new T.Box3().setFromObject(scene),corners:T.Vector3[]=[];
- for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new T.Vector3(x,y,z));
- const projected=new T.Vector3();
- const markerMaterial=new T.MeshBasicMaterial({color:0x8ce6e4,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- const marker=new T.Mesh(new T.RingGeometry(.18,.24,24),markerMaterial);
- marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
- let lastProgress=-1,current=0,width=0,height=0,raf=0,inView=false,disposed=false,lost=false,ready=false;
- const walk={distance:homeDistance(0)};
- let yaw=arrivalFacing(null,0),walking=false,direction=1,walkTween:gsap.core.Tween|undefined;
- type Navigation={index:FocusIndex|undefined;target:number;facing:number;resolve:(arrived:boolean)=>void;walkDone:boolean;cameraDone:boolean};
- let navigation:Navigation|undefined;
- const reduced=matchMedia("(prefers-reduced-motion: reduce)"),aim=new T.Vector3();
- const view={azimuth:.55,elevation:.385,x:-.38,y:1.48,width:15.12};
- const timeline=gsap.timeline({paused:true,defaults:{duration:.84,ease:"sine.inOut"}})
- .to(view,{azimuth:.17,elevation:.56,x:-.16,y:1.53,width:13.56},.08)
- .to(view,{azimuth:.43,elevation:.46,x:-.03,y:1.51,width:14.84},1.08)
- .to({},{duration:.08},1.92);
- const inspect=inspection(canvas,camera,request,onFocus,()=>cancelNavigation(),distance=>{void wander(distance)});
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.01,150);
+ const ambient=new T.HemisphereLight(0xedf3fa,0xb7b9b5,1.25),key=new T.DirectionalLight(0xfffaf3,1.7),rim=new T.DirectionalLight(0xc4dcf0,.28);
+ key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.00075;key.shadow.normalBias=.033;scene.add(ambient,key,key.target,rim);
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
+ let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:Station=null,committed:Station=null,tween:gsap.core.Tween|gsap.core.Timeline|undefined;
+ let pending:((ok:boolean)=>void)|undefined,complete=false;
+ const home=new T.Vector3(),aim=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3();
+ const overviewYaw=.22,overviewPitch=.12;let exteriorDistance=20;
+ const view={x:0,y:0,z:0,yaw:overviewYaw,pitch:overviewPitch,zoom:1,distance:20},ray=new T.Raycaster(),pointer=new T.Vector2();
+
+ const container=canvas.parentElement;
+ function request(){if(!raf&&room&&inView&&!document.hidden&&!lost&&!disposed)raf=requestAnimationFrame(render)}
+ function settle(ok:boolean){const done=pending;pending=undefined;complete=false;if(ok)committed=active;else active=committed;done?.(ok)}
+ function cancel(){tween?.kill();tween=undefined;settle(false)}
  function render(){
-  raf=0;if(!inView||document.hidden||disposed||lost||!width||!height)return;
-  const progress=reduced.matches?Math.round(current*2)/2:current;
-  if(lastProgress!==progress){
-   timeline.progress(progress);atelier.update(progress);renderer.shadowMap.needsUpdate=true;lastProgress=progress;
+  raf=0;if(!room||!inView||document.hidden||lost||disposed||!width||!height)return;
+  aim.set(view.x,view.y,view.z);const dist=view.distance;camera.near=Math.max(.03,dist-size.length()*2);camera.far=dist+size.length()*3;
+  camera.position.set(Math.sin(view.yaw)*Math.cos(view.pitch),Math.sin(view.pitch),Math.cos(view.yaw)*Math.cos(view.pitch)).multiplyScalar(dist).add(aim);camera.lookAt(aim);camera.updateMatrixWorld();
+  let half=0;const aspect=width/height;
+  // Fit projected model bounds around the overview center, not the focus point.
+  // Zoom is explicit; the overview always fits every angle including rear.
+  const homeCamera=scratch.copy(home).applyMatrix4(camera.matrixWorldInverse);
+  for(const c of corners){world.copy(c).applyMatrix4(camera.matrixWorldInverse).sub(homeCamera);half=Math.max(half,Math.abs(world.x),Math.abs(world.y)*aspect)}
+  half=half*1.075/view.zoom;
+  Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+  // Keep the expensive occlusion rays and DOM marker coordinates out of
+  // transitional frames. The physical picker still tests the live camera.
+  if(!tween&&!drag)for(let i=0;i<room.stations.length;i++){
+   const p=room.stations[i].point;scratch.copy(p).project(camera);
+   container?.style.setProperty("--spot-x"+i,(.5+scratch.x*.5)*100+"%");container?.style.setProperty("--spot-y"+i,(.5-scratch.y*.5)*100+"%");
+   container?.style.setProperty("--spot-visibility"+i,active===null&&visibleStation(i)?"visible":"hidden");
   }
-  atelier.explorer.pose(pointAt(walk.distance),yaw,walk.distance,walking);
-  const push=1-.018*Math.sin(progress*Math.PI*2)**2,span=Math.max(view.width,(11.96*width)/height)*push;
-  const halfHeight=span*height/width/2;
-  Object.assign(camera,{left:-span/2,right:span/2,top:halfHeight,bottom:-halfHeight});
-  aim.set(view.x,view.y,0);inspect.adjust(aim,view.azimuth,view.elevation);camera.updateProjectionMatrix();
-  camera.position.add(aim);camera.lookAt(aim);camera.updateMatrixWorld();
-  // Fit the whole room during orbit, even from rear/top angles. Focused
-  // shots intentionally crop; blend the wide fit away during their zoom.
-  const weight=inspect.fitWeight();
-  if(weight>.001){
-   let edge=1;for(const corner of corners){projected.copy(corner).project(camera);edge=Math.max(edge,Math.abs(projected.x)/.96,Math.abs(projected.y)/.96)}
-   const fit=1+(edge-1)*weight;
-   if(fit>1){camera.left*=fit;camera.right*=fit;camera.top*=fit;camera.bottom*=fit;camera.updateProjectionMatrix()}
-  }
-  renderer.render(scene,camera);inspect.project();
   if(!ready){ready=true;onReady(true)}
-  if(navigation?.walkDone&&navigation.cameraDone)deliverArrival(navigation);
+  if(complete)settle(true);
  }
- function request(){if(!raf&&inView&&!document.hidden&&!disposed&&!lost)raf=requestAnimationFrame(render)}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
- function cancelNavigation(){
-  walkTween?.kill();walkTween=undefined;inspect.cancel();walking=false;marker.visible=false;
-  if(navigation){const prior=navigation;navigation=undefined;prior.resolve(false)}
-  request();
- }
- function deliverArrival(n:Navigation){
-  if(navigation!==n||!n.walkDone||!n.cameraDone)return;
-  navigation=undefined;n.resolve(true);
- }
- function finish(n:Navigation){
-  if(navigation!==n||!n.walkDone||!n.cameraDone)return;
-  walk.distance=n.target;walking=false;yaw=n.facing;marker.visible=false;
-  if(!inView||document.hidden||!width||!height){deliverArrival(n);return}
-  // The detail receipt follows the actual final rendered view, not merely
-  // the tween clock. A later click can still supersede before that draw.
-  request();
- }
- function finishImmediately(){
-  if(!navigation)return;
-  const n=navigation;walkTween?.kill();walkTween=undefined;walk.distance=n.target;walking=false;
-  n.walkDone=true;yaw=n.facing;marker.visible=false;
-  if(n.index===undefined){n.cameraDone=true;finish(n);return}
-  inspect.transition(n.index,0,()=>{n.cameraDone=true;finish(n)});
- }
- function moveTo(target:number,index:FocusIndex|undefined,immediate:boolean):Promise<boolean>{
-  cancelNavigation();
-  const delta=target-walk.distance;
-  const facing=index===undefined?(Math.abs(delta)>.025?facingAt(target,Math.sign(delta)):yaw):arrivalFacing(index,current);
-  return new Promise(resolve=>{
-   const n:Navigation={index,target,facing,resolve,walkDone:false,cameraDone:index===undefined};navigation=n;
-   if(immediate||reduced.matches||!inView||document.hidden){finishImmediately();return}
-   direction=Math.sign(delta)||1;walking=Math.abs(delta)>.025;
-   const duration=walking?walkDuration(walk.distance,target):.48;
-   if(index===undefined&&walking){
-    const p=pointAt(target);marker.position.set(p.x,groundHeight(p)+.012,p.z);marker.visible=true;
-   }
-   walkTween=gsap.to(walk,{distance:target,duration,ease:"sine.inOut",onUpdate:()=>{
-    if(walking)yaw=facingAt(walk.distance,direction);request();
-   },onComplete:()=>{walkTween=undefined;n.walkDone=true;walking=false;yaw=n.facing;finish(n)}});
-   if(index!==undefined)inspect.transition(index,duration,()=>{n.cameraDone=true;finish(n)});
-   request();
-  });
+ function visibleStation(i:number){
+  if(!room)return false;const p=room.stations[i].point;
+  // Orthographic rays originate in the camera plane at the target's position.
+  pointer.copy(scratch.copy(p).project(camera));ray.setFromCamera(pointer,camera);
+  const d=ray.ray.direction.dot(world.copy(p).sub(ray.ray.origin));
+  const hit=ray.intersectObject(room.root,true).find(h=>h.distance>0);
+  return !hit||hit.distance>=d-room.stations[i].radius;
  }
  function navigate(index:number|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
-  if(disposed||lost||!isFocusIndex(index))return Promise.resolve(false);
-  const target=focusDistance(index,current);
-  if(!navigation&&Math.abs(walk.distance-target)<.0001&&inspect.isSettled(index))return Promise.resolve(true);
-  return moveTo(target,index,!!options?.reducedMotion);
+  if(!room||disposed||lost||!valid(index))return Promise.resolve(false);
+  cancel();active=index;
+  const station=index===null?null:room.stations[index],target=station?.aim??home;
+  const next={x:target.x,y:target.y,z:target.z,yaw:view.yaw+wrap((station?.yaw??overviewYaw)-view.yaw),pitch:station?.pitch??overviewPitch,zoom:station?.zoom??1,distance:station?.distance??exteriorDistance};
+  return new Promise(resolve=>{
+   pending=resolve;
+   if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;request();return}
+   const timeline=gsap.timeline({defaults:{ease:"power2.inOut",onUpdate:request},onComplete:()=>{tween=undefined;complete=true;request()}});
+   // Exit the previous authored close-up through its open sightline before
+   // rotating outside, align to the new view's sightline, then enter. This
+   // avoids cutting directly through the roof or rear walls.
+   if(view.distance<exteriorDistance*.92)timeline.to(view,{distance:exteriorDistance,zoom:1,duration:.30});
+   if(next.distance<exteriorDistance*.92){
+    timeline.to(view,{x:next.x,y:next.y,z:next.z,yaw:next.yaw,pitch:next.pitch,distance:exteriorDistance,zoom:1,duration:.32});
+    timeline.to(view,{distance:next.distance,zoom:next.zoom,duration:.48});
+   }else timeline.to(view,{...next,duration:.55});
+   tween=timeline;
+  });
  }
- function wander(distance:number):Promise<boolean>{
-  if(disposed||lost||!Number.isFinite(distance)||distance<0||distance>routeLength)return Promise.resolve(false);
-  if(!navigation&&Math.abs(walk.distance-distance)<.025)return Promise.resolve(true);
-  return moveTo(distance,undefined,false);
+ function setTheme(theme:Theme){const dark=theme==="dark";ambient.intensity=dark?1.03:1.25;key.intensity=dark?1.43:1.7;rim.intensity=dark?.38:.28;renderer.shadowMap.needsUpdate=true;request()}
+ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
+ let drag:{id:number;x:number;y:number;yaw:number;pitch:number}|undefined,moved=false;
+ function down(e:PointerEvent){if(!e.isPrimary||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch};moved=false;canvas.setPointerCapture(e.pointerId)}
+ function move(e:PointerEvent){if(!drag||drag.id!==e.pointerId){if(room)canvas.style.cursor=pick(e)!==null?"zoom-in":active!==null?"zoom-out":"grab";return;}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;if(!moved){cancel();moved=true;drag.yaw=view.yaw;drag.pitch=view.pitch}canvas.style.cursor="grabbing";
+ const close=view.distance<exteriorDistance*.5;
+ const station=active===null?null:room?.stations[active];
+ // A close-up is inside the exhibit opening; keep local look-around
+ // bounded. Reset to overview restores unrestricted external orbit.
+ const yaw=drag.yaw-dx/Math.max(width,1)*(close?1.4:Math.PI*2);
+ const pitch=drag.pitch+dy/Math.max(height,1)*(close?.7:1.35);
+ view.yaw=wrap(close&&station?station.yaw+clamp(wrap(yaw-station.yaw),-.20,.20):yaw);
+ view.pitch=close&&station?clamp(pitch,station.pitch-.12,station.pitch+.12):clamp(pitch,-.18,1.37);request()}
+ function end(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;canvas.style.cursor="grab";request()}}
+ function pick(e:MouseEvent):Station {
+  if(!room)return null;const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return null;
+  pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(pointer,camera);
+  let best=Infinity,index:Station=null;
+  for(let i=0;i<room.stations.length;i++){const station=room.stations[i],hit=ray.ray.intersectSphere(new T.Sphere(station.point,station.radius),scratch);if(hit){const d=hit.distanceTo(ray.ray.origin);if(d<best){best=d;index=i as Station}}}
+  if(index!==null){const hit=ray.intersectObject(room.root,true)[0];if(!hit||hit.distance>=best-.03)return index}
+  return null;
  }
- function resize(){
-  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-  const dpr=Math.min(devicePixelRatio,w<540?1.25:1.5,Math.sqrt(1300000/w/h));
-  const nextWidth=Math.floor(w*dpr),nextHeight=Math.floor(h*dpr);
-  width=w;height=h;
-  // Avoid clearing the framebuffer on redundant ResizeObserver callbacks.
-  if(canvas.width!==nextWidth||canvas.height!==nextHeight){
-   renderer.setDrawingBufferSize(w,h,dpr);
-   // A resized framebuffer is cleared by WebGL. Draw immediately only when
-   // visible rather than presenting an empty canvas for a scheduled frame.
-   if(inView&&!document.hidden&&!disposed&&!lost){stop();render();return}
-  }
-  request();
- }
- function setTheme(theme:Theme){
-  const night=theme==="dark";
-  ambient.color.set(night?0xaec1d8:0xedf3fa);ambient.groundColor.set(night?0x8b97a9:0xb8bab3);
-  ambient.intensity=night?.98:1.16;key.intensity=night?1.38:1.57;rim.intensity=night?.48:.32;
-  key.color.set(night?0xe9edf6:0xfff9f0);request();
- }
- function visibility(){if(document.hidden||!inView){finishImmediately();stop()}else request()}
- function onLost(event:Event){event.preventDefault();lost=true;cancelNavigation();stop();ready=false;onReady(false)}
- function onRestored(){lost=false;lastProgress=-1;resize()}
- function motionChanged(){if(reduced.matches)finishImmediately();request()}
- const intersection=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});
- const sizes=new ResizeObserver(resize);sizes.observe(canvas);intersection.observe(canvas);
- canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
- document.addEventListener("visibilitychange",visibility);reduced.addEventListener("change",motionChanged);window.addEventListener("resize",resize);
+ function click(e:MouseEvent){if(moved||!room)return;const index=pick(e);if(index!==null&&index!==active)onFocus(index);else if(active!==null)onFocus(null)}
+ function wheel(e:WheelEvent){if(!room)return;const zoom=clamp(view.zoom*Math.exp(-e.deltaY*.0015),.85,3.4);if(zoom===view.zoom)return;e.preventDefault();cancel();view.zoom=zoom;request()}
+ function escape(e:KeyboardEvent){if(e.key==="Escape")onFocus(null)}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
+ function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stop()}else request()}
+ function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
+ function onRestored(){lost=false;renderer.shadowMap.needsUpdate=true;resize();request()}
+ function motionChanged(){if(reduced.matches&&pending){tween?.progress(1);tween=undefined;complete=true;request()}}
+ const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});observer.observe(canvas);
+ const sizes=new ResizeObserver(resize);sizes.observe(canvas);
+ canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
+ document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
+ let loadTimer=0;
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);room?.dispose();key.shadow.dispose();renderer.dispose()}
+ loadTimer=window.setTimeout(()=>{if(!room&&!disposed){dispose();onReady(false)}},15000);
+ void loadRoom("/art/room.glb",controller.signal).then(asset=>{
+  clearTimeout(loadTimer);
+  if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);Object.assign(view,{x:home.x,y:home.y,z:home.z,distance:exteriorDistance});
+  for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
+  const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
+  Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;resize();request();
+ }).catch(()=>{if(!disposed){dispose();onReady(false)}});
  resize();
- return{
-  setProgress(value){
-   if(!Number.isFinite(value))return;const next=T.MathUtils.clamp(value,0,1);if(next===current)return;
-   cancelNavigation();inspect.reset();current=next;
-   const progress=reduced.matches?Math.round(next*2)/2:next;
-   const nextDistance=homeDistance(progress);
-   // Scroll owns the pose only when it really changes. No focus tween fights
-   // a later scroll event, and reduced motion remains discrete.
-   walking=!reduced.matches&&((progress>.08&&progress<.42)||(progress>.58&&progress<.92));walk.distance=nextDistance;yaw=arrivalFacing(null,progress);request();
-  },
-  navigate,focus(index){void navigate(index)},setTheme,resize,
-  dispose(){
-   if(disposed)return;disposed=true;cancelNavigation();stop();intersection.disconnect();sizes.disconnect();
-   document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",motionChanged);window.removeEventListener("resize",resize);
-   canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);
-   inspect.dispose();timeline.kill();atelier.dispose();markerMaterial.dispose();key.shadow.dispose();renderer.dispose();
-  }
- }
+ return{setTheme,navigate,resize,dispose}
 }

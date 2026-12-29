@@ -26,7 +26,7 @@ export function storyData(locale: Lang) {
     },
     laptop: {
       nav: l("Kỹ thuật", "Engineering", "기술"),
-      title: l("Từ chiếc laptop", "At the laptop", "노트북 앞에서"),
+      title: l("Góc kỹ thuật", "Engineering corner", "기술 작업 공간"),
       stamp: dev.period,
       lead: t(dev.role, locale),
       text: t(dev.organization, locale),
@@ -67,7 +67,7 @@ export function storyData(locale: Lang) {
     zones: {
       seoul: l("Hành trình", "Journey", "여정"),
       desk: l("Quy trình", "Workflow", "업무 흐름"),
-      wall: l("Kỹ năng", "Skills", "역량"),
+      laptop: l("Kỹ năng", "Skills", "역량"),
     },
     skip: l("Đến liên hệ", "Skip to contact", "연락처로 이동"),
     cv: l("Xem CV", "Resume", "이력서"),

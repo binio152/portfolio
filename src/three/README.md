@@ -1,41 +1,17 @@
-# From curiosity to clarity
+# Authored GLB scene integration
 
-Nhánh `preview/three-story` dựa trên `ecbcafd`. Cài bằng `npm ci`, chạy `npm run dev` và mở `http://localhost:5173/test`. Để kiểm tra bản build, chạy `npm run build`, sau đó `npm run preview` và mở `http://localhost:4173/test`.
+This is a camera-only Three.js renderer. It does not build or load the old procedural room, material-finish textures, explorer or floor-route collision system. It expects one original artist-authored `public/art/room.glb`. The original authored Retro Tech Store model is bundled as one GLB, with lightweight static fallback images generated from its rendered camera views.
 
-Vite dùng hai entry HTML. `index.html` vẫn đi vào `src/main.tsx`, còn `test.html` chạy `demo.tsx`. Vite phục vụ đường dẫn chính xác `/test` không có dấu gạch cuối. Nếu chuyển sang hosting tĩnh, cấu hình rewrite riêng `/test` sang `/test.html` trước quy tắc SPA chung. Bản thử đọc màu đã lưu của portfolio khi mở, nút đổi nền chỉ tác động đến bản thử.
+## Artist export
+- glTF 2.0 binary, Y up, meter units, self-contained (Blender GLB export default; enable Custom Properties / export extras). Embed all images and buffers. No remote images, Draco/KTX2 or custom shaders in this initial contract.
+- Use original room geometry, textures and models; static PBR (base color/emission maps sRGB, metallic/roughness/normal maps linear) or baked unlit materials. GLTFLoader assigns correct texture color space; no manually forced srgb on data maps. Static shared lighting with a single 1024px shadow map; geometry not rebuilt during orbit. Optional mesh extras `receiveShadow:false` or `castShadow:false` may disable shadows on specific authored materials if actual visual QA justifies it.
+- Three named Blender Empty locator nodes at clickable object surfaces: `focus_seoul`, `focus_desk`, `focus_wall`. These IDs identify the existing three physical regions; content mapping remains in the UI. Locators must be within geometry's aggregate bounds. Do not export visible marker graphics.
+- Optional `view_seoul`, `view_desk`, `view_wall` locators specify authored camera positions along the opening sightline. The camera targets the focus marker or optional `aim_seoul`, `aim_desk`, `aim_wall` point inside model bounds. Position determines distance, yaw and pitch, unless angle extras override. Optional numeric Custom Properties on each focus Empty: `focusRadius` in world units (default 7.5% of model diagonal, clamped 1.8–20%); `viewYaw` in radians (0=+Z camera), `viewPitch` radians (clamped -.18–1.37), `viewZoom` (default 2.15, clamped 1.2–3.4). Artist can tune these without code.
+- Initial target <4 MB total GLB, <80k triangles visible, preferably <100 draw calls and limited 1K textures. Hard proof limit 12 MiB input and finite 0..100 model extents. Measure actual GPU/frame cost on the final model; file size alone is not render cost. If physically baked, unlit standard glTF material is supported; test mixed PBR/baked look before final deployment.
 
-## Gắn vào một section
-
-Dùng `StoryCanvas.tsx` với `theme`, `chapter` (0, 1, 2) và một hàm `subscribe` ổn định như trong `demo.tsx`. Wrapper chỉ tải module 3D sau khi kiểm tra WebGL 2. Đặt chiều rộng và cao cho canvas bằng CSS. Chỉ lấy các quy tắc `.model` khi tích hợp, vì `demo.css` có CSS trang riêng. Giữ chữ và điều hướng trong HTML. Phần diễn giải tiếng Việt mới chỉ nằm trong demo.
-
-Ví dụ dùng module trực tiếp trong effect của React với GSAP ScrollTrigger đã đăng ký và phần tử canvas đã gắn vào DOM.
-
-```ts
-const { createStoryScene } = await import("./StoryScene");
-const scene = createStoryScene(canvas, setReady);
-if (!scene) return; // tiếp tục hiện ảnh tĩnh
-scene.setTheme("dark");
-const trigger = ScrollTrigger.create({
-  trigger: section,
-  start: "top top",
-  end: "bottom bottom",
-  onUpdate: ({ progress }) => scene.setProgress(progress),
-});
-scene.setProgress(trigger.progress);
-// Khi gỡ section
-trigger.kill();
-scene.dispose();
-```
-
-- `setProgress(0)` mở Seoul, `0.5` mở chương dữ liệu và `1` mở TP.HCM. Giá trị ở giữa điều khiển cả máy quay, nhân vật và vật thể, kể cả khi cuộn ngược.
-- `setTheme("light" | "dark")` đổi ánh sáng. `resize()` đo lại canvas theo CSS. ResizeObserver và sự kiện resize đã kết nối sẵn.
-- `dispose()` dừng khung hình, dọn observer, timeline, bộ đệm, vật liệu, bóng và renderer. Khi dùng import bất đồng bộ, xem cách xử lý StrictMode và unmount trong wrapper.
-- `explorer.ts` tạo nhân vật, gốc ở giữa hai chân. Thay hàm `makeExplorer` để đổi ngoại hình. `atelier.ts` chứa bàn, laptop, các nhóm đạo cụ và thời điểm xuất hiện. `Parts.ts` gộp hình học tĩnh theo cụm và tô màu đỉnh.
-
-## Tài nguyên và kiểm tra
-
-Không cần GLB, ảnh ngoài hoặc font chữ trong WebGL. Ba tệp `public/atelier/chapter-*.webp` là ảnh trong suốt 1024×800 chụp từ scene. Ảnh đầu hiện khi tải, khi WebGL không khả dụng hoặc mất context thì đổi ảnh theo chương. Nếu sửa hình khối, cập nhật ba ảnh tại ba mốc progress.
-
-Mỗi lần thay đổi chỉ lên lịch tối đa một RAF cho scene. Không có vòng lặp Three.js khi đứng yên, khuất viewport hoặc tab ẩn. Chế độ giảm chuyển động chọn trực tiếp một trong ba mốc. DPR giới hạn 1.5 với canvas hẹp dưới 540 px và 1.75 với canvas lớn, thêm giới hạn 1.8 triệu pixel. Một nguồn sáng tạo shadow map 512 hoặc 1024 px tùy chiều rộng ban đầu.
-
-Kiểm tra lại bằng cách kéo thanh cuộn xuôi và ngược, chọn từng nút chương, đổi màu, đổi kích thước và thử giảm chuyển động. Tắt WebGL rồi tải lại để xem ảnh tĩnh. Ở `/`, kiểm tra Network không có StoryScene hoặc ảnh atelier. Đo FPS trên điện thoại thực trước khi dùng rộng rãi.
+## Engine
+- Desktop UI lazy imports `createStoryScene`; mobile never requests Three.js or GLB. Initial poster must remain visible until actual first frame. Missing/invalid/no WebGL/15s timeout uses normal static fallback; new art must supply replacement posters, not old room imagery.
+- `navigate(index, {reducedMotion?})` accepts 0..2 or null for overview. Promise true only after final frame; supersession, manual drag/zoom, disposal or context loss returns false. User physical hit/camera Escape callback is a navigation *request*; HTML UI owns localized content/keyboard interaction and only commits after receipt. Scroll does not move the camera.
+- Overview drag rotates azimuth 360 degrees and pitch within bounds; authored interior focus allows bounded local look-around to avoid intersecting walls; reset restores unrestricted exterior orbit. Focus transition exits along existing sightline, aligns outside, then moves to authored camera position; wheel zooms only while over canvas; bounds-derived overview fits the whole model from rear/top; reset restores home target and zoom. Hotspot pick uses named marker radius plus actual nearest mesh occlusion. No character or floor path.
+- Single invalidation-driven renderer. First render, input, resize, theme, active transition only. Abort fetch on unmount; late decoded assets disposed; unique GPU geometry/material/texture/images freed, renderer and listeners disposed. No continual animation.
+- Proof tests use a synthetic GLB fixture generated into ignored dist, not production repository. Authoring/art assets and UI localized copy/fallback graphics are deliberately outside technical patch.

@@ -108,7 +108,7 @@ export function StoryOverlay(props: StoryOverlayProps) {
             ref={node => { if (node) sections.current.set(id,node); else sections.current.delete(id); }}>
             <h2 tabIndex={-1}>{item.title}</h2>
             <div className="tx-zones">
-              {(["seoul","desk","wall"] as const).map(zone =>
+              {(["seoul","desk","laptop"] as const).map(zone =>
                 <button key={zone} onClick={() => jump(zone)}>{copy.zones[zone]}<ArrowUpRight size={16}/></button>)}
             </div>
           </article>;
