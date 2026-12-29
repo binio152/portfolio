@@ -39,10 +39,10 @@
 .tx-project-list article p{font-size:14px}
 .tx-contact-screen a{min-height:38px;display:inline-flex;align-items:center;gap:6px;background:#9fdcd722;color:#ddfffa;border-radius:4px;padding:0 9px;font-size:13px}
 .tx-certificate-list>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tx-certificate-list button{display:flex!important;flex-direction:column;justify-content:flex-start!important;align-items:stretch!important;gap:5px!important;text-align:left;color:inherit;border-radius:5px;border:1px solid #ffffff20;background:#ffffff09;padding:6px;min-width:0}
-.tx-certificate-list button img{position:static!important;display:block;width:100%!important;height:auto!important;aspect-ratio:1.5;object-fit:contain;background:#eef1f5;border-radius:2px}
-.tx-certificate-list button strong{display:block;font-size:11px;line-height:1.22}
-.tx-certificate-list button small{display:block;font-size:10px;color:#c9d9e7;margin-top:4px;line-height:1.2}
+.tx-certificate-list :is(button,.tx-juice-card){display:flex!important;flex-direction:column;justify-content:flex-start!important;align-items:stretch!important;gap:5px!important;text-align:left;color:inherit;border-radius:5px;border:1px solid #ffffff20;background:#ffffff09;padding:6px;min-width:0}
+.tx-certificate-list :is(button,.tx-juice-card) img{position:static!important;display:block;width:100%!important;height:auto!important;aspect-ratio:1.5;object-fit:contain;background:#eef1f5;border-radius:2px}
+.tx-certificate-list :is(button,.tx-juice-card) strong{display:block;font-size:11px;line-height:1.22}
+.tx-certificate-list :is(button,.tx-juice-card) small{display:block;font-size:10px;color:#c9d9e7;margin-top:4px;line-height:1.2}
 .tx-contact-screen a{display:flex;width:max-content;max-width:100%;margin-top:10px;overflow-wrap:anywhere}
 .tx-device-content :where(button,a):focus-visible{outline:3px solid #a2eee4;outline-offset:1px}
 .tx-cert-dialog{position:fixed;width:min(840px,94vw);max-height:88vh;padding:18px;border:1px solid #7b8a98;border-radius:10px;background:#15212b;color:#f2f6f8;overflow:auto;font:500 15px/1.5 system-ui}
@@ -61,7 +61,7 @@
 .tx-profile-facts article>span{color:#9adbd7;font:600 11px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
 .tx-profile-facts article h3{font-size:17px;margin-top:8px}
 .tx-skill-grid article .tx-skill-description{font-size:14px;line-height:1.45;color:#d5e0e4;margin-top:8px}
-.tx-certificate-list button strong{font-size:12px}.tx-certificate-list button small{font-size:11px}
+.tx-certificate-list :is(button,.tx-juice-card) strong{font-size:12px}.tx-certificate-list :is(button,.tx-juice-card) small{font-size:11px}
 @media(max-width:900px){.tx-profile-facts{grid-template-columns:1fr}}
 
 /* The physical screen is the responsive container, not the browser width.
@@ -99,9 +99,9 @@
 .tx-project-list article h3{font-size:clamp(17px,5.5cqw,22px)}
 .tx-project-list article p{font-size:clamp(14px,4.7cqw,17px)}
 .tx-certificate-list>div{gap:clamp(8px,2cqw,15px)}
-.tx-certificate-list button{padding:clamp(6px,1.5cqw,10px)}
-.tx-certificate-list button strong{font-size:clamp(12px,2.8cqw,16px);line-height:1.24}
-.tx-certificate-list button small{font-size:clamp(11px,2.4cqw,14px)}
+.tx-certificate-list :is(button,.tx-juice-card){padding:clamp(6px,1.5cqw,10px)}
+.tx-certificate-list :is(button,.tx-juice-card) strong{font-size:clamp(12px,2.8cqw,16px);line-height:1.24}
+.tx-certificate-list :is(button,.tx-juice-card) small{font-size:clamp(11px,2.4cqw,14px)}
 .tx-contact-screen a{min-height:clamp(44px,5.5cqw,64px);font-size:clamp(15px,2cqw,23px);padding-inline:clamp(12px,1.8cqw,26px);margin-top:clamp(12px,1.6cqw,23px)}
 @container (max-width:520px){.tx-profile-facts{grid-template-columns:1fr}.tx-skill-grid{grid-template-columns:1fr}.tx-editor-timeline article{grid-template-columns:1fr}.tx-editor-stage{padding:12px}.tx-editor-time{padding:10px;display:grid;grid-template-columns:auto 1fr;gap:5px}.tx-editor-time time{margin:0!important}.tx-editor-time small{grid-column:2}.tx-device-toolbar button span{font-size:12px}}
 
@@ -158,7 +158,7 @@
 .tx-native-screen[data-screen=certificates]{--screen-accent:#f8c882;background:#192735}
 .tx-vending-head{border:2px solid #8b7656;background:#2b3740;padding:9px 11px;margin-bottom:10px}.tx-vending-head .tx-device-kicker{margin:0 0 4px!important;color:#ffe1a7!important}.tx-vending-head>span{font-size:12px;color:#dbdce2}
 .tx-native-screen .tx-certificate-list .tx-vending-grid{padding:6px;border:2px solid #7a6c55;background:#111b24;gap:6px;display:grid}
-.tx-native-screen .tx-certificate-list button{position:relative;padding:6px;background:#283b49;border:1px solid #667c89;gap:6px!important;border-radius:2px}
+.tx-native-screen .tx-certificate-list :is(button,.tx-juice-card){position:relative;padding:6px;background:#283b49;border:1px solid #667c89;gap:6px!important;border-radius:2px}
 .tx-slot-code{font:700 11px ui-monospace,monospace;color:#fce0a9;align-self:flex-start;background:#171e25;padding:3px 5px}.tx-slot-action{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding:4px 5px;background:#704f2c99;color:#ffe3b1;font-size:clamp(9px,2.5cqw,13px);border:1px solid #a57a48;border-radius:2px}
 .tx-vending-slot{height:24px;background:#101820;border:2px solid #6c7e87;margin:10px 15% 0;display:grid;place-items:center}.tx-vending-slot>span{width:55%;height:3px;background:#667c89}
 .tx-native-screen[data-screen=contact]{--screen-accent:#9df0e6;background:#102d34}
@@ -169,7 +169,7 @@
 @container (min-width:620px){.tx-contact-screen{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 @container (max-height:260px){.tx-native-screen[data-screen=contact] .tx-device-toolbar{padding-block:3px}.tx-native-screen[data-screen=contact] .tx-device-toolbar button{min-height:30px}.tx-native-screen[data-screen=contact] .tx-device-toolbar h2{font-size:15px}.tx-native-screen[data-screen=contact] .tx-billboard-brand h3{font-size:clamp(20px,13cqh,34px)}}
 @container (max-width:650px){.tx-native-mode{display:none}.tx-native-screen .tx-device-toolbar h2{font-size:clamp(14px,4.1cqw,23px);justify-content:flex-end}.tx-editor-workspace{grid-template-columns:1fr}.tx-editor-content{height:auto;min-height:0}.tx-editor-preview{min-height:190px}.tx-dashboard-select{grid-template-columns:repeat(2,minmax(0,1fr))}.tx-dashboard-select button{min-height:90px}.tx-terminal-record>div{grid-template-columns:1fr}.tx-native-screen .tx-app-icon{border-radius:18%}}
-@container (max-width:340px){.tx-native-screen .tx-device-toolbar h2 svg{display:none}.tx-native-screen .tx-device-toolbar button{padding-inline:5px;gap:4px}.tx-native-screen .tx-project-list article p{font-size:12px}.tx-native-screen .tx-project-list article h3{font-size:16px}.tx-native-screen .tx-certificate-list button strong{font-size:10px}.tx-native-screen .tx-certificate-list button small{font-size:10px}.tx-native-screen .tx-certificate-list .tx-vending-grid{padding:3px;gap:4px}.tx-native-screen .tx-certificate-list button{padding:4px}}
+@container (max-width:340px){.tx-native-screen .tx-device-toolbar h2 svg{display:none}.tx-native-screen .tx-device-toolbar button{padding-inline:5px;gap:4px}.tx-native-screen .tx-project-list article p{font-size:12px}.tx-native-screen .tx-project-list article h3{font-size:16px}.tx-native-screen .tx-certificate-list :is(button,.tx-juice-card) strong{font-size:10px}.tx-native-screen .tx-certificate-list :is(button,.tx-juice-card) small{font-size:10px}.tx-native-screen .tx-certificate-list .tx-vending-grid{padding:3px;gap:4px}.tx-native-screen .tx-certificate-list :is(button,.tx-juice-card){padding:4px}}
 /* Wide rooftop billboard: retain generous control hit areas in a shallow display. */
 .tx-billboard-brand h3{font-size:clamp(24px,13cqh,58px)}
 .tx-billboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -265,7 +265,7 @@
 .tx-vending-status{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;color:#d5dde4;font-size:clamp(10px,2.6cqw,14px)}
 .tx-vending-status>span:last-child{display:flex;align-items:center;gap:4px;color:#ffe2ac;font:600 clamp(10px,2.6cqw,14px)/1.3 ui-monospace,monospace}
 .tx-vending-status i{display:block;background:#e9c786;width:6px;height:6px;border-radius:50%;box-shadow:0 0 5px #ffc66e55}
-.tx-native-screen .tx-certificate-list button{box-shadow:inset 0 -3px #101b25,inset 0 1px #b2c7d611}
+.tx-native-screen .tx-certificate-list :is(button,.tx-juice-card){box-shadow:inset 0 -3px #101b25,inset 0 1px #b2c7d611}
 .tx-native-screen .tx-certificate-list .tx-slot-code{background:#352c24;border:1px solid #9e7c4d;color:#ffe7bf}
 .tx-slot-action{letter-spacing:.015em}
 .tx-contact-screen{background:radial-gradient(circle,#92eee917 0 1px,transparent 1.4px) 0 0/8px 8px,linear-gradient(110deg,#16484c,#102a34 62%);border:1px solid #9df0e676;box-shadow:inset 0 0 20px #0b2737}
@@ -290,18 +290,18 @@
 .tx-juice-header>div{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font:600 clamp(10px,3.4cqw,14px)/1.25 system-ui,sans-serif;color:#2d564d}
 .tx-juice-header small{font:700 clamp(10px,3.4cqw,14px) ui-monospace,monospace;color:#146954;white-space:nowrap}
 .tx-native-screen .tx-juice-selector>.tx-juice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.8cqw,10px);padding:clamp(4px,1.4cqw,7px);border:1px solid #a1b2a0;background:#ccddc9}
-.tx-native-screen .tx-juice-grid button{position:relative;min-width:0;display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;text-align:left;padding:clamp(5px,2cqw,10px);background:#fff8e7;color:#173c32;border:1px solid #9bb09c;border-radius:4px;box-shadow:0 2px #a1b09e77;overflow:hidden}
-.tx-native-screen .tx-juice-grid button:hover{border-color:#16765e;background:#fffdf1;color:#173c32}
-.tx-native-screen .tx-juice-grid button:focus-visible{outline:2px solid #116e58;outline-offset:1px}
+.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card){position:relative;min-width:0;display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;text-align:left;padding:clamp(5px,2cqw,10px);background:#fff8e7;color:#173c32;border:1px solid #9bb09c;border-radius:4px;box-shadow:0 2px #a1b09e77;overflow:hidden}
+.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card):hover{border-color:#16765e;background:#fffdf1;color:#173c32}
+.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card):focus-visible{outline:2px solid #116e58;outline-offset:1px}
 .tx-juice-slot{position:absolute;top:5px;left:5px;background:#196d59;color:#fff8e5;font:700 clamp(9px,3.1cqw,12px) ui-monospace,monospace;padding:3px 4px;border-radius:2px}
 .tx-juice-grid .tx-vending-drink{height:clamp(35px,19cqw,76px);width:100%;max-width:65px;margin:2px auto;display:block}
-.tx-native-screen .tx-juice-grid button strong{font-size:clamp(11px,3.8cqw,17px);line-height:1.15;color:#19392f;overflow-wrap:anywhere}
-.tx-native-screen .tx-juice-grid button small{font-size:clamp(10px,3.2cqw,13px);line-height:1.12;color:#405e52}
+.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card) strong{font-size:clamp(11px,3.8cqw,17px);line-height:1.15;color:#19392f;overflow-wrap:anywhere}
+.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card) small{font-size:clamp(10px,3.2cqw,13px);line-height:1.12;color:#405e52}
 .tx-juice-action{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-top:auto;background:#176b57;color:#fff8e7;font:700 clamp(10px,3.2cqw,13px)/1.1 system-ui,sans-serif;padding:5px 6px;border-radius:2px}
 .tx-juice-dispenser{height:21px;margin:10px 12%;background:#21483c;border:2px solid #759c81;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:3px}
 .tx-juice-dispenser i{width:5px;height:5px;background:#bde6a8;border-radius:50%}
 .tx-juice-dispenser span{width:45%;height:3px;background:#a8c9ad}
-@container (max-width:285px){.tx-native-screen .tx-juice-grid button{padding:4px;gap:2px!important}.tx-juice-grid .tx-vending-drink{height:45px}.tx-juice-slot{font-size:9px;top:3px;left:3px}.tx-native-screen .tx-juice-grid button strong{font-size:10px}.tx-native-screen .tx-juice-grid button small{font-size:9px}}
+@container (max-width:285px){.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card){padding:4px;gap:2px!important}.tx-juice-grid .tx-vending-drink{height:45px}.tx-juice-slot{font-size:9px;top:3px;left:3px}.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card) strong{font-size:10px}.tx-native-screen .tx-juice-grid :is(button,.tx-juice-card) small{font-size:9px}}
 /* Real vending menu briefly glitches into the certificate catalog on arrival.
    Single soft scan and offset, no repeated luminance flash or animation loop. */
 .tx-native-screen[data-vending-phase=menu] .tx-device-scroll{overflow:hidden}
@@ -312,7 +312,7 @@
 .tx-juice-menu-grid svg{width:100%;height:clamp(38px,21cqw,90px);max-width:75px;display:block}
 .tx-juice-menu-grid strong{font:700 clamp(8px,3cqw,13px)/1.2 ui-monospace,monospace;overflow-wrap:anywhere;max-width:100%}
 .tx-juice-grid .tx-juice-certificate-thumb{display:block;width:100%;aspect-ratio:1.43;object-fit:contain;background:#fff;border:1px solid #a7b8a8;margin:2px auto 3px;height:auto;max-height:clamp(55px,28cqw,122px)}
-.tx-juice-grid button:has(.tx-juice-certificate-thumb) .tx-juice-slot{z-index:1}
+.tx-juice-grid :is(button,.tx-juice-card):has(.tx-juice-certificate-thumb) .tx-juice-slot{z-index:1}
 @keyframes tx-vending-offset{0%,20%,100%{transform:translateX(0)}45%{transform:translateX(2px)}70%{transform:translateX(-1px)}}
 @keyframes tx-vending-scan{to{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){.tx-juice-standby,.tx-juice-standby:after{animation:none}}
@@ -496,15 +496,15 @@
 .tx-native-screen[data-screen=contact] .tx-device-toolbar h2{font:700 clamp(14px,5.7cqh,18px)/1.1 ui-monospace,monospace;letter-spacing:.035em}
 .tx-native-screen[data-screen=contact] .tx-native-mode{visibility:hidden}
 .tx-native-screen[data-screen=contact] .tx-device-scroll{padding:clamp(8px,3.3cqh,18px) clamp(15px,2.8cqw,38px);}
-.tx-contact-led{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(15px,3.2cqw,48px);align-items:center;}
-.tx-led-identity{min-width:0}
-.tx-led-label{display:flex;align-items:center;gap:7px;font:700 clamp(11px,4.9cqh,16px)/1.1 ui-monospace,monospace;letter-spacing:.13em;color:#9af7ea;margin-bottom:clamp(4px,2.3cqh,10px)}
+.tx-contact-led{min-height:100%;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:clamp(15px,3.2cqw,48px);align-items:center;}
+.tx-led-identity{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:clamp(8px,4.1cqh,15px)}
+.tx-led-label{display:flex;align-items:center;gap:7px;font:700 clamp(11px,4.9cqh,16px)/1.25 ui-monospace,monospace;letter-spacing:.13em;color:#9af7ea;margin:0}
 .tx-led-label i{width:7px;height:7px;flex:none;background:#a4fff0;box-shadow:0 0 7px #86ddcf80;}
 .tx-native-screen[data-screen=contact] .tx-led-identity h3{
- color:#eafff8;font:800 clamp(24px,14cqh,48px)/1.13 ui-monospace,"Cascadia Mono",Consolas,monospace;
- letter-spacing:-.025em;margin:0 0 clamp(4px,2.3cqh,10px);text-shadow:0 0 9px #8be7d955;overflow-wrap:anywhere;
+ color:#eafff8;font:800 clamp(24px,14cqh,48px)/1.23 ui-monospace,"Cascadia Mono",Consolas,monospace;
+ letter-spacing:-.025em;margin:0;text-shadow:0 0 9px #8be7d955;overflow-wrap:anywhere;
 }
-.tx-native-screen[data-screen=contact] .tx-led-identity p{color:var(--led-muted);font:500 clamp(12px,5.2cqh,18px)/1.35 system-ui,sans-serif;max-width:48ch;margin:0}
+.tx-native-screen[data-screen=contact] .tx-led-identity p{color:var(--led-muted);font:500 clamp(12px,5.2cqh,18px)/1.5 system-ui,sans-serif;max-width:44ch;margin:0}
 .tx-led-directory{display:grid;align-content:center;min-width:0;border-left:1px solid #4a969b85;padding-left:clamp(12px,2.6cqw,36px);}
 .tx-native-screen[data-screen=contact] .tx-led-directory a{
  display:grid;grid-template-columns:1.1em minmax(0,1fr) .9em;align-items:center;justify-content:start;gap:clamp(6px,1cqw,13px);
@@ -590,3 +590,45 @@
 /* Keep the Skills display fixed even on arrival: only the exposed
    disc moves, not the common screen-entry translation. */
 .tx-native-screen[data-screen=skills][data-entry-animated=true]>.tx-device-scroll{animation:none}
+
+/* The original wide artwork is kept intact. A restrained film-contact-sheet
+   motif uses contextual crops from that same selected image, not new claims. */
+.tx-native-screen[data-screen=experience] .tx-editor-image-stage{display:grid;grid-template-rows:minmax(18px,.18fr) minmax(0,1.4fr) minmax(44px,.55fr);gap:clamp(5px,.75cqw,11px);padding:clamp(6px,.85cqw,12px);background:#181e2b;align-content:stretch}
+.tx-editor-film-rail{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(4px,.7cqw,10px);align-items:center;padding:0 clamp(4px,.6cqw,9px);border-block:1px solid #495976;background:#20293a}
+.tx-editor-film-rail span{height:38%;max-height:13px;border:1px solid #667a9b;background:#111926;border-radius:2px}
+.tx-editor-film-frame{min-height:0;display:grid;place-items:center;border:1px solid #566783;padding:clamp(3px,.45cqw,6px);background:#101621}
+.tx-native-screen[data-screen=experience] .tx-editor-film-frame .tx-editor-scene-art{width:100%;height:100%;min-height:0;object-fit:contain}
+.tx-editor-film-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,.75cqw,11px);min-height:0}
+.tx-editor-film-sample{display:grid;grid-template-rows:1fr 5px;gap:4px;min-height:0;min-width:0;padding:4px;border:1px solid #526383;background:#252e41;overflow:hidden}
+.tx-editor-film-sample>div{background-repeat:no-repeat;background-size:cover;min-height:0;opacity:.78}
+.tx-editor-film-sample>span{background:repeating-linear-gradient(90deg,#8e9ab3 0 12%,transparent 12% 20%);opacity:.48}
+@container(max-width:650px){.tx-native-screen[data-screen=experience] .tx-editor-image-stage{aspect-ratio:auto;min-height:190px}}
+/* Bigger stationary graphic zone, 60 / 40 split. The existing full skill
+   group copy stays in its own fixed-width column, independent of vinyl spin. */
+.tx-skill-player-body{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.tx-skill-vinyl-sleeve{width:min(100%,92cqh);max-width:720px}
+.tx-skill-player-copy{display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(5px,.9cqw,11px);padding-block:clamp(9px,3.5cqh,30px);overflow:auto}
+.tx-skill-player-copy h3{min-height:0;font-size:clamp(17px,2.7cqw,32px)}
+.tx-skill-player-copy .tx-device-kicker{margin:0!important}
+.tx-skill-player-copy .tx-skill-subtitle{color:#c0dae4;font-size:clamp(11px,1.45cqw,17px);line-height:1.3;margin:0}
+.tx-skill-player-copy .tx-skill-description{color:#c7dfe2;font-size:clamp(11px,1.38cqw,17px);line-height:1.45;margin:0;padding-top:clamp(5px,.8cqw,10px);border-top:1px solid #41616c}
+@container(max-width:1100px){.tx-skill-player-body{gap:clamp(6px,1.3cqw,13px)}.tx-skill-player-copy{padding-block:clamp(5px,1.4cqh,14px);gap:6px}.tx-skill-player-copy h3{font-size:clamp(15px,2.45cqw,26px)}.tx-skill-player-copy .tx-skill-tile-tags>span{font-size:clamp(10px,1.28cqw,13px);padding:2px 4px}.tx-skill-player-copy .tx-skill-description{font-size:clamp(10px,1.23cqw,13px);line-height:1.35}}
+@container(max-width:650px){.tx-skill-player-body{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+
+/* Certificate master remains mounted during both phases. Only pixels inside
+   each card change; no alternate grid, shifting controls or scrollbar width. */
+.tx-native-screen[data-screen=certificates] .tx-vending-title{position:relative;display:inline-grid;justify-items:center;min-width:0}
+.tx-vending-reserve{visibility:hidden}
+.tx-native-screen[data-screen=certificates] .tx-vending-title-overlay{position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;overflow:visible}
+.tx-vending-header-labels{position:relative}
+.tx-vending-header-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.tx-native-screen[data-screen=certificates] .tx-juice-selector{scrollbar-gutter:stable}
+.tx-native-screen[data-vending-phase=menu] .tx-juice-grid :is(button,.tx-juice-card)>:not(.tx-vending-preview){visibility:hidden}
+.tx-native-screen .tx-juice-grid .tx-vending-preview{position:absolute;inset:0;padding:inherit;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;overflow:hidden;background:#fff8e7;pointer-events:none;animation:tx-vending-offset 740ms ease-in-out 600ms both}
+.tx-native-screen .tx-vending-preview .tx-vending-drink{height:auto;flex:1 1 auto;min-height:0;max-height:clamp(55px,28cqw,122px);width:100%;max-width:82px;display:block;margin:2px auto 3px}
+.tx-native-screen[data-vending-phase=menu] .tx-juice-grid :is(button,.tx-juice-card){pointer-events:none}
+.tx-native-screen[data-vending-phase=menu] .tx-juice-grid{position:relative;overflow:hidden}
+.tx-native-screen[data-vending-phase=menu] .tx-juice-grid:after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,transparent 20%,#168e8c20 45%,#73c6af36 50%,transparent 57%);transform:translateY(-100%);animation:tx-vending-scan 740ms ease-in-out 600ms both;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.tx-native-screen .tx-vending-preview,.tx-native-screen[data-vending-phase=menu] .tx-juice-grid:after{animation:none}}
+
+.tx-native-screen .tx-juice-grid .tx-juice-card{box-sizing:border-box;text-decoration:none;font:inherit;cursor:pointer}
