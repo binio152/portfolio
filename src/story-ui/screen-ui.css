@@ -400,9 +400,9 @@
    Device content has its own opaque screen styling; no overlay needed. */
 .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
  background:
-  radial-gradient(ellipse 91% 107% at 50% 48%,transparent 50%,#0005 87%,#000 100%),
-  radial-gradient(ellipse 84% 103% at 13% 42%,#ee315dd1 0%,#a6254b9e 42%,transparent 96%),
-  radial-gradient(ellipse 84% 103% at 87% 42%,#1bddd0ce 0%,#0e938e9a 42%,transparent 96%),#000;
+  radial-gradient(ellipse 91% 107% at 50% 48%,transparent 53%,#0005 87%,#000 100%),
+  radial-gradient(ellipse 84% 103% at 13% 42%,#ff416ce2 0%,#bb305cb3 42%,transparent 96%),
+  radial-gradient(ellipse 84% 103% at 87% 42%,#32f0e2e0 0%,#21aba5ad 42%,transparent 96%),#000;
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.
@@ -622,6 +622,8 @@
 .tx-skill-player-body{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .tx-skill-vinyl-sleeve{width:min(100%,92cqh);max-width:720px}
 .tx-skill-player-copy{display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(5px,.9cqw,11px);padding-block:clamp(9px,3.5cqh,30px);overflow:auto}
+/* Center the desktop track details within the record row; tall content remains scrollable. */
+.tx-device-host:not([data-mobile-sheet=true]) .tx-skill-player-copy{justify-content:safe center}
 .tx-skill-player-copy h3{min-height:0;font-size:clamp(17px,2.7cqw,32px)}
 .tx-skill-player-copy .tx-device-kicker{margin:0!important}
 .tx-skill-player-copy .tx-skill-subtitle{color:#c0dae4;font-size:clamp(11px,1.45cqw,17px);line-height:1.3;margin:0}
@@ -646,3 +648,20 @@
 @media(prefers-reduced-motion:reduce){.tx-native-screen .tx-vending-preview,.tx-native-screen[data-vending-phase=menu] .tx-juice-grid:after{animation:none}}
 
 .tx-native-screen .tx-juice-grid .tx-juice-card{box-sizing:border-box;text-decoration:none;font:inherit;cursor:pointer}
+
+
+/* Chapter changes move the actual selected milestone, not a live playback
+   clock. Absolute rails stay in place and retarget from the current value. */
+@media (prefers-reduced-motion:no-preference){
+ .tx-native-screen[data-screen=experience][data-entry-animated=true] .tx-editor-playhead,
+ .tx-native-screen[data-screen=experience][data-entry-animated=true] .tx-editor-transport-rail b{
+  transition:left 260ms cubic-bezier(.22,.72,.24,1)
+ }
+ .tx-native-screen[data-screen=experience][data-entry-animated=true] .tx-editor-transport-rail i{
+  transition:width 260ms cubic-bezier(.22,.72,.24,1)
+ }
+}
+/* On the actual mobile reading sheet, the timeline itself is the only
+   playback-style control needed. Reclaim the decorative strip and its gap. */
+.tx-device-host[data-mobile-sheet=true] .tx-native-screen[data-screen=experience] .tx-editor-transport{display:none}
+.tx-device-host[data-mobile-sheet=true] .tx-native-screen[data-screen=experience] .tx-editor-image-stage{grid-template-rows:auto;gap:0}

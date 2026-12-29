@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type CSSProperties} from "react";
+import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from "react";
 import {ArrowLeft,ArrowUpRight,Mail,Phone,ChartNoAxesCombined,Terminal,Layers3,Grid2X2,Monitor,Globe2,FolderOpen,ChevronRight,SkipBack,SkipForward,Film} from "lucide-react";
 import {CERTIFICATES,EXPERIENCE_STAGES,PROFILE,SKILL_GROUPS,UI_COPY,t,type Lang} from "../data/portfolioData";
 import type {ScreenId} from "../three/screen-types";
@@ -76,6 +76,20 @@ const toolNames={about:"CRT / PROFILE",experience:"EDITOR / TIMELINE",skills:"SK
 export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,onEntry}:Props){
  const copy=storyData(locale),l=(vi:string,en:string,ko:string)=>local(locale,vi,en,ko);
  const heading=useRef<HTMLHeadingElement>(null),[stageIndex,setStageIndex]=useState(0),[skillIndex,setSkillIndex]=useState(0);
+ const editorImage=useRef<HTMLImageElement>(null),editorDetails=useRef<HTMLDivElement>(null),previousStage=useRef(stageIndex);
+ // Both panes acknowledge the same committed selection. Never remount or
+ // animate their geometry; a new selection cancels any prior fade.
+ useLayoutEffect(()=>{
+  const changed=previousStage.current!==stageIndex;
+  previousStage.current=stageIndex;
+  if(!changed||id!=="experience"||!mapped||reducedMotion||document.hidden)return;
+  const animations=[editorImage.current,editorDetails.current].flatMap(element=>
+   element?.animate?[element.animate([{opacity:.78},{opacity:1}],{duration:180,easing:"cubic-bezier(.2,.7,.2,1)"})]:[]);
+  const cancel=()=>animations.forEach(animation=>animation.cancel());
+  const visibility=()=>{if(document.hidden)cancel()};
+  document.addEventListener("visibilitychange",visibility);
+  return()=>{document.removeEventListener("visibilitychange",visibility);cancel()};
+ },[id,stageIndex,mapped,reducedMotion]);
  const [vendingReady,setVendingReady]=useState(false),[terminalReady,setTerminalReady]=useState(false);
  const entryPlayed=useRef(false);
  useEffect(()=>{if(!entryPlayed.current&&mapped&&!reducedMotion&&(id==="about"||id==="experience"||id==="skills")){entryPlayed.current=true;onEntry(id)}},[id,mapped,reducedMotion,onEntry]);
@@ -120,7 +134,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
     <div className="tx-editor-workspace"><div className="tx-editor-preview">
      <div className="tx-editor-windowbar"><span><Monitor size={14} aria-hidden="true"/>{l("Khung xem","Preview","미리 보기")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
      <div className="tx-editor-stage tx-editor-image-stage">
-      <div className="tx-editor-preview-frame"><img className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/></div>
+      <div className="tx-editor-preview-frame"><img ref={editorImage} className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/></div>
       <div className="tx-editor-transport" aria-hidden="true" style={{"--preview-position":((stageIndex+.5)/stages.length*100)+"%"} as CSSProperties}>
        <span className="tx-editor-transport-play"><svg viewBox="0 0 20 20" focusable="false"><path fill="currentColor" d="M7 4.5 16 10 7 15.5Z"/></svg></span>
        <span className="tx-editor-transport-rail"><i/><b/></span>
@@ -128,7 +142,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
       </div>
      </div>
     </div><div className="tx-editor-bin tx-editor-info"><div className="tx-editor-windowbar"><span><FolderOpen size={14} aria-hidden="true"/>{l("Thông tin","Details","상세 정보")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
-     <div className="tx-editor-caption" aria-live="polite" aria-atomic="true">
+     <div ref={editorDetails} className="tx-editor-caption" aria-live="polite" aria-atomic="true">
       <p className="tx-device-kicker">{stage.period}</p><h3>{t(stage.role,locale)}</h3><p>{t(stage.organization,locale)}</p><span><Globe2 size={14} aria-hidden="true"/> {t(stage.location,locale)}</span>
       <ul className="tx-editor-facts">{stageDetails[stage.id as keyof typeof stageDetails]?.map(card=><li key={card.label.en}><strong>{t(card.label,locale)}</strong><p>{t(card.detail,locale)}</p></li>)}</ul>
      </div></div></div>

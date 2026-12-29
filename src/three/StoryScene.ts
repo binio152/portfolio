@@ -424,9 +424,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // Cool readable night fill plus the authored warm practicals and cyan /
   // lilac device accents. Day maintains previous lighting parameters.
   ambient.intensity=dark?1.23:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
-  key.intensity=dark?2.48:1.7;key.color.setHex(dark?0xff7391:0xfffaf3);
-  rim.intensity=dark?2.18:.28;rim.color.setHex(dark?0x65eee4:0xc4dcf0);
-  tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x706b76:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
+  key.intensity=dark?2.57:1.7;key.color.setHex(dark?0xff7391:0xfffaf3);
+  rim.intensity=dark?2.27:.28;rim.color.setHex(dark?0x65eee4:0xc4dcf0);
+  tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x766f7a:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
   if(room){ground.scale.set(size.x*(dark?1.89:1.55),size.z*(dark?2.15:1.82),1);}
   // Authored screen maps are self-lit in the night scene. Tune their
   // existing emission without postprocessing or extra light/shadow passes.
