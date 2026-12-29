@@ -400,9 +400,9 @@
    Device content has its own opaque screen styling; no overlay needed. */
 .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
  background:
-  radial-gradient(ellipse 85% 100% at 50% 48%,transparent 44%,#0007 85%,#000 100%),
-  radial-gradient(ellipse 77% 94% at 14% 43%,#c3224dbd 0%,#7b1d3c83 39%,transparent 92%),
-  radial-gradient(ellipse 77% 94% at 86% 43%,#0aa9a3b9 0%,#09676a7d 39%,transparent 92%),#000;
+  radial-gradient(ellipse 91% 107% at 50% 48%,transparent 50%,#0005 87%,#000 100%),
+  radial-gradient(ellipse 84% 103% at 13% 42%,#ee315dd1 0%,#a6254b9e 42%,transparent 96%),
+  radial-gradient(ellipse 84% 103% at 87% 42%,#1bddd0ce 0%,#0e938e9a 42%,transparent 96%),#000;
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.
