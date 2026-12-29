@@ -367,3 +367,15 @@
 .tx-device-viewport[data-status=loading] .tx-gate-mark:after{animation:tx-gate-orbit 1.25s steps(4,end) infinite}
 @keyframes tx-gate-orbit{0%{right:-7px;top:-7px}25%{right:-7px;top:calc(100% - 5px)}50%{right:calc(100% - 5px);top:calc(100% - 5px)}75%{right:calc(100% - 5px);top:-7px}100%{right:-7px;top:-7px}}
 @media(prefers-reduced-motion:reduce){.tx-device-viewport[data-status=loading] .tx-gate-mark:after{animation:none}}
+
+/* A quiet, neutral black stage around the physical model in either lighting mode.
+   The authored base, glass and existing contact shadows remain in the actual scene;
+   controls, preload and screen content keep their own readable theme. */
+.tx-device-viewport[data-status=ready][data-started=true]{background:#000}
+
+/* Immersive desktop viewport: two compact controls, no full-width bar. */
+.tx-device-story{--bar:0px}
+.tx-device-story>.tx-floating-controls{position:absolute;top:4px;right:12px;z-index:6;display:flex;flex-direction:row;gap:4px;height:auto;width:auto;min-height:0;padding:0;border:0;background:transparent;box-shadow:none}
+.tx-device-story>.tx-floating-controls>button,.tx-device-story>.tx-floating-controls>select{min-height:38px;min-width:44px;padding:0 8px;border-radius:4px;background:#0d1219d9;color:#e9f4f5;border:1px solid #ffffff26}
+.tx-device-story>.tx-floating-controls>button:hover,.tx-device-story>.tx-floating-controls>select:hover{color:#91e8e3;border-color:#7ad5d8}
+.tx-device-story>.tx-floating-controls>select option{background:#101820;color:#e9f4f5}

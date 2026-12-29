@@ -12,7 +12,31 @@ export interface StoryScene {
 }
 const clamp=T.MathUtils.clamp;
 const wrap=(n:number)=>((n+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
-const initialYaw=.22,initialPitch=.12;
+/** World-space, softly feathered grounding plane; no change to asset bounds,
+ * camera fit, raycasting or actual room geometry. Small static RGBA texture. */
+function makeGroundTexture(){
+ const n=64,bytes=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const r=Math.hypot((x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2));
+  // Strongest near the authored plinth, transparent at perimeter. Fixed
+  // texture in world space (not a view-dependent CSS ellipse).
+  const a=1-T.MathUtils.smoothstep(r,.50,.99),i=(y*n+x)*4;
+  bytes[i]=255;bytes[i+1]=255;bytes[i+2]=255;bytes[i+3]=Math.round(a*255);
+ }
+ const tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
+}
+/** Soft fixed red/cyan floor spill; same 64px texture/alpha and no extra pass. */
+function tintGroundTexture(texture:T.DataTexture,dark:boolean){
+ const bytes=texture.image.data as Uint8Array,n=texture.image.width;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=T.MathUtils.smoothstep(x/(n-1),.12,.88),i=(y*n+x)*4;
+  bytes[i]=dark?Math.round(T.MathUtils.lerp(255,111,k)):255;
+  bytes[i+1]=dark?Math.round(T.MathUtils.lerp(120,250,k)):255;
+  bytes[i+2]=dark?Math.round(T.MathUtils.lerp(151,244,k)):255;
+ }
+ texture.needsUpdate=true;
+}
+const initialYaw=.22,initialPitch=.12,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
@@ -21,8 +45,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.03,150);
  const ambient=new T.HemisphereLight(0xedf3fa,0xb7b9b5,1.25),key=new T.DirectionalLight(0xfffaf3,1.7),rim=new T.DirectionalLight(0xc4dcf0,.28);
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.00075;key.shadow.normalBias=.033;scene.add(ambient,key,key.target,rim);
+ // Render-only scene grounding; excluded from RoomAsset interaction/bounds.
+ const groundTexture=makeGroundTexture();
+ const groundMaterial=new T.MeshBasicMaterial({color:0x1b2631,map:groundTexture,transparent:true,depthWrite:false,opacity:.92});
+ const shadowMaterial=new T.ShadowMaterial({opacity:.32,transparent:true,depthWrite:false});
+ const groundGeometry=new T.PlaneGeometry(1,1);const ground=new T.Mesh(groundGeometry,groundMaterial),contactShadow=new T.Mesh(groundGeometry,shadowMaterial);
+ for(const surface of [ground,contactShadow]){surface.rotation.x=-Math.PI/2;surface.visible=false;scene.add(surface)}
+ ground.renderOrder=-2;contactShadow.renderOrder=-1;contactShadow.receiveShadow=true;
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
  const practicalLights:{light:T.PointLight|T.SpotLight;base:number}[]=[];let currentTheme:Theme="light";
+ const screenEmissions=new Map<T.MeshStandardMaterial,{base:number;night:number}>();
+ let deskWash:{light:T.SpotLight;dayColor:T.Color;base:number;distance:number}|undefined;
+ let shelfWash:{light:T.SpotLight;dayTarget:T.Vector3;nightTarget:T.Vector3;distance:number;base:number}|undefined;
  let projector:{light:T.SpotLight;target:T.Vector3;color:T.Color;radius:number;period:number}|undefined;const violet=new T.Color("#b58bff");
  let interactive=options.initiallyInteractive!==false;
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
@@ -116,27 +150,41 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   return new Promise(resolve=>{
    pending=resolve;
    if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request();return}
-   const timeline=gsap.timeline({defaults:{ease:"power2.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request()}});
-   // Leave interior screens through the existing open front aisle before
-   // orbiting around the exterior; side machines and roof remain outside.
-   const current=new T.Vector3(view.px,view.py,view.pz);
-   const interior=current.x>-4.3&&current.x<4.3&&current.z>room!.bounds.min.z&&current.z<room!.bounds.max.z+.1&&current.y<5.4;
-   const exit=interior?new T.Vector3(current.x,clamp(current.y,1.3,3.1),room!.bounds.max.z+.65):current;
-   if(interior)timeline.to(view,{...position(exit),fit:0,zoom:1,...up(axis),duration:.30});
+   const timeline=gsap.timeline({defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request()}});
+   // Stay on the same world-up and ground plane throughout the exterior
+   // orbit. A low interior eye must not be normalized into a below-ground
+   // exterior eye. Approach interior devices through the open front aisle.
+   const current=new T.Vector3(view.px,view.py,view.pz),frontZ=room!.bounds.max.z+.65;
+   const interior=current.x>-4.3&&current.x<4.3&&current.z>room!.bounds.min.z&&current.z<frontZ&&current.y<5.4;
+   const exit=interior?new T.Vector3(clamp(current.x,-3.35,3.35),clamp(current.y,1.3,3.1),frontZ):current;
+   if(interior){
+    const exitAim=new T.Vector3(home.x,Math.min(home.y,exit.y-.10),home.z);
+    timeline.to(view,{...position(exit),...target(exitAim),fit:.34,zoom:1,...up(axis),duration:.40});
+   }
    const radial=exit.clone().sub(home);if(radial.length()<.1)radial.set(0,0,1);
-   const fromYaw=Math.atan2(radial.x,radial.z),fromPitch=Math.atan2(radial.y,Math.hypot(radial.x,radial.z)),farFrom=home.clone().add(radial.normalize().multiplyScalar(exteriorDistance));
-   timeline.to(view,{...position(farFrom),...target(home),...up(axis),fit:0,zoom:1,duration:.24});
-   const about=screen?.id==="about";
-   const approach=screen?(about?new T.Vector3(screen.view.x,screen.view.y,room!.bounds.max.z+.7):screen.center.clone().addScaledVector(screen.normal,exteriorDistance)):finalPos;
-   const toward=approach.clone().sub(home),toYaw=Math.atan2(toward.x,toward.z),toPitch=Math.atan2(toward.y,Math.hypot(toward.x,toward.z));
+   const fromYaw=Math.atan2(radial.x,radial.z),fromPitch=clamp(Math.atan2(radial.y,Math.hypot(radial.x,radial.z)),minGroundPitch,maxGroundPitch);
+   const farFrom=home.clone().add(vectorFor(fromYaw,fromPitch));
+   timeline.to(view,{...position(farFrom),...target(home),...up(axis),fit:0,zoom:1,duration:.34});
+   const inside=screen&&(screen.id==="about"||screen.id==="experience"||screen.id==="skills");
+   let approach=finalPos;
+   if(screen){
+    if(inside){
+     // CRT faces inward across the room. For the two desk screens, use the
+     // authored normal to meet the entrance, rather than cut a side wall.
+     const x=screen.id==="about"?screen.view.x:screen.view.x+(frontZ-screen.view.z)*screen.normal.x/Math.max(.2,screen.normal.z);
+     approach=new T.Vector3(clamp(x,-3.35,3.35),screen.view.y,frontZ);
+    }else approach=screen.center.clone().addScaledVector(screen.normal,exteriorDistance);
+   }
+   const toward=approach.clone().sub(home),toYaw=Math.atan2(toward.x,toward.z),toPitch=clamp(Math.atan2(toward.y,Math.hypot(toward.x,toward.z)),minGroundPitch,maxGroundPitch);
    const arc={yaw:fromYaw,pitch:fromPitch};
-   timeline.to(arc,{yaw:fromYaw+wrap(toYaw-fromYaw),pitch:toPitch,duration:.32,onUpdate:()=>{
+   timeline.to(arc,{yaw:fromYaw+wrap(toYaw-fromYaw),pitch:toPitch,duration:.48,onUpdate:()=>{
     Object.assign(view,position(home.clone().add(vectorFor(arc.yaw,arc.pitch))));request()
    }});
    if(screen){
-    timeline.to(view,{...position(approach),...target(screen.center),...up(screen.up),fw:screen.width,fh:screen.height,duration:.28});
-    timeline.to(view,{...next,duration:.45});
-   }else timeline.to(view,{...next,duration:.24});
+    // Keep the world horizon level until the last authored screen alignment.
+    timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
+    timeline.to(view,{...next,duration:.72});
+   }else timeline.to(view,{...next,duration:.36});
    tween=timeline;
    // GSAP lag smoothing may extend a flight on a software/slow GPU. Do not
    // let decorative motion delay navigation indefinitely: finish the exact
@@ -147,11 +195,32 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     if(!pending||tween!==timeline||disposed||lost)return;
     timeline.kill();tween=undefined;Object.assign(view,next);complete=true;
     orbitYaw=initialYaw;orbitPitch=initialPitch;request();
-   },2300);
+   },3400);
   });
  }
- function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";ambient.intensity=dark?1.03:1.25;key.intensity=dark?1.43:1.7;rim.intensity=dark?.38:.28;
-  practicalLights.forEach(({light,base})=>light.intensity=base*(dark?1.1:.78));renderer.shadowMap.needsUpdate=true;request()
+ function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";
+  // Cool readable night fill plus the authored warm practicals and cyan /
+  // lilac device accents. Day maintains previous lighting parameters.
+  ambient.intensity=dark?.86:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
+  key.intensity=dark?1.55:1.7;key.color.setHex(dark?0xff7894:0xfffaf3);
+  rim.intensity=dark?1.30:.28;rim.color.setHex(dark?0x70eee9:0xc4dcf0);
+  tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x50525b:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
+  // Authored screen maps are self-lit in the night scene. Tune their
+  // existing emission without postprocessing or extra light/shadow passes.
+  // Shared display materials are deduplicated and day restores base exactly.
+  for(const [material,{base,night}] of screenEmissions)material.emissiveIntensity=base*(dark?night:1);
+  practicalLights.forEach(({light,base})=>light.intensity=base*(dark?1.32:.78));
+  // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
+  if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
+   light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
+   light.intensity=base*(dark?2.25:.78);light.target.updateMatrixWorld();
+  }
+  // Static split gaming color: cyan/lilac desk strips with a local soft violet wash.
+  if(deskWash){const {light,dayColor,base,distance}=deskWash;
+   if(dark)light.color.setHex(0xb9b2ff);else light.color.copy(dayColor);
+   light.intensity=base*(dark?1.85:.78);light.distance=dark?3.8:distance;
+  }
+  renderer.shadowMap.needsUpdate=true;request()
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
  let drag:{id:number;x:number;y:number;yaw:number;pitch:number}|undefined,moved=false;
@@ -159,7 +228,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function move(e:PointerEvent){if(!interactive)return;if(!drag||drag.id!==e.pointerId){if(room)canvas.style.cursor=pick(e)?"zoom-in":active!==null?"zoom-out":"grab";return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
   if(!moved){cancel();moved=true}canvas.style.cursor="grabbing";
-  orbitYaw=wrap(drag.yaw-dx/Math.max(width,1)*Math.PI*2);orbitPitch=clamp(drag.pitch+dy/Math.max(height,1)*1.35,-.18,1.37);
+  orbitYaw=wrap(drag.yaw-dx/Math.max(width,1)*Math.PI*2);orbitPitch=clamp(drag.pitch+dy/Math.max(height,1)*1.35,minGroundPitch,maxGroundPitch);
   Object.assign(view,position(home.clone().add(vectorFor(orbitYaw,orbitPitch))),target(home),up(axis),{fit:0});request()
  }
  function end(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;canvas.style.cursor="grab";request()}}
@@ -182,19 +251,56 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);room?.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  loadTimer=window.setTimeout(()=>{if(!room&&!disposed){dispose();onReady(false)}},15000);
  void loadRoom("/art/room.glb",controller.signal,options.onLoadProgress).then(asset=>{
   clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);spinBase=asset.roofRotor?.rotation.y??0;
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);
+  const floor=asset.bounds.min.y-.018;ground.position.set(home.x,floor,home.z);contactShadow.position.set(home.x,floor+.004,home.z);
+  ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
+  const shelfAnchor=asset.root.getObjectByName("light_interior_shelf")?.getWorldPosition(new T.Vector3());
+  const deskAnchor=asset.root.getObjectByName("light_interior")?.getWorldPosition(new T.Vector3());
+  const crtAnchor=asset.root.getObjectByName("screen_about")?.getWorldPosition(new T.Vector3());
   for(const fixture of asset.practicals){
    const light=fixture.target?new T.SpotLight(fixture.color,fixture.intensity,fixture.distance,.72,.72,2):new T.PointLight(fixture.color,fixture.intensity,fixture.distance,2);
    light.position.copy(fixture.position);light.castShadow=false;
    if(light instanceof T.SpotLight&&fixture.target){light.target.position.copy(fixture.target);scene.add(light.target);
+    if(shelfAnchor&&crtAnchor&&fixture.position.distanceToSquared(shelfAnchor)<1e-6){
+     shelfWash={light,dayTarget:fixture.target.clone(),nightTarget:crtAnchor.clone().add(new T.Vector3(.36,0,-.55)),distance:fixture.distance,base:fixture.intensity};
+    }
+    if(deskAnchor&&fixture.position.distanceToSquared(deskAnchor)<1e-6)
+     deskWash={light,dayColor:fixture.color.clone(),base:fixture.intensity,distance:fixture.distance};
     if(fixture.kind==="projector")projector={light,target:fixture.target.clone(),color:fixture.color.clone(),radius:fixture.sweepRadius??.4,period:fixture.periodMs??16000};
    }
    scene.add(light);practicalLights.push({light,base:fixture.intensity});
   }
+  // Only device screen materials already carrying authored emission maps.
+  // Includes decorative portrait, physical arcade/Projects, vending and LED.
+  // The CRT shares its atlas with the desk; isolate its material, not its texture.
+  // It faces into the room, so a stronger but bounded glow reads better obliquely.
+  asset.root.getObjectByName("screen_about")?.traverse(o=>{if(o instanceof T.Mesh){
+   const isolate=(m:T.Material)=>m instanceof T.MeshStandardMaterial&&m.emissiveMap?m.clone():m;
+   o.material=Array.isArray(o.material)?o.material.map(isolate):isolate(o.material);
+  }});
+  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",2.2],["screen_arcade",2.2],["screen_certificates",1.8],["screen_contact",1.28]] as const){
+   asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){for(const material of Array.isArray(o.material)?o.material:[o.material]){
+    if(material instanceof T.MeshStandardMaterial&&material.emissiveMap&&Number.isFinite(material.emissiveIntensity)){
+     const prior=screenEmissions.get(material);if(prior)prior.night=Math.max(prior.night,night);else screenEmissions.set(material,{base:material.emissiveIntensity,night});
+    }
+   }}});
+  }
+  // The authored ceiling diffuser already exists: let its own surface read as a lit fixture.
+  asset.root.getObjectByName("Surface / 19 · neutral ceiling light")?.traverse(o=>{if(o instanceof T.Mesh){
+   for(const material of Array.isArray(o.material)?o.material:[o.material])
+    if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
+     screenEmissions.set(material,{base:material.emissiveIntensity,night:1.35});
+  }});
+  for(const [name,night] of [["GamingWorkstationCyanStrip",2.6],["GamingWorkstationLilacStrip",2.8]] as const)
+   asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){
+    for(const material of Array.isArray(o.material)?o.material:[o.material])
+     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
+      screenEmissions.set(material,{base:material.emissiveIntensity,night});
+   }});
   setTheme(currentTheme);
   Object.assign(view,position(home.clone().add(vectorFor(initialYaw,initialPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
