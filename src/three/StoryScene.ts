@@ -58,7 +58,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // Orthographic rays originate in the camera plane at the target's position.
   pointer.copy(scratch.copy(p).project(camera));ray.setFromCamera(pointer,camera);
   const d=ray.ray.direction.dot(world.copy(p).sub(ray.ray.origin));
-  const hit=ray.intersectObject(room.root,true).find(h=>h.distance>0);
+  const hit=ray.intersectObjects(room.pickMeshes,false).find(h=>h.distance>0);
   return !hit||hit.distance>=d-room.stations[i].radius;
  }
  function navigate(index:number|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
@@ -100,7 +100,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(pointer,camera);
   let best=Infinity,index:Station=null;
   for(let i=0;i<room.stations.length;i++){const station=room.stations[i],hit=ray.ray.intersectSphere(new T.Sphere(station.point,station.radius),scratch);if(hit){const d=hit.distanceTo(ray.ray.origin);if(d<best){best=d;index=i as Station}}}
-  if(index!==null){const hit=ray.intersectObject(room.root,true)[0];if(!hit||hit.distance>=best-.03)return index}
+  if(index!==null){const hit=ray.intersectObjects(room.pickMeshes,false)[0];if(!hit||hit.distance>=best-.03)return index}
   return null;
  }
  function click(e:MouseEvent){if(moved||!room)return;const index=pick(e);if(index!==null&&index!==active)onFocus(index);else if(active!==null)onFocus(null)}

@@ -2,7 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export const stationNames = ["focus_seoul","focus_desk","focus_wall"] as const;
 export type RoomStation={point:T.Vector3;aim:T.Vector3;radius:number;yaw:number;pitch:number;zoom:number;distance:number|null};
-export type RoomAsset = {root:T.Group;bounds:T.Box3;stations:RoomStation[];dispose():void};
+export type RoomAsset = {root:T.Group;bounds:T.Box3;stations:RoomStation[];pickMeshes:T.Mesh[];dispose():void};
 /** The GLB owns all room geometry. No old procedural mesh, remote image, or
  * external buffer is loaded alongside it. Embedded textures keep glTF's
  * default color-space semantics (color sRGB, normal/roughness linear). */
@@ -57,8 +57,18 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
         distance:authored?distance:null};
 
     });
-    root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=o.userData.castShadow!==false;o.receiveShadow=o.userData.receiveShadow!==false}});
+    const pickMeshes:T.Mesh[]=[];
+    root.traverse(o=>{
+      if(!(o instanceof T.Mesh))return;
+      const materials=Array.isArray(o.material)?o.material:[o.material];
+      // Explicit artist-authored transparent glazing only. The surrounding
+      // metal frame remains opaque, pickable and shadow-casting.
+      const glazing=o.userData.ignorePicking===true&&materials.every(m=>m.transparent&&m.opacity<1);
+      o.castShadow=!glazing&&o.userData.castShadow!==false;
+      o.receiveShadow=!glazing&&o.userData.receiveShadow!==false;
+      if(!glazing)pickMeshes.push(o);
+    });
     let disposed=false;
-    return{root,bounds,stations,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};
+    return{root,bounds,stations,pickMeshes,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};
   }catch(e){disposeTree(root);throw e}
 }
