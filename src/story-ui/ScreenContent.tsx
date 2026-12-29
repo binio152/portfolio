@@ -61,9 +61,9 @@ const stageDetails={
       { label: { vi: "Tư duy dữ liệu", en: "Data & Logic", ko: "데이터 및 논리" }, detail: { vi: "Phân tích và xử lý dữ liệu", en: "Analytical and data processing skills", ko: "분석 및 데이터 처리" } },
  ],
  "seoul-fullstack":[
-      { label: { vi: "Phát triển web", en: "Web Development", ko: "웹 개발" }, detail: { vi: "Xây giao diện và chức năng", en: "Built web interfaces and features", ko: "웹 인터페이스 및 기능 구현" } },
-      { label: { vi: "Dữ liệu & API", en: "Data & APIs", ko: "데이터 및 API" }, detail: { vi: "Hỗ trợ tích hợp dữ liệu, API", en: "Supported data and API integration", ko: "데이터 및 API 연동 지원" } },
-      { label: { vi: "Tự động hóa", en: "Automation", ko: "자동화" }, detail: { vi: "Quy trình n8n và Excel", en: "n8n and Excel workflows", ko: "n8n 및 Excel 워크플로" } },
+      { label: { vi: "Frontend", en: "Frontend", ko: "프론트엔드" }, detail: { vi: "React, giao diện web", en: "React and web interfaces", ko: "React 및 웹 인터페이스" } },
+      { label: { vi: "Backend", en: "Backend", ko: "백엔드" }, detail: { vi: "Express.js & API", en: "Express.js & APIs", ko: "Express.js 및 API" } },
+      { label: { vi: "Làm việc nhóm", en: "Teamwork", ko: "팀워크" }, detail: { vi: "Phối hợp nhóm, hỗ trợ kiểm thử", en: "Team collaboration and testing support", ko: "팀 협업 및 테스트 지원" } },
  ],
  "ciic-admin":[
       { label: { vi: "Hồ sơ & chứng từ", en: "Records & Documents", ko: "문서 및 증빙" }, detail: { vi: "Quản lý và cập nhật hồ sơ", en: "Managed and updated records", ko: "문서 관리 및 업데이트" } },
