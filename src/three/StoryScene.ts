@@ -1,10 +1,11 @@
 import * as T from "three";
 import gsap from "gsap";
-import {loadRoom,type RoomAsset,type ScreenSurface} from "./room-asset";
+import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
 export type Theme="light"|"dark";
 export interface StoryScene {
  setTheme(theme:Theme):void;
+ setInteractive(enabled:boolean):void;
  navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>;
  resize():void;
  dispose():void;
@@ -13,7 +14,7 @@ const clamp=T.MathUtils.clamp;
 const wrap=(n:number)=>((n+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const initialYaw=.22,initialPitch=.12;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
- onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{}):StoryScene|null{
+ onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -23,6 +24,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
  const practicalLights:{light:T.PointLight|T.SpotLight;base:number}[]=[];let currentTheme:Theme="light";
  let projector:{light:T.SpotLight;target:T.Vector3;color:T.Color;radius:number;period:number}|undefined;const violet=new T.Color("#b58bff");
+ let interactive=options.initiallyInteractive!==false;
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0;
  let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
@@ -51,7 +53,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(room.roofRotor)rotorVisible=pointVisible(room.roofRotor.getWorldPosition(new T.Vector3()));
   if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
  }
- function canSpin(){return !!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible))&&!reduced.matches&&active===null&&!pending&&!tween&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
+ function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible))&&!reduced.matches&&active===null&&!pending&&!tween&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
  function updateSpin(){
   if(!canSpin()){
    spinLast=0;clearSpin();
@@ -105,7 +107,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
  }
  function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
-  if(!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
+  if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
   cancel();active=id;
   const finalPos=screen?.view??home.clone().add(vectorFor(initialYaw,initialPitch));
@@ -153,8 +155,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
  let drag:{id:number;x:number;y:number;yaw:number;pitch:number}|undefined,moved=false;
- function down(e:PointerEvent){if(!e.isPrimary||e.button!==0)return;moved=false;if(active!==null||pending)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)}
- function move(e:PointerEvent){if(!drag||drag.id!==e.pointerId){if(room)canvas.style.cursor=pick(e)?"zoom-in":active!==null?"zoom-out":"grab";return}
+ function down(e:PointerEvent){if(!interactive||!e.isPrimary||e.button!==0)return;moved=false;if(active!==null||pending)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)}
+ function move(e:PointerEvent){if(!interactive)return;if(!drag||drag.id!==e.pointerId){if(room)canvas.style.cursor=pick(e)?"zoom-in":active!==null?"zoom-out":"grab";return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
   if(!moved){cancel();moved=true}canvas.style.cursor="grabbing";
   orbitYaw=wrap(drag.yaw-dx/Math.max(width,1)*Math.PI*2);orbitPitch=clamp(drag.pitch+dy/Math.max(height,1)*1.35,-.18,1.37);
@@ -167,9 +169,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(!room.hitBounds.some(box=>ray.ray.intersectsBox(box)))return null;
   const hit=ray.intersectObjects(room.pickMeshes,false)[0];if(!hit)return null;const id=room.hitByMesh.get(hit.object);return id?{id,source:room.guideMeshes.has(hit.object)?"guide":"device"}:null;
  }
- function click(e:MouseEvent){if(moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
- function wheel(e:WheelEvent){if(!room||active!==null||pending)return;const zoom=clamp(view.zoom*Math.exp(-e.deltaY*.0015),.85,3.4);if(zoom===view.zoom)return;e.preventDefault();cancel();view.zoom=zoom;request()}
- function escape(e:KeyboardEvent){if(e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
+ function click(e:MouseEvent){if(!interactive||moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
+ function wheel(e:WheelEvent){if(!interactive||!room||active!==null||pending)return;const zoom=clamp(view.zoom*Math.exp(-e.deltaY*.0015),.85,3.4);if(zoom===view.zoom)return;e.preventDefault();cancel();view.zoom=zoom;request()}
+ function escape(e:KeyboardEvent){if(interactive&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearSpin();spinLast=0}
  function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
@@ -182,7 +184,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let loadTimer=0;
  function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);room?.dispose();key.shadow.dispose();renderer.dispose()}
  loadTimer=window.setTimeout(()=>{if(!room&&!disposed){dispose();onReady(false)}},15000);
- void loadRoom("/art/room.glb",controller.signal).then(asset=>{
+ void loadRoom("/art/room.glb",controller.signal,options.onLoadProgress).then(asset=>{
   clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);spinBase=asset.roofRotor?.rotation.y??0;
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);
   for(const fixture of asset.practicals){
@@ -197,7 +199,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   Object.assign(view,position(home.clone().add(vectorFor(initialYaw,initialPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
   const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
-  Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;resize();request();
+  Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;options.onLoadProgress?.({phase:"frame"});resize();request();
  }).catch(()=>{if(!disposed){dispose();onReady(false)}});
- resize();return{setTheme,navigate,resize,dispose}
+ function setInteractive(enabled:boolean){if(interactive===enabled)return;interactive=enabled;if(enabled)request();else stop()}
+ resize();return{setTheme,setInteractive,navigate,resize,dispose}
 }

@@ -12,6 +12,7 @@ const number=(i:number)=>String(i+1).padStart(2,"0");
 export function StoryOverlay(props:StoryOverlayProps){
  const [language,setLanguage]=useState<Lang>("vi"),[mode,setMode]=useState<Theme>("dark");
  const locale=props.locale??language,theme=props.theme??mode,copy=storyData(locale);
+ const [started,setStarted]=useState(false);
  const [chapter,setChapter]=useState<Chapter>(props.initialChapter??"overview");
  const index=chapters.indexOf(chapter),progress=index/(chapters.length-1);
  const [resetKey,setResetKey]=useState(0),[reducedMotion,setReduced]=useState(()=>matchMedia(motionQuery).matches);
@@ -26,7 +27,9 @@ export function StoryOverlay(props:StoryOverlayProps){
   document.addEventListener("visibilitychange",visibility);
   return()=>{document.removeEventListener("visibilitychange",visibility);++audioEpoch.current;clearAudioTimer();navAudio.current=null;audio.current=null;controller.dispose()};
  },[clearAudioTimer]);
+ const start=useCallback((trusted:boolean)=>{restoreOverview.current=true;setStarted(true);if(trusted&&!audio.current?.muted)void audio.current?.unlock()},[]);
  const jump=useCallback((id:Chapter,source:SceneSelectionSource|"navigate",trusted:boolean)=>{
+  if(!started)return;
   const silentOverviewReset=!pending.current&&id==="overview"&&chapter==="overview";
   if(!pending.current&&id===chapter&&id!=="overview")return;
   clearAudioTimer();navAudio.current=null;++actionSerial.current;
@@ -50,7 +53,7 @@ export function StoryOverlay(props:StoryOverlayProps){
     },85);
    }
   });
- },[chapter,reducedMotion,clearAudioTimer]);
+ },[chapter,reducedMotion,clearAudioTimer,started]);
  const onArrive=useCallback((key:number,success:boolean)=>{
   const p=pending.current;if(!p||p.key!==key)return;
   pending.current=null;setRequest(null);clearAudioTimer();
@@ -82,16 +85,16 @@ export function StoryOverlay(props:StoryOverlayProps){
   ++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current;
   const next=!controller.muted;controller.setMuted(next);setMuted(next);
   // An explicit unmute gesture can unlock the context but is silent itself.
-  if(!next)void controller.unlock();
+  if(!next&&started)void controller.unlock();
  };
- useEffect(()=>{if(!request&&chapter==="overview"&&restoreOverview.current){restoreOverview.current=false;overviewHeading.current?.focus({preventScroll:true})}},[chapter,request]);
+ useEffect(()=>{if(!request&&chapter==="overview"&&restoreOverview.current){restoreOverview.current=false;overviewHeading.current?.focus({preventScroll:true})}},[chapter,request,started]);
  useEffect(()=>{const media=matchMedia(motionQuery),change=()=>setReduced(media.matches);media.addEventListener("change",change);return()=>media.removeEventListener("change",change)},[]);
  const cb=useRef(props.onChapterChange);useEffect(()=>{cb.current=props.onChapterChange});useEffect(()=>{cb.current?.(chapter,progress)},[chapter,progress]);
- const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,resetKey,request,onArrive,goTo:(id,trusted=false)=>jump(id,id==="overview"?"back":"navigate",trusted),showDetails:jump,playAction};
- return <section className="tx-story tx-device-story" data-overview={chapter==="overview"} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
+ const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,started,start,resetKey,request,onArrive,goTo:(id,trusted=false)=>jump(id,id==="overview"?"back":"navigate",trusted),showDetails:jump,playAction};
+ return <section className="tx-story tx-device-story" data-started={started} data-overview={chapter==="overview"} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
   <header className="tx-bar">
    <h1><a className="tx-brand-home" href="/"><span>{t(PROFILE.fullName,locale)}<small lang="en">BINIO STUDIO</small></span></a></h1>
-   <button className="tx-reset" aria-label={copy.labels.overview} title={copy.labels.overview} onClick={e=>jump("overview","back",e.nativeEvent.isTrusted)}><Box size={18}/><span>{copy.labels.overview}</span></button>
+   <button disabled={!started} className="tx-reset" aria-label={copy.labels.overview} title={copy.labels.overview} onClick={e=>jump("overview","back",e.nativeEvent.isTrusted)}><Box size={18}/><span>{copy.labels.overview}</span></button>
    <select aria-label={copy.localeLabel} value={locale} onChange={e=>{const next=e.target.value as Lang;setLanguage(next);props.onLocaleChange?.(next)}}><option value="vi">VI</option><option value="en">EN</option><option value="ko">KO</option></select>
    <button type="button" aria-label={muted?copy.unmute:copy.mute} title={muted?copy.unmute:copy.mute} aria-pressed={muted} onClick={e=>toggleMute(e.nativeEvent.isTrusted)}>{muted?<VolumeX size={19}/>:<Volume2 size={19}/>}</button>
    <button aria-label={theme==="dark"?copy.light:copy.dark} onClick={()=>{const next=theme==="dark"?"light":"dark";setMode(next);props.onThemeChange?.(next)}}>{theme==="dark"?<Sun size={19}/>:<Moon size={19}/>}</button>
@@ -101,8 +104,8 @@ export function StoryOverlay(props:StoryOverlayProps){
    {!request&&chapter==="overview"&&<div className="tx-sr-only"><h2 ref={overviewHeading} tabIndex={-1}>{copy.intro}</h2></div>}
    {request&&<p className="tx-sr-only" role="status">{copy.moving} · {copy.labels[request.chapter]}</p>}
   </main>
-  <nav className="tx-nav tx-screen-nav" aria-label={copy.chapter}>
-   {chapters.slice(1).map((id,i)=><button key={id} aria-label={copy.labels[id]} aria-current={chapter===id?"step":undefined} data-travel-target={request?.chapter===id||undefined} onClick={e=>jump(id,"navigate",e.nativeEvent.isTrusted)}><b>{number(i)}</b><span>{copy.labels[id]}</span></button>)}
+  <nav className="tx-nav tx-screen-nav" aria-label={copy.chapter} hidden={!started}>
+   {chapters.slice(1).map((id,i)=><button key={id} disabled={!started} aria-label={copy.labels[id]} aria-current={chapter===id?"step":undefined} data-travel-target={request?.chapter===id||undefined} onClick={e=>jump(id,"navigate",e.nativeEvent.isTrusted)}><b>{number(i)}</b><span>{copy.labels[id]}</span></button>)}
   </nav>
  </section>;
 }

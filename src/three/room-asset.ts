@@ -27,16 +27,31 @@ function disposeTree(root:T.Object3D){
   textures.forEach(t=>{const image=t.image;if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)images.add(image);t.dispose()});
   images.forEach(i=>i.close());geometries.forEach(g=>g.dispose());root.removeFromParent();root.clear();
 }
-export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>{
+export type RoomLoadProgress={phase:"download";loaded:number;total?:number}|{phase:"prepare"};
+export async function loadRoom(url:string,signal:AbortSignal,onProgress:(progress:RoomLoadProgress)=>void=()=>{}):Promise<RoomAsset>{
   const resolved=new URL(url,location.href);
   if(resolved.origin!==location.origin)throw new Error("Room must be served locally");
   const res=await fetch(resolved,{signal,credentials:"same-origin"});
   if(!res.ok)throw new Error("Room unavailable");
   const max=12*1024*1024;
   if(Number(res.headers.get("content-length"))>max)throw new Error("Room asset exceeds budget");
-  const data=await res.arrayBuffer();
+  const total=Number(res.headers.get("content-length"));
+  let data:ArrayBuffer;
+  // A compressed response's Content-Length is wire bytes, not the decoded
+  // stream size. In that case use honest indeterminate loading instead.
+  if(res.body&&total>0&&total<=max&&!res.headers.get("content-encoding")){
+    const reader=res.body.getReader(),bytes=new Uint8Array(total);let loaded=0,reported=-1;
+    onProgress({phase:"download",loaded:0,total});
+    try{for(;;){const {done,value}=await reader.read();if(done)break;
+      if(loaded+value.byteLength>total)throw Error("Room response exceeds declared length");
+      bytes.set(value,loaded);loaded+=value.byteLength;
+      const bucket=Math.floor(loaded/total*20);if(bucket!==reported){reported=bucket;onProgress({phase:"download",loaded,total})}
+    }if(loaded!==total)throw Error("Truncated room response");data=bytes.buffer;
+    }finally{reader.releaseLock()}
+  }else{onProgress({phase:"download",loaded:0});data=await res.arrayBuffer()}
   if(data.byteLength>max)throw new Error("Room asset exceeds budget");
   checkGLB(data);signal.throwIfAborted();
+  onProgress({phase:"prepare"});
   const gltf=await new GLTFLoader().parseAsync(data,"");
   const root=gltf.scene;
   try{

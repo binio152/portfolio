@@ -1,4 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from "react";
+import {ArrowRight,Box} from "lucide-react";
+import {local} from "./data";
+import type {RoomLoadProgress} from "../three/room-asset";
 import type {StoryScene} from "../three/StoryScene";
 import type {ScreenProjection} from "../three/screen-types";
 import type {StoryState} from "./types";
@@ -14,19 +17,24 @@ export function screenPlacement(p:ScreenProjection):CSSProperties|null{
 }
 export function SceneBridge({state}:{state:StoryState}){
  const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<StoryScene|null>(null),latest=useRef(state);
+ const [loadProgress,setLoadProgress]=useState<RoomLoadProgress|{phase:"module"|"frame"}>({phase:"module"});
  const [status,setStatus]=useState<"loading"|"ready"|"fallback">("loading"),[projection,setProjection]=useState<ScreenProjection|null>(null);
  useLayoutEffect(()=>{latest.current=state},[state]);
  useEffect(()=>{
   let live=true;const el=canvas.current;if(!el){setStatus("fallback");return}
+  // The engine has a 15-second asset deadline; also bound module download
+  // and the first-frame gate so the accessible fallback can always launch.
+  const timeout=window.setTimeout(()=>{if(live){live=false;renderer.current?.dispose();renderer.current=null;setProjection(null);setStatus("fallback")}},22000);
   import("../three/StoryScene").then(({createStoryScene})=>{
    if(!live)return;
-   const scene=createStoryScene(el,ready=>{if(live){setStatus(ready?"ready":"fallback");if(!ready)setProjection(null)}},
-    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)});
-   if(!scene){setStatus("fallback");return}renderer.current=scene;scene.setTheme(latest.current.theme);
-  }).catch(()=>{if(live)setStatus("fallback")});
-  return()=>{live=false;renderer.current?.dispose();renderer.current=null};
+   const scene=createStoryScene(el,ready=>{if(live){window.clearTimeout(timeout);setStatus(ready?"ready":"fallback");if(!ready)setProjection(null)}},
+    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)},{initiallyInteractive:latest.current.started,onLoadProgress:progress=>{if(live)setLoadProgress(progress)}});
+   if(!scene){window.clearTimeout(timeout);setStatus("fallback");return}renderer.current=scene;scene.setTheme(latest.current.theme);
+  }).catch(()=>{if(live){window.clearTimeout(timeout);setStatus("fallback")}});
+  return()=>{live=false;window.clearTimeout(timeout);renderer.current?.dispose();renderer.current=null};
  },[]);
  useEffect(()=>{renderer.current?.setTheme(state.theme)},[state.theme]);
+ useEffect(()=>{renderer.current?.setInteractive(state.started)},[state.started]);
  const request=state.request;
  useEffect(()=>{
   if(!request||status==="loading")return;
@@ -36,13 +44,22 @@ export function SceneBridge({state}:{state:StoryState}){
   void scene.navigate(request.chapter==="overview"?null:request.chapter,{reducedMotion:state.reducedMotion}).then(finish,()=>finish(false));
   return()=>{live=false}
  },[request,status,state.reducedMotion]);
- const visible=state.chapter!=="overview"&&!state.request&&status!=="loading";
+ const visible=state.started&&state.chapter!=="overview"&&!state.request&&status!=="loading";
  const placement=visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
- return <div className="tx-scene-viewport tx-device-viewport" data-status={status}>
+ const l=(vi:string,en:string,ko:string)=>local(state.locale,vi,en,ko);
+ const pct=loadProgress.phase==="download"&&loadProgress.total?Math.floor(loadProgress.loaded/loadProgress.total*100):null;
+ const phaseText=loadProgress.phase==="module"?l("Đang khởi tạo","Initializing","초기화 중"):loadProgress.phase==="download"?l("Đang tải mô hình","Downloading model","모델 다운로드 중"):loadProgress.phase==="prepare"?l("Đang chuẩn bị vật liệu","Preparing materials","재질 준비 중"):l("Đang dựng cảnh","Rendering scene","장면 렌더링 중");
+ return <div className="tx-scene-viewport tx-device-viewport" data-status={status} data-started={state.started}>
   {status!=="ready"&&<img className="tx-device-poster" src="/atelier/chapter-1.webp" alt=""/>}
-  <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"?"auto":"none"}}/>
+  <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"&&state.started?"auto":"none"}}/>
+  {!state.started&&<section className="tx-studio-gate" aria-labelledby="tx-gate-title">
+   <div className="tx-gate-card"><span className="tx-gate-mark" aria-hidden="true"><Box size={40} strokeWidth={1.5}/></span><p className="tx-gate-kicker">BINIO / INTERACTIVE PORTFOLIO</p><h2 id="tx-gate-title">BINIO STUDIO</h2>
+    <p role="status" aria-live="polite">{status==="loading"?phaseText:status==="ready"?l("Không gian đã sẵn sàng.","Your space is ready.","공간이 준비되었습니다."):l("Chế độ xem nhẹ đã sẵn sàng.","Lightweight view is ready.","간단한 보기 모드가 준비되었습니다.")}</p>
+    {status==="loading"?<div className="tx-gate-progress"><progress aria-label={phaseText} max={100} value={pct??undefined}/>{pct!==null&&<span>{pct}%</span>}</div>:<button type="button" className="tx-gate-start" onClick={e=>state.start(e.nativeEvent.isTrusted)}>{l("Bắt đầu khám phá","Start Exploring","탐색 시작")} <ArrowRight size={19}/></button>}
+   </div>
+  </section>}
   {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} style={placement??undefined}>
-   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction}/>
+   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} mapped={!!placement} reducedMotion={state.reducedMotion} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction}/>
   </div>}
  </div>
 }
