@@ -1,5 +1,8 @@
 import * as T from "three";
 import gsap from "gsap";
+import {refineGuideLabels} from "./guide-labels";
+import {createIdleDevices} from "./idle-devices";
+import {createStreetLamp} from "./StreetLamp";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
 export type Theme="light"|"dark";
@@ -58,14 +61,29 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let deskWash:{light:T.SpotLight;dayColor:T.Color;base:number;distance:number}|undefined;
  let shelfWash:{light:T.SpotLight;dayTarget:T.Vector3;nightTarget:T.Vector3;distance:number;base:number}|undefined;
  let projector:{light:T.SpotLight;target:T.Vector3;color:T.Color;radius:number;period:number}|undefined;const violet=new T.Color("#b58bff");
+ let idleDevices:ReturnType<typeof createIdleDevices>|undefined;
+ let streetLamp:ReturnType<typeof createStreetLamp>|undefined;
  let interactive=options.initiallyInteractive!==false;
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
- let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0;
+ let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
  let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
  const home=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3(),spinProjection=new T.Vector3();
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
  const view={px:0,py:0,pz:20,x:0,y:0,z:0,ux:0,uy:1,uz:0,fit:0,fw:1,fh:1,zoom:1};
+ let zoomTarget=view.zoom,zoomLast=0;
+ function zooming(){return zoomLast!==0}
+ function stopZoom(finish=false){if(finish&&zooming())view.zoom=zoomTarget;zoomTarget=view.zoom;zoomLast=0}
+ function advanceZoom(now:number){
+  if(!zooming())return;
+  const dt=clamp(now-zoomLast,0,80);zoomLast=now;
+  const current=Math.log(view.zoom),goal=Math.log(zoomTarget);
+  // Time-based damping in magnification, not a fixed per-frame step. The
+  // target accumulates rapid wheel ticks while the rendered pose catches up.
+  const next=T.MathUtils.lerp(current,goal,1-Math.exp(-dt/90));
+  view.zoom=Math.exp(next);
+  if(Math.abs(goal-next)<.001)stopZoom(true);
+ }
  function vectorFor(yaw:number,pitch:number,dist=exteriorDistance){return new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist)}
  function position(v:T.Vector3){return{px:v.x,py:v.y,pz:v.z}}
  function target(v:T.Vector3){return{x:v.x,y:v.y,z:v.z}}
@@ -74,7 +92,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function request(dirty=true){if(dirty)projectionDirty=true;clearSpin();if(!raf&&room&&inView&&!document.hidden&&!lost&&!disposed)raf=requestAnimationFrame(render)}
  function clearProjection(){if(projectionKey){projectionKey="";onProjection(null)}}
  function settle(ok:boolean){if(navigationTimer){clearTimeout(navigationTimer);navigationTimer=0}const done=pending;pending=undefined;complete=false;if(ok)committed=active;else active=committed;done?.(ok)}
- function cancel(){tween?.kill();tween=undefined;clearProjection();settle(false)}
+ function cancel(){tween?.kill();tween=undefined;stopZoom();clearProjection();settle(false)}
  function pointVisible(point:T.Vector3,epsilon=.15){
   spinProjection.copy(point).project(camera);
   if(Math.abs(spinProjection.x)>=1.05||Math.abs(spinProjection.y)>=1.05||Math.abs(spinProjection.z)>=1)return false;
@@ -86,17 +104,19 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   rotorVisible=false;projectorVisible=false;if(!room||active!==null)return;
   if(room.roofRotor)rotorVisible=pointVisible(room.roofRotor.getWorldPosition(new T.Vector3()));
   if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
+  idleDevices?.updateVisibility(camera,pointVisible);
  }
- function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible))&&!reduced.matches&&active===null&&!pending&&!tween&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
+ function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
  function updateSpin(){
   if(!canSpin()){
-   spinLast=0;clearSpin();
+   spinLast=0;clearSpin();idleDevices?.pause();
    // Keep a steady local light for reduced motion and focused detail views.
    if(projector&&(reduced.matches||active!==null)){projector.light.target.position.copy(projector.target);projector.light.color.copy(projector.color)}
    return;
   }
   const now=performance.now(),elapsed=spinLast?now-spinLast:0,dt=Math.min(250,elapsed);spinLast=now;
-  if(projector&&projectorVisible&&elapsed>0){if(elapsed>160)projectorDelay=Math.min(250,projectorDelay+24);else if(elapsed<120)projectorDelay=Math.max(85,projectorDelay-6)}
+  idleDevices?.tick(dt);
+  if((projector&&projectorVisible||idleDevices?.anyVisible())&&elapsed>0){if(elapsed>160)projectorDelay=Math.min(250,projectorDelay+24);else if(elapsed<120)projectorDelay=Math.max(85,projectorDelay-6)}
   if(room?.roofRotor&&rotorVisible){spinAngle=(spinAngle+dt*Math.PI*2/room.rotationPeriodMs)%(Math.PI*2);room.roofRotor.rotation.y=spinBase+spinAngle}
   if(projector&&projectorVisible){
    projectorAngle=(projectorAngle+dt*Math.PI*2/projector.period)%(Math.PI*2);
@@ -126,19 +146,30 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  }
  function render(){
   raf=0;if(!room||!inView||document.hidden||lost||disposed||!width||!height)return;
+  const now=performance.now();
+  // Advance the existing waypoint timeline on rendered frames using real
+  // elapsed time. GSAP's global lag smoothing cannot stretch this camera
+  // flight and then force a late jump to its watchdog deadline.
+  if(tween)tween.totalTime(Math.min(tween.duration(),(now-navigationStarted)/1000));
+  advanceZoom(now);
   camera.position.set(view.px,view.py,view.pz);camera.up.set(view.ux,view.uy,view.uz).normalize();camera.lookAt(view.x,view.y,view.z);
   camera.near=.025;camera.far=Math.max(80,size.length()*8);camera.updateMatrixWorld();
   let roomHalf=0;const aspect=width/height,homeCamera=scratch.copy(home).applyMatrix4(camera.matrixWorldInverse);
   for(const c of corners){world.copy(c).applyMatrix4(camera.matrixWorldInverse).sub(homeCamera);roomHalf=Math.max(roomHalf,Math.abs(world.x),Math.abs(world.y)*aspect)}
   const screenHalf=Math.max(view.fw/2,view.fh*aspect/2)*1.10;
-  const half=T.MathUtils.lerp(roomHalf*1.075,screenHalf,view.fit)/view.zoom;
+  const overviewHalf=roomHalf*1.075;
+  // Orthographic magnification is inverse frustum width. Geometric blending
+  // spreads scale change across the flight instead of rushing the last few
+  // pixels near a device. Preserve both exact authored endpoint frusta.
+  const fitHalf=view.fit<=0?overviewHalf:view.fit>=1?screenHalf:Math.exp(T.MathUtils.lerp(Math.log(overviewHalf),Math.log(screenHalf),view.fit));
+  const half=fitHalf/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
-  if(projectionDirty&&!tween&&!drag)updateEffects();
+  if(projectionDirty&&!tween&&!zooming()&&!drag)updateEffects();
   updateSpin();renderer.render(scene,camera);
-  if(projectionDirty&&!tween&&!drag){projectionDirty=false;publishProjection()}
+  if(projectionDirty&&!tween&&!zooming()&&!drag){projectionDirty=false;publishProjection()}
   if(!ready){ready=true;onReady(true)}
   if(complete)settle(true);
-  if(canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
+  if(zooming())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
  }
  function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
   if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
@@ -150,7 +181,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   return new Promise(resolve=>{
    pending=resolve;
    if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request();return}
-   const timeline=gsap.timeline({defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request()}});
+   const timeline=gsap.timeline({paused:true,defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request()}});
    // Stay on the same world-up and ground plane throughout the exterior
    // orbit. A low interior eye must not be normalized into a below-ground
    // exterior eye. Approach interior devices through the open front aisle.
@@ -185,9 +216,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
     timeline.to(view,{...next,duration:.72});
    }else timeline.to(view,{...next,duration:.36});
-   tween=timeline;
-   // GSAP lag smoothing may extend a flight on a software/slow GPU. Do not
-   // let decorative motion delay navigation indefinitely: finish the exact
+   tween=timeline;navigationStarted=performance.now();request();
+   // A blocked renderer must not delay navigation indefinitely: finish the exact
    // camera state on a wall-clock deadline, then acknowledge only after the
    // next actual renderer frame. Cancellation clears the deadline.
    navigationTimer=window.setTimeout(()=>{
@@ -198,13 +228,14 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    },3400);
   });
  }
- function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";
+ function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);
   // Cool readable night fill plus the authored warm practicals and cyan /
   // lilac device accents. Day maintains previous lighting parameters.
-  ambient.intensity=dark?.86:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
-  key.intensity=dark?1.55:1.7;key.color.setHex(dark?0xff7894:0xfffaf3);
-  rim.intensity=dark?1.30:.28;rim.color.setHex(dark?0x70eee9:0xc4dcf0);
-  tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x50525b:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
+  ambient.intensity=dark?1.08:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
+  key.intensity=dark?2.08:1.7;key.color.setHex(dark?0xff6083:0xfffaf3);
+  rim.intensity=dark?1.72:.28;rim.color.setHex(dark?0x53e9e2:0xc4dcf0);
+  tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x67646f:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
+  if(room){ground.scale.set(size.x*(dark?1.89:1.55),size.z*(dark?2.15:1.82),1);}
   // Authored screen maps are self-lit in the night scene. Tune their
   // existing emission without postprocessing or extra light/shadow passes.
   // Shared display materials are deduplicated and day restores base exactly.
@@ -220,6 +251,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    if(dark)light.color.setHex(0xb9b2ff);else light.color.copy(dayColor);
    light.intensity=base*(dark?1.85:.78);light.distance=dark?3.8:distance;
   }
+  idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
@@ -239,22 +271,30 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const hit=ray.intersectObjects(room.pickMeshes,false)[0];if(!hit)return null;const id=room.hitByMesh.get(hit.object);return id?{id,source:room.guideMeshes.has(hit.object)?"guide":"device"}:null;
  }
  function click(e:MouseEvent){if(!interactive||moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
- function wheel(e:WheelEvent){if(!interactive||!room||active!==null||pending)return;const zoom=clamp(view.zoom*Math.exp(-e.deltaY*.0015),.85,3.4);if(zoom===view.zoom)return;e.preventDefault();cancel();view.zoom=zoom;request()}
+ function wheel(e:WheelEvent){
+  if(!interactive||!room||active!==null||pending)return;
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(height,1):1);
+  const zoom=clamp((zooming()?zoomTarget:view.zoom)*Math.exp(-delta*.0015),.85,3.4);
+  if(zoom===(zooming()?zoomTarget:view.zoom))return;e.preventDefault();
+  if(reduced.matches){view.zoom=zoom;stopZoom()}else{zoomTarget=zoom;if(!zooming())zoomLast=performance.now()}
+  request();
+ }
  function escape(e:KeyboardEvent){if(interactive&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearSpin();spinLast=0}
- function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stop()}else request()}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearSpin();spinLast=0;idleDevices?.pause()}
+ function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
  function onRestored(){lost=false;renderer.shadowMap.needsUpdate=true;resize();request()}
- function motionChanged(){if(reduced.matches){clearSpin();spinLast=0;if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
+ function motionChanged(){if(reduced.matches){clearSpin();spinLast=0;stopZoom(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
  const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});observer.observe(canvas);
  const sizes=new ResizeObserver(resize);sizes.observe(canvas);
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();idleDevices?.dispose();streetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  loadTimer=window.setTimeout(()=>{if(!room&&!disposed){dispose();onReady(false)}},15000);
  void loadRoom("/art/room.glb",controller.signal,options.onLoadProgress).then(asset=>{
-  clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);spinBase=asset.roofRotor?.rotation.y??0;
+  clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);streetLamp=createStreetLamp();scene.add(streetLamp.root);spinBase=asset.roofRotor?.rotation.y??0;
+  refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);
   const floor=asset.bounds.min.y-.018;ground.position.set(home.x,floor,home.z);contactShadow.position.set(home.x,floor+.004,home.z);
   ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
@@ -301,12 +341,13 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
       screenEmissions.set(material,{base:material.emissiveIntensity,night});
    }});
+  idleDevices=createIdleDevices(asset,scene);
   setTheme(currentTheme);
   Object.assign(view,position(home.clone().add(vectorFor(initialYaw,initialPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
   const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
   Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;options.onLoadProgress?.({phase:"frame"});resize();request();
  }).catch(()=>{if(!disposed){dispose();onReady(false)}});
- function setInteractive(enabled:boolean){if(interactive===enabled)return;interactive=enabled;if(enabled)request();else stop()}
+ function setInteractive(enabled:boolean){if(interactive===enabled)return;interactive=enabled;if(enabled)request();else{stopZoom(true);stop()}}
  resize();return{setTheme,setInteractive,navigate,resize,dispose}
 }

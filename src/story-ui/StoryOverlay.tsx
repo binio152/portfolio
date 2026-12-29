@@ -22,12 +22,12 @@ export function StoryOverlay(props:StoryOverlayProps){
  const audioTimer=useRef(0),navAudio=useRef<{key:number;epoch:number;action:number;unlock:Promise<boolean>}|null>(null);
  const clearAudioTimer=useCallback(()=>{if(audioTimer.current){window.clearTimeout(audioTimer.current);audioTimer.current=0}},[]);
  useEffect(()=>{
-  const controller=createStudioSfx();audio.current=controller;setMuted(controller.muted);
-  const visibility=()=>{if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current}};
+  const controller=createStudioSfx();audio.current=controller;setMuted(controller.muted);controller.setVisible(!document.hidden);
+  const visibility=()=>{controller.setVisible(!document.hidden);if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current}};
   document.addEventListener("visibilitychange",visibility);
   return()=>{document.removeEventListener("visibilitychange",visibility);++audioEpoch.current;clearAudioTimer();navAudio.current=null;audio.current=null;controller.dispose()};
  },[clearAudioTimer]);
- const start=useCallback((trusted:boolean)=>{restoreOverview.current=true;setStarted(true);if(trusted&&!audio.current?.muted)void audio.current?.unlock()},[]);
+ const start=useCallback((trusted:boolean)=>{restoreOverview.current=true;setStarted(true);if(trusted&&!audio.current?.muted)void audio.current?.enableAmbience()},[]);
  const jump=useCallback((id:Chapter,source:SceneSelectionSource|"navigate",trusted:boolean)=>{
   if(!started)return;
   const silentOverviewReset=!pending.current&&id==="overview"&&chapter==="overview";
@@ -84,8 +84,8 @@ export function StoryOverlay(props:StoryOverlayProps){
   const controller=audio.current;if(!controller||!trusted)return;
   ++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current;
   const next=!controller.muted;controller.setMuted(next);setMuted(next);
-  // An explicit unmute gesture can unlock the context but is silent itself.
-  if(!next&&started)void controller.unlock();
+  // An explicit unmute gesture may resume the opted-in studio ambience.
+  if(!next&&started)void controller.enableAmbience();
  };
  useEffect(()=>{if(!request&&chapter==="overview"&&restoreOverview.current){restoreOverview.current=false;overviewHeading.current?.focus({preventScroll:true})}},[chapter,request,started]);
  useEffect(()=>{const media=matchMedia(motionQuery),change=()=>setReduced(media.matches);media.addEventListener("change",change);return()=>media.removeEventListener("change",change)},[]);

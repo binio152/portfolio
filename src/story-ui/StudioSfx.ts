@@ -2,6 +2,7 @@
  * Call unlock() synchronously from an actual pointer/key interaction.
  * Play only on confirmed actions/arrivals, never hover or continuous orbit.
  */
+import {startStudioAmbience,type StudioAmbience} from "./StudioAmbience";
 export const STUDIO_SFX_CUES = [
   'guide', 'device', 'navigate', 'about', 'experience', 'skills',
   'certificates', 'projects', 'contact', 'back',
@@ -17,6 +18,8 @@ export type StudioSfxOptions = {
 };
 export interface StudioSfx {
   unlock(): Promise<boolean>;
+  enableAmbience(): Promise<boolean>;
+  setVisible(visible:boolean):void;
   play(cue: StudioSfxCue): boolean;
   get muted(): boolean;
   setMuted(muted: boolean): void;
@@ -131,12 +134,20 @@ export function createStudioSfx(options: StudioSfxOptions={}): StudioSfx {
   const volume=Number.isFinite(options.volume)?Math.min(.18,Math.max(0,options.volume!)):.15;
   const factory=options.contextFactory??defaultContext;
   let context:AudioContext|null=null, master:GainNode|null=null, active:CueHandle|null=null;
-  let disposed=false, unlocking:Promise<boolean>|null=null, authorized=false;
+  let disposed=false, unlocking:Promise<boolean>|null=null, authorized=false,visible=true,ambienceRequested=false;
+  let ambience:StudioAmbience|null=null,fadingAmbience:StudioAmbience|null=null;
   let lastPlayAt=-Infinity;
   const stop=()=>{active?.stop();active=null};
+  const stopAmbience=()=>{if(!ambience)return;fadingAmbience?.dispose();fadingAmbience=ambience;ambience=null;fadingAmbience.stop()};
+  const syncAmbience=()=>{
+    if(disposed||muted||!visible||!authorized||!ambienceRequested||context?.state!=="running"||!master||volume===0)return;
+    if(ambience)return;
+    fadingAmbience?.dispose();fadingAmbience=null;
+    try{let handle:StudioAmbience|null=null;handle=startStudioAmbience(context,master,()=>{if(ambience===handle)ambience=null;if(fadingAmbience===handle)fadingAmbience=null});ambience=handle}catch{/* audio unavailable: action cues still work */}
+  };
   const unlock=():Promise<boolean>=>{
     if(disposed||muted)return Promise.resolve(false);
-    if(context?.state==='running'){authorized=true;return Promise.resolve(true)}
+    if(context?.state==='running'){authorized=true;syncAmbience();return Promise.resolve(true)}
     if(unlocking)return unlocking;
     try{
       if(!context || context.state==='closed'){
@@ -146,13 +157,25 @@ export function createStudioSfx(options: StudioSfxOptions={}): StudioSfx {
       // a timer/network fetch). If autoplay policy rejects, stay silent.
       const current=context;
       unlocking=Promise.resolve(current.resume()).then(()=>{
-        authorized=!disposed&&!muted&&context===current&&current.state==='running';return authorized;
+        authorized=!disposed&&!muted&&context===current&&current.state==='running';if(authorized)syncAmbience();return authorized;
       },()=>false).finally(()=>{unlocking=null});
       return unlocking;
     }catch{return Promise.resolve(false)}
   };
+  // Only trusted Start/unmute opts into the ambience; a cue unlock alone
+  // cannot start continuous audio.
+  const enableAmbience=():Promise<boolean>=>{
+    if(disposed||muted)return Promise.resolve(false);ambienceRequested=true;
+    return unlock().then(ok=>{if(!ok){ambienceRequested=false;stopAmbience()}return ok});
+  };
+  const setVisible=(value:boolean)=>{
+    if(disposed)return;visible=value;if(!visible){stop();stopAmbience();return}
+    if(!ambienceRequested||!authorized||muted||!context)return;
+    if(context.state==="running"){syncAmbience();return}
+    if(context.state==="suspended")try{const current=context;void current.resume().then(()=>{if(current===context)syncAmbience()},()=>{})}catch{/* requires next trusted gesture */}
+  };
   const play=(cue:StudioSfxCue):boolean=>{
-    if(disposed||muted||!authorized||!CUES.has(cue)||context?.state!=='running'||!master||volume===0)return false;
+    if(disposed||muted||!visible||!authorized||!CUES.has(cue)||context?.state!=='running'||!master||volume===0)return false;
     // Guard against rapid duplicate callsites: max one active cue plus
     // one 8ms fading predecessor, never a pile of overlapping click voices.
     const t=context.currentTime;
@@ -161,22 +184,22 @@ export function createStudioSfx(options: StudioSfxOptions={}): StudioSfx {
     try{
       lastPlayAt=t;
       let handle:CueHandle|null=null;
-      handle=scheduleStudioCue(context,master,cue,t,()=>{if(active===handle)active=null});active=handle;
+      handle=scheduleStudioCue(context,master,cue,t,()=>{if(active===handle)active=null});active=handle;ambience?.duck(handle.duration);
       return true;
     }catch{active=null;return false}
   };
   const setMuted=(value:boolean)=>{
     if(disposed)return;muted=Boolean(value);
     try{storage?.setItem(MUTE_KEY,muted?'1':'0')}catch{/* restricted storage */}
-    if(muted){stop();authorized=false}
+    if(muted){stop();authorized=false;ambienceRequested=false;stopAmbience()}
     // Unmuting intentionally does not auto-resume/play; call unlock from
     // the actual click on mute control or next interaction.
   };
   const dispose=()=>{
-    if(disposed)return;disposed=true;authorized=false;stop();
+    if(disposed)return;disposed=true;authorized=false;ambienceRequested=false;stop();ambience?.dispose();fadingAmbience?.dispose();ambience=fadingAmbience=null;
     try{master?.disconnect()}catch{/* detached */}
     master=null;const old=context;context=null;
     if(old&&old.state!=='closed')try{void old.close().catch(()=>{})}catch{/* unavailable */}
   };
-  return {unlock,play,get muted(){return muted},setMuted,dispose};
+  return {unlock,enableAmbience,setVisible,play,get muted(){return muted},setMuted,dispose};
 }

@@ -73,7 +73,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped}:P
   if(id!=="about")return;
   if(!mapped||reducedMotion){setTerminalReady(true);return}
   if(terminalReady)return;
-  const timer=window.setTimeout(()=>setTerminalReady(true),360);
+  const timer=window.setTimeout(()=>setTerminalReady(true),1320);
   return()=>window.clearTimeout(timer);
  },[id,mapped,reducedMotion,terminalReady]);
  const showMenu=id==="certificates"&&mapped&&!reducedMotion&&!vendingReady;
@@ -81,24 +81,23 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped}:P
   if(id!=="certificates")return;
   if(!mapped||reducedMotion){setVendingReady(true);return}
   if(vendingReady)return;
-  const timer=window.setTimeout(()=>setVendingReady(true),320);
+  const timer=window.setTimeout(()=>setVendingReady(true),1340);
   return()=>window.clearTimeout(timer);
  },[id,mapped,reducedMotion,vendingReady]);
  useEffect(()=>{
-  if(showMenu||typing)return;
   heading.current?.focus({preventScroll:true});
- },[id,showMenu,typing]);
+ },[id]);
  const stage=stages[stageIndex],skill=SKILL_GROUPS[skillIndex],SkillIcon=skillIcons[skill.id],ToolIcon=toolIcons[id];
  const topicMax=Math.max(...SKILL_GROUPS.map(group=>(group.itemLabels??group.items).length));
  return <section className="tx-device-content tx-native-screen" data-screen={id} data-vending-phase={id==="certificates"?(showMenu?"menu":"certificates"):undefined} lang={locale} aria-labelledby="tx-device-title">
   <header className="tx-device-toolbar">
    <button type="button" onClick={e=>onBack(e.nativeEvent.isTrusted)} aria-label={copy.back}><ArrowLeft size={17}/><span>{copy.back}</span></button>
-   <h2 id="tx-device-title" ref={heading} tabIndex={-1}><ToolIcon aria-hidden="true" size={18}/><span>{showMenu?"BYTE JUICE":copy.labels[id]}</span></h2>
+   <h2 id="tx-device-title" ref={heading} tabIndex={-1} aria-label={copy.labels[id]}><ToolIcon aria-hidden="true" size={18}/><span>{showMenu?"BYTE JUICE":copy.labels[id]}</span></h2>
    <span className="tx-native-mode" aria-hidden="true">{toolNames[id]}</span>
   </header>
   <div className="tx-device-scroll">
    {id==="about"&&<div className="tx-crt-content">
-    <div className="tx-crt-shell" data-terminal-phase={typing?"typing":"ready"}><div className="tx-terminal-command" aria-hidden="true"><span>binio@studio:~$</span> <span className="tx-terminal-typed">profile --show</span><span className="tx-terminal-cursor">▮</span><span className="tx-terminal-file">PROFILE.TXT</span></div>
+    <div className="tx-crt-shell" data-terminal-phase={typing?"typing":"ready"} data-terminal-animated={mapped&&!reducedMotion}><div className="tx-terminal-command" aria-hidden="true"><span>binio@studio:~$</span> <span className="tx-terminal-typed">profile --show</span><span className="tx-terminal-cursor">▮</span><span className="tx-terminal-file">PROFILE.TXT</span></div>
     {!typing&&<>
      <div className="tx-terminal-profile"><p className="tx-device-kicker">[ {l("HỒ SƠ","PROFILE","프로필")} ]</p><h3>{t(PROFILE.fullName,locale)}</h3><p>{t(UI_COPY.hero.headline,locale)}</p><p className="tx-crt-summary">{t(UI_COPY.hero.subheadline,locale)}</p></div>
      <dl className="tx-terminal-record"><div><dt>{l("HỌC VẤN","EDUCATION","학력")}</dt><dd>{t(PROFILE.education.degree,locale)}<small>{PROFILE.education.school} · {PROFILE.education.period}</small></dd></div><div><dt>{l("ĐỊNH HƯỚNG","FOCUS","관심 분야")}</dt><dd>{t(PROFILE.availability,locale)}<small>{t(PROFILE.location,locale)}</small></dd></div><div><dt>{l("NGÔN NGỮ","LANGUAGES","언어")}</dt><dd className="tx-terminal-languages">{PROFILE.languages.map(v=><span key={v.level}>{t(v.name,locale)} <b>{v.level}</b></span>)}</dd></div></dl>
