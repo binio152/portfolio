@@ -41,7 +41,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
     { href: "#certificates", label: t(UI_COPY.nav.certificates, lang) },
   ];
 
-  const studioLabel = lang === "ko" ? "스튜디오 둘러보기" : lang === "vi" ? "Khám phá Studio" : "Explore Studio";
+  const studioLabel = lang === "ko" ? "3D 포트폴리오 둘러보기" : lang === "vi" ? "Khám phá Portfolio 3D" : "Explore 3D Portfolio";
   const languageLabel = lang === "ko" ? "언어 선택" : lang === "vi" ? "Chọn ngôn ngữ" : "Select language";
 
   return (
@@ -74,18 +74,9 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
               {item.label}
             </a>
           ))}
-          <a href="/test" className="section-link header-studio" aria-label={studioLabel}>
-            <Box size={16} aria-hidden="true" />
-            <span>{studioLabel}</span>
-          </a>
         </nav>
 
         <div className="header-tools flex shrink-0 items-center gap-1">
-          <a href="/test" className="header-studio header-studio-mobile lg:hidden" aria-label={studioLabel}>
-            <Box size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">{studioLabel}</span>
-            <span className="sm:hidden">{lang === "ko" ? "스튜디오" : "Studio"}</span>
-          </a>
           <label className="sr-only" htmlFor="language-select">{languageLabel}</label>
           <select
             id="language-select"
@@ -118,6 +109,11 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
           >
             <FileDown size={17} aria-hidden="true" />
             <span>{t(UI_COPY.nav.downloadCv, lang)}</span>
+          </a>
+
+          <a href="/test" className="header-studio" aria-label={studioLabel}>
+            <Box size={16} aria-hidden="true" />
+            <span>{lang === "ko" ? "3D 포트폴리오" : "Portfolio 3D"}</span>
           </a>
 
           <button

@@ -773,12 +773,35 @@ body:has(.credential-preview[open]) {overflow:hidden}
   background:linear-gradient(112deg,#89435b,#334359 50%,#1d6875) padding-box,
     linear-gradient(112deg,#f3a7b4,#9be7ed) border-box;color:#fff;
 }
+/* A richer chromatic invitation in light mode, still with a dark, readable
+   interior. Keep the conventional CV button and all other navigation neutral. */
+:root[data-theme="light"] .site-header .header-studio {
+  background:linear-gradient(112deg,#ad2c58,#434c89 50%,#086b7d) padding-box,
+    linear-gradient(112deg,#f16a94,#35b8d0) border-box;
+  box-shadow:0 2px 9px #71437533,inset 0 1px 0 #ffffff22;
+}
+:root[data-theme="light"] .site-header .header-studio:hover {
+  background:linear-gradient(112deg,#c12e5b,#3c5ba9 50%,#10758a) padding-box,
+    linear-gradient(112deg,#ff83a3,#55cde1) border-box;
+}
 .site-header .header-studio:focus-visible {outline:2px solid var(--accent-signal);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  .site-header .header-studio svg {transition:transform .3s ease}
+  .site-header .header-studio:is(:hover,:focus-visible) svg {transform:rotate(-12deg) scale(1.12)}
+}
 .site-header .header-studio svg {flex:none}
-.site-header .header-studio-mobile {margin-right:.25rem}
-@media(min-width:1024px){.site-header .header-studio-mobile {display:none}}
-@media(max-width:600px){.site-header .header-studio-mobile {gap:.3rem;padding-inline:.65rem;font-size:.78rem}}
-@media(max-width:420px){.site-header .header-studio-mobile svg {display:none}}
+@media(min-width:80rem){
+  /* Give the right-hand CV + 3D controls their intrinsic width before
+     balancing the two outer header columns. */
+  .site-header-row {grid-template-columns:minmax(0,1fr) auto minmax(min-content,1fr)}
+}
+@media(min-width:1024px) and (max-width:1279px){
+  .site-header .header-studio {gap:.3rem;padding-inline:.65rem;font-size:.78rem}
+}
+@media(max-width:600px){
+  .site-header .header-studio {margin-inline:2px;gap:.3rem;padding-inline:.45rem;font-size:.76rem}
+  .site-header .header-studio svg {display:none}
+}
 .header-tools .header-control {border-radius:99px;font-size:.875rem;color:var(--text-primary)}
 .header-tools svg {width:18px;height:18px}
 .header-tools select {min-width:56px}
