@@ -11,7 +11,6 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
  const saturn=createSaturnHologram(room,scene);
  const plane=new T.PlaneGeometry(1,1),ring=new T.RingGeometry(.071,.082,24);
  const editorMaterial=new T.MeshBasicMaterial({color:0xffc4a0,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
- const statsMaterial=new T.MeshBasicMaterial({color:0x9df9e1,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
  const speakers=[0x54e6df,0xbba0ff].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}));
  const direction=new T.Vector3(),sample=new T.Vector3(),basis=new T.Matrix4(),pulse:Pulse[]=[];
  const counts=new Map<T.Material,number>();
@@ -39,7 +38,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   const list=[...materials],box=new T.Box3().setFromObject(object);
   if(list.length&&!box.isEmpty())pulse.push({materials:list,base:list.map(m=>m.emissiveIntensity),night,period,offset,point:box.getCenter(new T.Vector3()),visible:false,amplitude});
  }
- const display=(id:"experience"|"skills",material:T.MeshBasicMaterial):Display|undefined=>{
+ const display=(id:"experience",material:T.MeshBasicMaterial):Display|undefined=>{
   const surface=room.screens.get(id);if(!surface)return;
   const group=new T.Group();group.name="idle_"+id;group.visible=false;
   group.position.copy(surface.center).addScaledVector(surface.normal,.004);
@@ -47,8 +46,40 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   const marker=new T.Mesh(plane,material),tab=new T.Mesh(plane,material);
   group.add(marker,tab);scene.add(group);return{surface,group,marker,tab,visible:false};
  };
- const editor=display("experience",editorMaterial),stats=display("skills",statsMaterial);
- // Exact authored original lower speaker cones from build_store.py:
+ const editor=display("experience",editorMaterial);
+ // Static visual skill player. The real GLB screen remains the hit target.
+ // No music or fabricated scores: the record and waveform are ambient decor.
+ const skills=room.screens.get("skills");
+ const skillCanvas=document.createElement("canvas");skillCanvas.width=512;skillCanvas.height=320;
+ const ctx=skillCanvas.getContext("2d");
+ const skillGroup=new T.Group(),recordGroup=new T.Group();
+ const discGeo=new T.CircleGeometry(1,48),discMaterial=new T.MeshBasicMaterial({color:0x142931,toneMapped:false});
+ const grooveGeo=new T.RingGeometry(.66,.69,48),grooveMat=new T.MeshBasicMaterial({color:0x577985,toneMapped:false});
+ const labelGeo=new T.CircleGeometry(.47,32),labelMat=new T.MeshBasicMaterial({color:0x9dcccc,toneMapped:false});
+ const recordDot=new T.Mesh(plane,new T.MeshBasicMaterial({color:0xcdf0e6,toneMapped:false}));
+ const waveMat=new T.MeshBasicMaterial({color:0x8bd3d4,toneMapped:false}),waveBars:T.Mesh[]=[];
+ let skillTexture:T.CanvasTexture|undefined,skillMaterial:T.MeshBasicMaterial|undefined,skillVisible=false;
+ if(skills&&ctx){
+  ctx.fillStyle="#10252f";ctx.fillRect(0,0,512,320);
+  ctx.fillStyle="#8ecfd9";ctx.font="bold 18px sans-serif";ctx.fillText("SKILL PLAYER",16,26);
+  for(let i=0;i<4;i++){ctx.fillStyle=i===0?"#8edbe5":"#255363";ctx.fillRect(16+i*122,40,114,25);ctx.fillStyle=i===0?"#10252f":"#c4e4e6";ctx.font="bold 15px monospace";ctx.fillText("0"+(i+1),62+i*122,58)}
+  ctx.fillStyle="#1a3742";ctx.fillRect(16,80,480,174);ctx.strokeStyle="#45737e";ctx.strokeRect(16,80,480,174);
+  ctx.fillStyle="#9ad6e0";ctx.font="bold 15px sans-serif";ctx.fillText("TRACK 01 / 04",222,112);
+  ctx.fillStyle="#e2f4f6";ctx.font="bold 26px sans-serif";ctx.fillText("DATA & EXCEL",222,147);
+  ctx.fillStyle="#b9d7de";ctx.font="18px sans-serif";ctx.fillText("Pivot · Sheets · Charts",222,183);
+  ctx.fillStyle="#245560";ctx.fillRect(16,267,480,38);ctx.fillStyle="#c9eef0";ctx.font="bold 24px sans-serif";ctx.fillText("◀",34,294);ctx.fillText("▶",458,294);
+  skillTexture=new T.CanvasTexture(skillCanvas);skillTexture.colorSpace=T.SRGBColorSpace;
+  skillMaterial=new T.MeshBasicMaterial({map:skillTexture,toneMapped:false});
+  const panel=new T.Mesh(plane,skillMaterial);panel.scale.set(skills.width,skills.height,1);
+  skillGroup.name="idle_skills_player";skillGroup.position.copy(skills.center).addScaledVector(skills.normal,.004);
+  skillGroup.quaternion.setFromRotationMatrix(basis.makeBasis(skills.right,skills.up,skills.normal));skillGroup.add(panel);
+  const disc=new T.Mesh(discGeo,discMaterial);recordGroup.add(disc);
+  for(const scale of [1,.88,.78]){const groove=new T.Mesh(grooveGeo,grooveMat);groove.scale.setScalar(scale);groove.position.z=.0008;recordGroup.add(groove)}
+  const label=new T.Mesh(labelGeo,labelMat);label.position.z=.001;recordGroup.add(label);recordDot.position.set(.2,.17,.002);recordDot.scale.set(.3,.09,1);recordGroup.add(recordDot);
+  const r=skills.height*.225;recordGroup.scale.set(r,r,r);recordGroup.position.set((110/512-.5)*skills.width,(.5-167/320)*skills.height,.0015);skillGroup.add(recordGroup);
+  for(let i=0;i<12;i++){const bar=new T.Mesh(plane,waveMat);bar.position.set((.25+i*.044-.5)*skills.width,(.5-286/320)*skills.height,.002);bar.scale.set(.013*skills.width,(.024+.014*Math.sin(i*1.7))*skills.height,1);waveBars.push(bar);skillGroup.add(bar)}
+  scene.add(skillGroup);
+ } // Exact authored original lower speaker cones from build_store.py:
  // x=-.10,3.62; y=1.90; front glTF z=-2.026. Rings remain flush to cone.
  const speakerMeshes=[-.10,3.62].map((x,i)=>{
   const mesh=new T.Mesh(ring,speakers[i]);mesh.name="idle_speaker_"+i;
@@ -60,19 +91,19 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
  const updateVisibility=(camera:T.Camera,visible:(p:T.Vector3,epsilon?:number)=>boolean)=>{
   saturn?.updateVisibility(visible);
   camera.getWorldDirection(direction);
-  for(const d of [editor,stats])if(d){
+  for(const d of [editor])if(d){
    const s=d.surface;sample.copy(s.center).addScaledVector(s.up,-.24*s.height);
-   if(d===stats)sample.addScaledVector(s.right,-.28*s.width);
    d.visible=direction.dot(s.normal)<-.12&&visible(sample,.035);
   }
+  if(skills){sample.copy(skills.center);skillVisible=direction.dot(skills.normal)<-.12&&visible(sample,.035)}
   for(const p of pulse)p.visible=visible(p.point,.23);
   for(let i=0;i<speakerMeshes.length;i++)speakerVisible[i]=direction.z<-.12&&visible(speakerMeshes[i].position,.04);
  };
- const anyVisible=()=>!!(saturn?.anyVisible()||editor?.visible||stats?.visible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
+ const anyVisible=()=>!!(saturn?.anyVisible()||editor?.visible||skillVisible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
  const setTheme=(value:boolean)=>{dark=value;resetPulse();};
  const pause=()=>{
   if(running){resetPulse();for(const m of speakers)m.opacity=.85;running=false;}
-  if(editor)editor.group.visible=false;if(stats)stats.group.visible=false;
+  if(editor)editor.group.visible=false;
  };
  const tick=(dt:number)=>{
   elapsed+=Math.max(0,Math.min(dt,250));running=true;
@@ -86,14 +117,9 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
    marker.position.set(x,-.342*s.height,0);marker.scale.set(.012*s.width,.286*s.height,1);
    tab.position.set(x,-.196*s.height,0);tab.scale.set(.037*s.width,.027*s.height,1);editorMaterial.opacity=.88*fade;
   }
-  if(stats){
-   const {surface:s,marker,tab}=stats;stats.group.visible=stats.visible;
-   // Six original chart bars, marker slides between authored bars without changing
-   // any displayed values. Both displays use exactly the same 8s playback phase.
-   const heights=[75,118,97,151,131,159],f=phase*5,i=Math.min(4,Math.floor(f)),k=f-i;
-   const x=(35.5+(i+k)*38)/512-.5,y=.5-(270-T.MathUtils.lerp(heights[i],heights[i+1],k))/320;
-   marker.position.set(x*s.width,y*s.height,0);marker.scale.set(.051*s.width,.027*s.height,1);
-   tab.position.set(x*s.width,-.375*s.height,0);tab.scale.set(.022*s.width,.018*s.height,1);statsMaterial.opacity=.76*fade;
+  if(skillVisible&&skills){
+   recordGroup.rotation.z=elapsed*Math.PI*2/18000;
+   for(let i=0;i<waveBars.length;i++)waveBars[i].scale.y=skills.height*(.026+.014*Math.sin(elapsed/620+i*1.35));
   }
   for(const p of pulse){
    const wave=.5+.5*Math.sin(2*Math.PI*(elapsed/p.period+p.offset));
@@ -103,9 +129,9 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   for(let i=0;i<speakers.length;i++)speakers[i].opacity=speakerVisible[i]?.85+.12*Math.sin(2*Math.PI*(elapsed/5700+i*.5)):.85;
  };
  const dispose=()=>{
-  pause();saturn?.dispose();for(const d of [editor,stats])if(d)scene.remove(d.group);
+  pause();saturn?.dispose();if(editor)scene.remove(editor.group);scene.remove(skillGroup);skillTexture?.dispose();skillMaterial?.dispose();discGeo.dispose();discMaterial.dispose();grooveGeo.dispose();grooveMat.dispose();labelGeo.dispose();labelMat.dispose();(recordDot.material as T.Material).dispose();waveMat.dispose();
   for(const mesh of speakerMeshes)scene.remove(mesh);
-  plane.dispose();ring.dispose();editorMaterial.dispose();statsMaterial.dispose();speakers.forEach(m=>m.dispose());
+  plane.dispose();ring.dispose();editorMaterial.dispose();speakers.forEach(m=>m.dispose());
   // Pulse materials are attached to room.root and released by RoomAsset.dispose.
  };
  return{updateVisibility,anyVisible,setTheme,pause,tick,dispose};
