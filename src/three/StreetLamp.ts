@@ -25,25 +25,25 @@ export function createStreetLamp(){
  }
  cylinder(.177,.215,.14,graphite,poleX,.312,poleZ);
  cylinder(.096,.121,.30,slate,poleX,.485,poleZ);
- cylinder(.057,.082,2.88,slate,poleX,2.05,poleZ);
+ cylinder(.067,.088,4.18,slate,poleX,2.70,poleZ);
  cylinder(.073,.073,.045,nickel,poleX,.635,poleZ);
- cylinder(.069,.069,.052,nickel,poleX,3.42,poleZ);
+ cylinder(.069,.069,.052,nickel,poleX,4.72,poleZ);
  // A slender, gently curved arm extends overhead toward both cabinets.
  const path=new T.CatmullRomCurve3([
-  new T.Vector3(poleX,3.47,poleZ),new T.Vector3(poleX,3.77,-3.04),
-  new T.Vector3(5.14,3.94,-2.73),new T.Vector3(5.38,3.99,-2.34),new T.Vector3(5.60,3.90,-1.98)]);
+  new T.Vector3(poleX,4.77,poleZ),new T.Vector3(poleX,5.07,-3.04),
+  new T.Vector3(5.14,5.24,-2.73),new T.Vector3(5.38,5.29,-2.34),new T.Vector3(5.60,5.20,-1.98)]);
  mesh(new T.TubeGeometry(path,12,.052,8,false),slate,0,0,0);
  const hx=5.60,hz=-1.98;
- const housing=cylinder(.12,.176,.13,graphite,hx,3.83,hz);housing.scale.z=1.28;
- const lip=cylinder(.176,.176,.036,nickel,hx,3.752,hz);lip.scale.z=1.28;
- const diffuser=cylinder(.145,.145,.035,cream,hx,3.718,hz);diffuser.scale.z=1.28;
+ const housing=cylinder(.12,.176,.13,graphite,hx,5.13,hz);housing.scale.z=1.28;
+ const lip=cylinder(.176,.176,.036,nickel,hx,5.052,hz);lip.scale.z=1.28;
+ const diffuser=cylinder(.145,.145,.035,cream,hx,5.018,hz);diffuser.scale.z=1.28;
  for(const piece of [housing,lip,diffuser])piece.rotation.y=.70;
  // The shade is just above/forward of the two authored display planes at
  // x≈5.14 and 5.39, z≈-2.25 and -1.47. The broad soft cone covers both.
- const light=new T.SpotLight(0xffe3be,12,4.7,.74,.78,2);
+ const light=new T.SpotLight(0xffe3be,30,7.2,.86,.82,2);
  light.name="Shared arcade and vending street practical";
- light.position.set(hx,3.68,hz);light.target.position.set(5.17,1.38,-1.83);light.castShadow=false;
+ light.position.set(hx,4.98,hz);light.target.position.set(5.17,1.38,-1.83);light.castShadow=false;
  root.add(light,light.target);
  let disposed=false;
- return {root,light,setTheme(dark:boolean){light.intensity=dark?27:11;cream.emissiveIntensity=dark?2.05:.62},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
+ return {root,light,setTheme(dark:boolean){light.intensity=dark?98:34;cream.emissiveIntensity=dark?2.4:.72},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
 }

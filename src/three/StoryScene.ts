@@ -71,7 +71,22 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
  const view={px:0,py:0,pz:20,x:0,y:0,z:0,ux:0,uy:1,uz:0,fit:0,fw:1,fh:1,zoom:1};
- let zoomTarget=view.zoom,zoomLast=0;
+ let zoomTarget=view.zoom,zoomLast=0,orbitTargetYaw=orbitYaw,orbitTargetPitch=orbitPitch,orbitLast=0;
+ function orbiting(){return orbitLast!==0}
+ function applyOrbit(){
+  const cp=Math.cos(orbitPitch);
+  Object.assign(view,{px:home.x+Math.sin(orbitYaw)*cp*exteriorDistance,py:home.y+Math.sin(orbitPitch)*exteriorDistance,pz:home.z+Math.cos(orbitYaw)*cp*exteriorDistance,x:home.x,y:home.y,z:home.z,ux:0,uy:1,uz:0,fit:0});
+ }
+ function stopOrbit(finish=false){
+  if(finish&&orbiting()){orbitYaw=orbitTargetYaw;orbitPitch=orbitTargetPitch;applyOrbit()}
+  orbitTargetYaw=orbitYaw;orbitTargetPitch=orbitPitch;orbitLast=0;
+ }
+ function advanceOrbit(now:number){
+  if(!orbiting())return;
+  const dt=clamp(now-orbitLast,0,64),blend=1-Math.exp(-dt/28);orbitLast=now;
+  orbitYaw=T.MathUtils.lerp(orbitYaw,orbitTargetYaw,blend);orbitPitch=T.MathUtils.lerp(orbitPitch,orbitTargetPitch,blend);
+  if(Math.abs(orbitTargetYaw-orbitYaw)<.001&&Math.abs(orbitTargetPitch-orbitPitch)<.001)stopOrbit(true);else applyOrbit();
+ }
  function zooming(){return zoomLast!==0}
  function stopZoom(finish=false){if(finish&&zooming())view.zoom=zoomTarget;zoomTarget=view.zoom;zoomLast=0}
  function advanceZoom(now:number){
@@ -92,7 +107,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function request(dirty=true){if(dirty)projectionDirty=true;clearSpin();if(!raf&&room&&inView&&!document.hidden&&!lost&&!disposed)raf=requestAnimationFrame(render)}
  function clearProjection(){if(projectionKey){projectionKey="";onProjection(null)}}
  function settle(ok:boolean){if(navigationTimer){clearTimeout(navigationTimer);navigationTimer=0}const done=pending;pending=undefined;complete=false;if(ok)committed=active;else active=committed;done?.(ok)}
- function cancel(){tween?.kill();tween=undefined;stopZoom();clearProjection();settle(false)}
+ function cancel(){tween?.kill();tween=undefined;stopZoom();stopOrbit();clearHover();clearProjection();settle(false)}
  function pointVisible(point:T.Vector3,epsilon=.15){
   spinProjection.copy(point).project(camera);
   if(Math.abs(spinProjection.x)>=1.05||Math.abs(spinProjection.y)>=1.05||Math.abs(spinProjection.z)>=1)return false;
@@ -106,7 +121,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
   idleDevices?.updateVisibility(camera,pointVisible);
  }
- function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
+ function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
  function updateSpin(){
   if(!canSpin()){
    spinLast=0;clearSpin();idleDevices?.pause();
@@ -151,30 +166,43 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // elapsed time. GSAP's global lag smoothing cannot stretch this camera
   // flight and then force a late jump to its watchdog deadline.
   if(tween)tween.totalTime(Math.min(tween.duration(),(now-navigationStarted)/1000));
-  advanceZoom(now);
-  camera.position.set(view.px,view.py,view.pz);camera.up.set(view.ux,view.uy,view.uz).normalize();camera.lookAt(view.x,view.y,view.z);
+  advanceZoom(now);advanceOrbit(now);
+  // All authored end poses are above ground and level/downward. Enforce the
+  // same horizon during cancelled/intermediate flights so a moving aim never
+  // points above the eye or reveals the underside of the grounding plane.
+  const eyeY=Math.max(view.py,room.bounds.min.y+.25),aimY=Math.min(view.y,eyeY);
+  camera.position.set(view.px,eyeY,view.pz);camera.up.set(view.ux,view.uy,view.uz).normalize();camera.lookAt(view.x,aimY,view.z);
   camera.near=.025;camera.far=Math.max(80,size.length()*8);camera.updateMatrixWorld();
-  let roomHalf=0;const aspect=width/height,homeCamera=scratch.copy(home).applyMatrix4(camera.matrixWorldInverse);
-  for(const c of corners){world.copy(c).applyMatrix4(camera.matrixWorldInverse).sub(homeCamera);roomHalf=Math.max(roomHalf,Math.abs(world.x),Math.abs(world.y)*aspect)}
+  let roomHalf=0,aimedHalf=0;const aspect=width/height,homeCamera=scratch.copy(home).applyMatrix4(camera.matrixWorldInverse);
+  for(const c of corners){
+   world.copy(c).applyMatrix4(camera.matrixWorldInverse);
+   aimedHalf=Math.max(aimedHalf,Math.abs(world.x),Math.abs(world.y)*aspect);
+   world.sub(homeCamera);roomHalf=Math.max(roomHalf,Math.abs(world.x),Math.abs(world.y)*aspect);
+  }
   const screenHalf=Math.max(view.fw/2,view.fh*aspect/2)*1.10;
-  const overviewHalf=roomHalf*1.075;
+  // During an aisle approach the aim is offset from home. Fitting only
+  // home-centred extents crops and displaces the house relative to its floor.
+  // Include the actual aimed extents until the authored screen fit takes over.
+  const overviewHalf=Math.max(roomHalf,aimedHalf)*1.075;
   // Orthographic magnification is inverse frustum width. Geometric blending
   // spreads scale change across the flight instead of rushing the last few
   // pixels near a device. Preserve both exact authored endpoint frusta.
   const fitHalf=view.fit<=0?overviewHalf:view.fit>=1?screenHalf:Math.exp(T.MathUtils.lerp(Math.log(overviewHalf),Math.log(screenHalf),view.fit));
   const half=fitHalf/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
-  if(projectionDirty&&!tween&&!zooming()&&!drag)updateEffects();
+  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag)updateEffects();
   updateSpin();renderer.render(scene,camera);
-  if(projectionDirty&&!tween&&!zooming()&&!drag){projectionDirty=false;publishProjection()}
+  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag){projectionDirty=false;publishProjection()}
   if(!ready){ready=true;onReady(true)}
   if(complete)settle(true);
-  if(zooming())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
+  if(zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
  }
  function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
   if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
-  cancel();active=id;
+  const returningAbout=id===null&&(active==="about"||committed==="about");
+  releaseDrag();cancel();active=id;
+  view.py=Math.max(view.py,room.bounds.min.y+.25);view.y=Math.min(view.y,view.py);
   const finalPos=screen?.view??home.clone().add(vectorFor(initialYaw,initialPitch));
   const finalAim=screen?.center??home,finalUp=screen?.up??axis;
   const next={...position(finalPos),...target(finalAim),...up(finalUp),fit:screen?1:0,fw:screen?.width??1,fh:screen?.height??1,zoom:1};
@@ -182,20 +210,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    pending=resolve;
    if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request();return}
    const timeline=gsap.timeline({paused:true,defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request()}});
-   // Stay on the same world-up and ground plane throughout the exterior
-   // orbit. A low interior eye must not be normalized into a below-ground
-   // exterior eye. Approach interior devices through the open front aisle.
+   // The room's open front faces +Z. Straight-line segments staying in
+   // front of its outer bounds cannot cut a side/rear wall. Approach the
+   // inward-facing CRT through its authored aisle, only orbit when needed.
    const current=new T.Vector3(view.px,view.py,view.pz),frontZ=room!.bounds.max.z+.65;
    const interior=current.x>-4.3&&current.x<4.3&&current.z>room!.bounds.min.z&&current.z<frontZ&&current.y<5.4;
    const exit=interior?new T.Vector3(clamp(current.x,-3.35,3.35),clamp(current.y,1.3,3.1),frontZ):current;
-   if(interior){
-    const exitAim=new T.Vector3(home.x,Math.min(home.y,exit.y-.10),home.z);
-    timeline.to(view,{...position(exit),...target(exitAim),fit:.34,zoom:1,...up(axis),duration:.40});
-   }
-   const radial=exit.clone().sub(home);if(radial.length()<.1)radial.set(0,0,1);
-   const fromYaw=Math.atan2(radial.x,radial.z),fromPitch=clamp(Math.atan2(radial.y,Math.hypot(radial.x,radial.z)),minGroundPitch,maxGroundPitch);
-   const farFrom=home.clone().add(vectorFor(fromYaw,fromPitch));
-   timeline.to(view,{...position(farFrom),...target(home),...up(axis),fit:0,zoom:1,duration:.34});
    const inside=screen&&(screen.id==="about"||screen.id==="experience"||screen.id==="skills");
    let approach=finalPos;
    if(screen){
@@ -206,16 +226,40 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      approach=new T.Vector3(clamp(x,-3.35,3.35),screen.view.y,frontZ);
     }else approach=screen.center.clone().addScaledVector(screen.normal,exteriorDistance);
    }
-   const toward=approach.clone().sub(home),toYaw=Math.atan2(toward.x,toward.z),toPitch=clamp(Math.atan2(toward.y,Math.hypot(toward.x,toward.z)),minGroundPitch,maxGroundPitch);
-   const arc={yaw:fromYaw,pitch:fromPitch};
-   timeline.to(arc,{yaw:fromYaw+wrap(toYaw-fromYaw),pitch:toPitch,duration:.48,onUpdate:()=>{
-    Object.assign(view,position(home.clone().add(vectorFor(arc.yaw,arc.pitch))));request()
-   }});
-   if(screen){
-    // Keep the world horizon level until the last authored screen alignment.
-    timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
+   if(interior){
+    // Backing out of About, keep the CRT in sight while moving into the
+    // front aisle; rotate toward the overview only after leaving the room.
+    const crt=returningAbout?room!.screens.get("about"):undefined;
+    const exitAim=crt?crt.center.clone():new T.Vector3(home.x,Math.min(home.y,exit.y-.10),home.z);
+    exitAim.y=Math.min(exitAim.y,exit.y);
+    timeline.to(view,{...position(exit),...target(exitAim),fit:.34,zoom:1,...up(axis),duration:.40});
+   }
+   if(screen?.id==="about"&&exit.z>=frontZ-.001){
+    // A front-facing overview needs neither a trip back to the orbit radius
+    // nor an extra arc. Retain manual magnification as we move to the aisle.
+    timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fit:0,fw:screen.width,fh:screen.height,duration:.58});
     timeline.to(view,{...next,duration:.72});
-   }else timeline.to(view,{...next,duration:.36});
+   }else if(returningAbout&&exit.z>=frontZ-.001){
+    // Both endpoints are outside the front face: return directly to the
+    // original grounded overview without a redundant orbit.
+    timeline.to(view,{...next,duration:.72});
+   }else{
+    const radial=exit.clone().sub(home);if(radial.length()<.1)radial.set(0,0,1);
+    const fromYaw=Math.atan2(radial.x,radial.z),fromPitch=clamp(Math.atan2(radial.y,Math.hypot(radial.x,radial.z)),minGroundPitch,maxGroundPitch);
+    const farFrom=home.clone().add(vectorFor(fromYaw,fromPitch));
+    const alreadyOrbit=screen?.id==="about"&&!interior&&current.distanceToSquared(farFrom)<1e-5&&view.fit<.001&&Math.hypot(view.x-home.x,view.y-home.y,view.z-home.z)<.01;
+    if(!alreadyOrbit)timeline.to(view,{...position(farFrom),...target(home),...up(axis),fit:0,zoom:1,duration:.34});
+    const toward=approach.clone().sub(home),toYaw=Math.atan2(toward.x,toward.z),toPitch=clamp(Math.atan2(toward.y,Math.hypot(toward.x,toward.z)),minGroundPitch,maxGroundPitch);
+    const arc={yaw:fromYaw,pitch:fromPitch};
+    timeline.to(arc,{yaw:fromYaw+wrap(toYaw-fromYaw),pitch:toPitch,duration:.48,onUpdate:()=>{
+     Object.assign(view,position(home.clone().add(vectorFor(arc.yaw,arc.pitch))));request()
+    }});
+    if(screen){
+     // Keep the world horizon level until the last authored screen alignment.
+     timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
+     timeline.to(view,{...next,duration:.72});
+    }else timeline.to(view,{...next,duration:.36});
+   }
    tween=timeline;navigationStarted=performance.now();request();
    // A blocked renderer must not delay navigation indefinitely: finish the exact
    // camera state on a wall-clock deadline, then acknowledge only after the
@@ -255,16 +299,33 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   renderer.shadowMap.needsUpdate=true;request()
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
- let drag:{id:number;x:number;y:number;yaw:number;pitch:number}|undefined,moved=false;
- function down(e:PointerEvent){if(!interactive||!e.isPrimary||e.button!==0)return;moved=false;if(active!==null||pending)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)}
- function move(e:PointerEvent){if(!interactive)return;if(!drag||drag.id!==e.pointerId){if(room)canvas.style.cursor=pick(e)?"zoom-in":active!==null?"zoom-out":"grab";return}
+ let drag:{id:number;x:number;y:number;yaw:number;pitch:number;w:number;h:number}|undefined,moved=false;
+ let hoverRaf=0,hoverPoint:{clientX:number;clientY:number}|undefined;
+ function clearHover(){if(hoverRaf)cancelAnimationFrame(hoverRaf);hoverRaf=0;hoverPoint=undefined}
+ function hover(e:PointerEvent){
+  if(!room||tween||orbiting()||zooming()||pending||lost||disposed||!inView||document.hidden)return;
+  hoverPoint={clientX:e.clientX,clientY:e.clientY};if(hoverRaf)return;
+  // Coalesce expensive mesh picking once per displayed frame, without
+  // requesting another 3D render merely to update the pointer cursor.
+  hoverRaf=requestAnimationFrame(()=>{hoverRaf=0;const point=hoverPoint;hoverPoint=undefined;if(point&&interactive&&!drag&&!tween&&!orbiting()&&!zooming()&&!pending&&!lost&&!disposed)canvas.style.cursor=pick(point)?"zoom-in":active!==null?"zoom-out":"grab"});
+ }
+ function releaseDrag(){if(!drag)return;const id=drag.id;drag=undefined;moved=true;try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{/* already released */}}
+ function down(e:PointerEvent){
+  if(!interactive||!e.isPrimary||e.button!==0)return;moved=false;clearHover();if(active!==null||pending)return;
+  stopOrbit();orbitYaw=wrap(orbitYaw);orbitTargetYaw=orbitYaw;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch,w:Math.max(width,1),h:Math.max(height,1)};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)
+ }
+ function move(e:PointerEvent){if(!interactive)return;if(!drag||drag.id!==e.pointerId){hover(e);return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
   if(!moved){cancel();moved=true}canvas.style.cursor="grabbing";
-  orbitYaw=wrap(drag.yaw-dx/Math.max(width,1)*Math.PI*2);orbitPitch=clamp(drag.pitch+dy/Math.max(height,1)*1.35,minGroundPitch,maxGroundPitch);
-  Object.assign(view,position(home.clone().add(vectorFor(orbitYaw,orbitPitch))),target(home),up(axis),{fit:0});request()
+  // Keep yaw unwrapped until the next gesture, so crossing ±pi or making
+  // a rapid full turn never reverses direction due to angle wrapping.
+  orbitTargetYaw=drag.yaw-dx/drag.w*Math.PI*2;orbitTargetPitch=clamp(drag.pitch+dy/drag.h*1.35,minGroundPitch,maxGroundPitch);
+  if(reduced.matches){orbitYaw=orbitTargetYaw;orbitPitch=orbitTargetPitch;stopOrbit();applyOrbit()}else if(!orbiting())orbitLast=performance.now();
+  request()
  }
- function end(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;canvas.style.cursor="grab";request()}}
- function pick(e:MouseEvent):{id:ScreenId;source:"guide"|"device"}|null{
+ function end(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;if(e.type==="pointercancel")stopOrbit();canvas.style.cursor="grab";request()}}
+ function pick(e:Pick<MouseEvent,"clientX"|"clientY">):{id:ScreenId;source:"guide"|"device"}|null{
   if(!room)return null;const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return null;
   pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(pointer,camera);
   if(!room.hitBounds.some(box=>ray.ray.intersectsBox(box)))return null;
@@ -280,11 +341,11 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   request();
  }
  function escape(e:KeyboardEvent){if(interactive&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearSpin();spinLast=0;idleDevices?.pause()}
- function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stop()}else request()}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearHover();clearSpin();spinLast=0;idleDevices?.pause()}
+ function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stopOrbit(true);stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
  function onRestored(){lost=false;renderer.shadowMap.needsUpdate=true;resize();request()}
- function motionChanged(){if(reduced.matches){clearSpin();spinLast=0;stopZoom(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
+ function motionChanged(){if(reduced.matches){clearSpin();spinLast=0;stopZoom(true);stopOrbit(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
  const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});observer.observe(canvas);
  const sizes=new ResizeObserver(resize);sizes.observe(canvas);
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
@@ -348,6 +409,6 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
   Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;options.onLoadProgress?.({phase:"frame"});resize();request();
  }).catch(()=>{if(!disposed){dispose();onReady(false)}});
- function setInteractive(enabled:boolean){if(interactive===enabled)return;interactive=enabled;if(enabled)request();else{stopZoom(true);stop()}}
+ function setInteractive(enabled:boolean){if(interactive===enabled)return;interactive=enabled;if(enabled)request();else{releaseDrag();stopZoom(true);stopOrbit(true);stop()}}
  resize();return{setTheme,setInteractive,navigate,resize,dispose}
 }

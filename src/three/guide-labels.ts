@@ -23,10 +23,10 @@ export function refineGuideLabels(asset:RoomAsset,maxAnisotropy:number){
  ctx.font='bold 62px Arial, sans-serif';ctx.textBaseline="alphabetic";
  for(const [row,label] of labels){
   const y=row*96;
-  ctx.fillStyle="#253f4b";ctx.fillRect(128,y+17,750,65);
+  ctx.fillStyle="#172b35";ctx.fillRect(128,y+17,750,65);
   const m=ctx.measureText(label),sx=Math.min(2.28,728/Math.max(1,m.width));
   const baseline=y+48+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
-  ctx.save();ctx.translate(136,baseline);ctx.scale(sx,1);ctx.fillStyle="#f5fbff";ctx.strokeStyle="#f5fbff";ctx.lineWidth=1.25;ctx.lineJoin="round";
+  ctx.save();ctx.translate(136,baseline);ctx.scale(sx,1);ctx.fillStyle="#f5fbff";ctx.strokeStyle="#f5fbff";ctx.lineWidth=1.4;ctx.lineJoin="round";
   ctx.strokeText(label,0,0);ctx.fillText(label,0,0);ctx.restore();
  }
  // Keep existing Texture object and its glTF flipY/colour space/mip settings.
@@ -35,5 +35,5 @@ export function refineGuideLabels(asset:RoomAsset,maxAnisotropy:number){
  if(typeof ImageBitmap!=="undefined"&&original instanceof ImageBitmap)original.close();
  // A low, neutral equivalent of illuminated printed lettering counters the
  // scene's red/cyan wash without erasing the physical plate shading.
- material.emissiveMap=map;material.emissive.setHex(0xeaf2f2);material.emissiveIntensity=.34;material.needsUpdate=true;
+ material.emissiveMap=map;material.emissive.setHex(0xeaf2f2);material.emissiveIntensity=.48;material.needsUpdate=true;
 }

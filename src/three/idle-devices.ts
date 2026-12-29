@@ -1,4 +1,5 @@
 import * as T from "three";
+import {createSaturnHologram} from "./saturn-hologram";
 import type {RoomAsset,ScreenSurface} from "./room-asset";
 
 type Pulse={materials:T.MeshStandardMaterial[];base:number[];night:number;period:number;offset:number;point:T.Vector3;visible:boolean;amplitude:number};
@@ -7,6 +8,7 @@ type Display={surface:ScreenSurface;group:T.Group;marker:T.Mesh;tab:T.Mesh;visib
  * bounds and picker remain authoritative. All clock work is driven through the
  * existing adaptive overview scheduler. No timers, textures, or new lights. */
 export function createIdleDevices(room:RoomAsset,scene:T.Scene){
+ const saturn=createSaturnHologram(room,scene);
  const plane=new T.PlaneGeometry(1,1),ring=new T.RingGeometry(.071,.082,24);
  const editorMaterial=new T.MeshBasicMaterial({color:0xffc4a0,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
  const statsMaterial=new T.MeshBasicMaterial({color:0x9df9e1,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
@@ -56,6 +58,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
  let elapsed=1300,dark=true,running=false;
  const resetPulse=()=>{for(const p of pulse)p.materials.forEach((m,i)=>m.emissiveIntensity=p.base[i]*(dark?p.night:1));};
  const updateVisibility=(camera:T.Camera,visible:(p:T.Vector3,epsilon?:number)=>boolean)=>{
+  saturn?.updateVisibility(visible);
   camera.getWorldDirection(direction);
   for(const d of [editor,stats])if(d){
    const s=d.surface;sample.copy(s.center).addScaledVector(s.up,-.24*s.height);
@@ -65,7 +68,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   for(const p of pulse)p.visible=visible(p.point,.23);
   for(let i=0;i<speakerMeshes.length;i++)speakerVisible[i]=direction.z<-.12&&visible(speakerMeshes[i].position,.04);
  };
- const anyVisible=()=>!!(editor?.visible||stats?.visible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
+ const anyVisible=()=>!!(saturn?.anyVisible()||editor?.visible||stats?.visible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
  const setTheme=(value:boolean)=>{dark=value;resetPulse();};
  const pause=()=>{
   if(running){resetPulse();for(const m of speakers)m.opacity=.85;running=false;}
@@ -73,6 +76,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
  };
  const tick=(dt:number)=>{
   elapsed+=Math.max(0,Math.min(dt,250));running=true;
+  saturn?.tick(dt);
   const phase=(elapsed%8000)/8000,fade=T.MathUtils.smoothstep(phase,0,.055)*(1-T.MathUtils.smoothstep(phase,.945,1));
   if(editor){
    const {surface:s,marker,tab}=editor;editor.group.visible=editor.visible;
@@ -99,7 +103,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   for(let i=0;i<speakers.length;i++)speakers[i].opacity=speakerVisible[i]?.85+.12*Math.sin(2*Math.PI*(elapsed/5700+i*.5)):.85;
  };
  const dispose=()=>{
-  pause();for(const d of [editor,stats])if(d)scene.remove(d.group);
+  pause();saturn?.dispose();for(const d of [editor,stats])if(d)scene.remove(d.group);
   for(const mesh of speakerMeshes)scene.remove(mesh);
   plane.dispose();ring.dispose();editorMaterial.dispose();statsMaterial.dispose();speakers.forEach(m=>m.dispose());
   // Pulse materials are attached to room.root and released by RoomAsset.dispose.

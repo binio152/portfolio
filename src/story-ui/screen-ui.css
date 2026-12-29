@@ -334,6 +334,8 @@
 .tx-gate-mark:after{content:"";position:absolute;width:11px;height:11px;border:2px solid var(--gate-pink);right:-7px;top:-7px;background:#101219}
 .tx-gate-kicker{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#aebbc8}
 .tx-gate-card h2{font:900 clamp(28px,4vw,46px)/1 ui-monospace,monospace;letter-spacing:-.07em;text-shadow:-1px 0 var(--gate-pink),1px 0 var(--gate-cyan)}
+@media(prefers-reduced-motion:no-preference){.tx-device-viewport[data-status=loading] .tx-gate-card h2{animation:tx-gate-title-glitch 4s linear infinite}}
+@keyframes tx-gate-title-glitch{0%,95.8%,100%{transform:translateX(0);text-shadow:-1px 0 var(--gate-pink),1px 0 var(--gate-cyan)}97%{transform:translateX(1px);text-shadow:-3px 0 var(--gate-pink),2px 0 var(--gate-cyan)}98.4%{transform:translateX(-1px);text-shadow:-2px 0 var(--gate-pink),3px 0 var(--gate-cyan)}}
 .tx-gate-card .tx-gate-status{color:#cfdae0;font-size:14px;min-height:22px}
 .tx-gate-action{display:grid;place-items:center;width:100%;min-height:52px}
 .tx-gate-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:48px;font:700 13px ui-monospace,monospace;color:var(--gate-cyan)}
