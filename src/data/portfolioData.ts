@@ -19,7 +19,7 @@ export const PROFILE = {
   phone: "0908517670",
   email: "binhtran.connect@gmail.com",
   location: { vi: "TP. Hồ Chí Minh, Việt Nam", en: "Ho Chi Minh City, Vietnam", ko: "베트남 호치민시" },
-  availability: { vi: "Sẵn sàng cho vị trí Văn phòng, Thống kê & Hỗ trợ AI", en: "Open to Office, Reporting & AI Support Roles", ko: "사무, 데이터 보고 및 AI 지원 분야 포지션 지원 가능" },
+  availability: { vi: "Hành chính – Văn phòng · Thống kê & Báo cáo", en: "Office Administration · Statistics & Reporting", ko: "사무 행정 · 통계 및 보고" },
   cvUrl: "https://flowcv.com/resume/n41pu9s4rvg6",
   linkedinUrl: "https://linkedin.com",
   githubUrl: "https://github.com",
@@ -44,8 +44,8 @@ export const UI_COPY = {
     downloadCv: { vi: "Tải CV", en: "Resume", ko: "이력서" },
   },
   hero: {
-    headline: { vi: "Hỗ trợ văn phòng với tư duy dữ liệu và công nghệ AI.", en: "Office support with data and AI capabilities.", ko: "데이터와 AI 역량을 갖춘 사무 지원." },
-    subheadline: { vi: "Excel, Google Workspace, n8n và các AI Agent hỗ trợ quản lý hồ sơ, thống kê số liệu, soạn thảo tài liệu, tối ưu quy trình hành chính và xử lý công việc đa phương tiện cơ bản.", en: "Excel, Google Workspace, n8n, and AI assistants support records management, reporting, document drafting, office administration, and basic multimedia tasks.", ko: "Excel, Google Workspace, n8n 및 AI 도구를 활용해 서류 관리, 데이터 보고, 문서 작성, 사무 행정 및 기본 멀티미디어 업무를 지원합니다." },
+    headline: { vi: "Hành chính, xử lý dữ liệu và lập báo cáo.", en: "Office administration, data processing and reporting.", ko: "사무 행정, 데이터 처리 및 보고." },
+    subheadline: { vi: "Tốt nghiệp ngành Kỹ thuật Máy tính tại Kwangwoon University, Hàn Quốc. Có nền tảng tin học văn phòng, quản lý hồ sơ, xử lý số liệu và báo cáo; chủ động ứng dụng công cụ số để cải thiện hiệu quả công việc.", en: "Computer Engineering graduate from Kwangwoon University, South Korea. Familiar with office applications, records management, data processing and reporting, and proactive in using digital tools to improve work efficiency.", ko: "한국 광운대학교 컴퓨터공학과를 졸업했습니다. 사무용 프로그램, 문서 관리, 데이터 처리 및 보고의 기초 역량을 갖추고 있으며, 디지털 도구를 활용하여 업무 효율을 높이고자 합니다." },
     ctaPrimary: { vi: "Xem kinh nghiệm & đào tạo", en: "View experience", ko: "경력 및 교육 보기" },
   },
   journey: {
