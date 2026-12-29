@@ -352,8 +352,16 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
  function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();idleDevices?.dispose();streetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
- loadTimer=window.setTimeout(()=>{if(!room&&!disposed){dispose();onReady(false)}},15000);
- void loadRoom("/art/room.glb",controller.signal,options.onLoadProgress).then(asset=>{
+ // Keep a finite 15s inactivity timeout, but do not abort a slow transfer
+ // that is actively receiving bytes. The absolute asset budget stays 55s.
+ const loadStarted=performance.now();let lastLoaded=0;
+ const armLoad=()=>{clearTimeout(loadTimer);loadTimer=window.setTimeout(()=>{if(!room&&!disposed){dispose();onReady(false)}},Math.max(0,Math.min(15000,55000-(performance.now()-loadStarted))))};
+ armLoad();
+ void loadRoom("/art/room.glb",controller.signal,progress=>{
+  if(disposed)return;
+  if(progress.phase==="prepare"||(progress.phase==="download"&&progress.loaded>lastLoaded)){if(progress.phase==="download")lastLoaded=progress.loaded;armLoad()}
+  options.onLoadProgress?.(progress);
+ }).then(asset=>{
   clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);streetLamp=createStreetLamp();scene.add(streetLamp.root);spinBase=asset.roofRotor?.rotation.y??0;
   refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);

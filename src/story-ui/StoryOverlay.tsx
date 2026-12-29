@@ -20,10 +20,11 @@ export function StoryOverlay(props:StoryOverlayProps){
  const overviewHeading=useRef<HTMLHeadingElement>(null),restoreOverview=useRef(false);
  const audio=useRef<StudioSfx|null>(null),[muted,setMuted]=useState(false),audioEpoch=useRef(0),actionSerial=useRef(0);
  const audioTimer=useRef(0),navAudio=useRef<{key:number;epoch:number;action:number;unlock:Promise<boolean>}|null>(null);
+ const entryPermit=useRef<{chapter:Chapter;key:number;epoch:number;action:number;unlock:Promise<boolean>}|null>(null);
  const clearAudioTimer=useCallback(()=>{if(audioTimer.current){window.clearTimeout(audioTimer.current);audioTimer.current=0}},[]);
  useEffect(()=>{
   const controller=createStudioSfx();audio.current=controller;setMuted(controller.muted);controller.setVisible(!document.hidden);
-  const visibility=()=>{controller.setVisible(!document.hidden);if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current}};
+  const visibility=()=>{controller.setVisible(!document.hidden);if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;entryPermit.current=null;++actionSerial.current}};
   document.addEventListener("visibilitychange",visibility);
   return()=>{document.removeEventListener("visibilitychange",visibility);++audioEpoch.current;clearAudioTimer();navAudio.current=null;audio.current=null;controller.dispose()};
  },[clearAudioTimer]);
@@ -32,7 +33,8 @@ export function StoryOverlay(props:StoryOverlayProps){
   if(!started)return;
   const silentOverviewReset=!pending.current&&id==="overview"&&chapter==="overview";
   if(!pending.current&&id===chapter&&id!=="overview")return;
-  clearAudioTimer();navAudio.current=null;++actionSerial.current;
+  clearAudioTimer();navAudio.current=null;entryPermit.current=null;++actionSerial.current;
+  audio.current?.cancelCue();
   const next={chapter:id,key:++serial.current};pending.current=next;setRequest(next);
   if(id==="overview")setResetKey(k=>k+1);
   const controller=audio.current;
@@ -61,6 +63,7 @@ export function StoryOverlay(props:StoryOverlayProps){
   if(success){
    restoreOverview.current=p.chapter==="overview";setChapter(p.chapter);
    if(p.chapter!=="overview"&&sound?.key===key){
+    if(!reducedMotion&&(p.chapter==="about"||p.chapter==="experience"||p.chapter==="skills")){entryPermit.current={chapter:p.chapter,...sound};return}
     const cue=p.chapter,controller=audio.current;
     void sound.unlock.then(ok=>{
      if(!ok||!controller||audio.current!==controller||audioEpoch.current!==sound.epoch||serial.current!==key||actionSerial.current!==sound.action||document.hidden||controller.muted)return;
@@ -72,7 +75,17 @@ export function StoryOverlay(props:StoryOverlayProps){
     });
    }
   }
- },[clearAudioTimer]);
+ },[clearAudioTimer,reducedMotion]);
+ const startScreenEntry=useCallback((id:Chapter)=>{
+  const permit=entryPermit.current,controller=audio.current;
+  if(!permit||permit.chapter!==id||!controller||controller.muted||document.hidden||pending.current)return;
+  entryPermit.current=null;
+  const cue=id==="about"?"about-entry":id==="experience"?"experience-entry":"skills-entry";
+  void permit.unlock.then(ok=>{
+   if(!ok||audio.current!==controller||audioEpoch.current!==permit.epoch||serial.current!==permit.key||actionSerial.current!==permit.action||document.hidden||pending.current||controller.muted)return;
+   controller.play(cue);
+  });
+ },[]);
  const playAction=useCallback((cue:StudioSfxCue,trusted:boolean)=>{
   const controller=audio.current;
   if(!trusted||!controller||controller.muted||pending.current)return;
@@ -82,15 +95,15 @@ export function StoryOverlay(props:StoryOverlayProps){
  },[clearAudioTimer]);
  const toggleMute=(trusted:boolean)=>{
   const controller=audio.current;if(!controller||!trusted)return;
-  ++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current;
+  ++audioEpoch.current;clearAudioTimer();navAudio.current=null;entryPermit.current=null;++actionSerial.current;
   const next=!controller.muted;controller.setMuted(next);setMuted(next);
   // An explicit unmute gesture may resume the opted-in studio ambience.
   if(!next&&started)void controller.enableAmbience();
  };
  useEffect(()=>{if(!request&&chapter==="overview"&&restoreOverview.current){restoreOverview.current=false;overviewHeading.current?.focus({preventScroll:true})}},[chapter,request,started]);
- useEffect(()=>{const media=matchMedia(motionQuery),change=()=>setReduced(media.matches);media.addEventListener("change",change);return()=>media.removeEventListener("change",change)},[]);
+ useEffect(()=>{const media=matchMedia(motionQuery),change=()=>{setReduced(media.matches);if(media.matches){entryPermit.current=null;audio.current?.cancelCue()}};media.addEventListener("change",change);return()=>media.removeEventListener("change",change)},[]);
  const cb=useRef(props.onChapterChange);useEffect(()=>{cb.current=props.onChapterChange});useEffect(()=>{cb.current?.(chapter,progress)},[chapter,progress]);
- const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,started,start,resetKey,request,onArrive,goTo:(id,trusted=false)=>jump(id,id==="overview"?"back":"navigate",trusted),showDetails:jump,playAction};
+ const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,started,start,resetKey,request,onArrive,goTo:(id,trusted=false)=>jump(id,id==="overview"?"back":"navigate",trusted),showDetails:jump,playAction,startScreenEntry};
  return <section className="tx-story tx-device-story" data-started={started} data-overview={chapter==="overview"} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
   <h1 className="tx-sr-only">BINIO STUDIO</h1>
   <header className="tx-bar tx-floating-controls">

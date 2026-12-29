@@ -48,6 +48,17 @@ export async function loadRoom(url:string,signal:AbortSignal,onProgress:(progres
       const bucket=Math.floor(loaded/total*20);if(bucket!==reported){reported=bucket;onProgress({phase:"download",loaded,total})}
     }if(loaded!==total)throw Error("Truncated room response");data=bytes.buffer;
     }finally{reader.releaseLock()}
+  }else if(res.body){
+    // Unknown/encoded lengths still report genuine decoded-byte activity,
+    // never a percentage. Bound memory even if the server omits a length.
+    const reader=res.body.getReader(),chunks:Uint8Array[]=[];let loaded=0,reported=0;
+    onProgress({phase:"download",loaded:0});
+    try{for(;;){const {done,value}=await reader.read();if(done)break;
+      if(loaded+value.byteLength>max){await reader.cancel();throw Error("Room asset exceeds budget")}
+      chunks.push(value);loaded+=value.byteLength;
+      if(loaded-reported>=128*1024){reported=loaded;onProgress({phase:"download",loaded})}
+    }const bytes=new Uint8Array(loaded);let offset=0;for(const part of chunks){bytes.set(part,offset);offset+=part.byteLength}data=bytes.buffer;
+    }finally{reader.releaseLock()}
   }else{onProgress({phase:"download",loaded:0});data=await res.arrayBuffer()}
   if(data.byteLength>max)throw new Error("Room asset exceeds budget");
   checkGLB(data);signal.throwIfAborted();

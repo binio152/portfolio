@@ -9,7 +9,7 @@ export interface StoryState {
  chapter:Chapter;index:number;progress:number;locale:Lang;theme:Theme;reducedMotion:boolean;
  started:boolean;start:(trusted:boolean)=>void;
  resetKey:number;request:{chapter:Chapter;key:number}|null;
- onArrive:(key:number,success:boolean)=>void;goTo:(chapter:Chapter,trusted?:boolean)=>void;showDetails:(chapter:Chapter,source:SceneSelectionSource,trusted:boolean)=>void;playAction:(cue:StudioSfxCue,trusted:boolean)=>void;
+ onArrive:(key:number,success:boolean)=>void;goTo:(chapter:Chapter,trusted?:boolean)=>void;showDetails:(chapter:Chapter,source:SceneSelectionSource,trusted:boolean)=>void;playAction:(cue:StudioSfxCue,trusted:boolean)=>void;startScreenEntry:(id:Chapter)=>void;
 }
 export interface StoryOverlayProps {
  scene:ReactNode|((state:StoryState)=>ReactNode);

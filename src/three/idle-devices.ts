@@ -9,9 +9,9 @@ type Display={surface:ScreenSurface;group:T.Group;marker:T.Mesh;tab:T.Mesh;visib
  * existing adaptive overview scheduler. No timers, textures, or new lights. */
 export function createIdleDevices(room:RoomAsset,scene:T.Scene){
  const saturn=createSaturnHologram(room,scene);
- const plane=new T.PlaneGeometry(1,1),ring=new T.RingGeometry(.071,.082,24);
+ const plane=new T.PlaneGeometry(1,1);
  const editorMaterial=new T.MeshBasicMaterial({color:0xffc4a0,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
- const speakers=[0x54e6df,0xbba0ff].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}));
+ const speakers=[0,1].map(()=>new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}));
  const direction=new T.Vector3(),sample=new T.Vector3(),basis=new T.Matrix4(),pulse:Pulse[]=[];
  const counts=new Map<T.Material,number>();
  room.root.traverse(o=>{if(o instanceof T.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])counts.set(m,(counts.get(m)??0)+1)});
@@ -22,6 +22,8 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   ["BillboardTourWarmStatus",1,6200,.81,.20],
   ["GamingWorkstationCyanStrip",2.6,5700,.12,.13],
   ["GamingWorkstationLilacStrip",2.8,5700,.58,.13],
+  ["DesktopPCChairCyanAccents",1.55,5700,.12,.10],
+  ["DesktopPCChairLilacAccents",1.55,5700,.58,.10],
  ] as const;
  for(const [name,night,period,offset,amplitude] of targets){
   const object=room.root.getObjectByName(name);if(!object)continue;
@@ -79,12 +81,35 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
   const r=skills.height*.225;recordGroup.scale.set(r,r,r);recordGroup.position.set((110/512-.5)*skills.width,(.5-167/320)*skills.height,.0015);skillGroup.add(recordGroup);
   for(let i=0;i<12;i++){const bar=new T.Mesh(plane,waveMat);bar.position.set((.25+i*.044-.5)*skills.width,(.5-286/320)*skills.height,.002);bar.scale.set(.013*skills.width,(.024+.014*Math.sin(i*1.7))*skills.height,1);waveBars.push(bar);skillGroup.add(bar)}
   scene.add(skillGroup);
- } // Exact authored original lower speaker cones from build_store.py:
- // x=-.10,3.62; y=1.90; front glTF z=-2.026. Rings remain flush to cone.
+ } // Two RGB outer rims per authored speaker, single indexed buffer/mesh each.
+ // Thin metal bezel in the GLB stays outside these outer colored bands.
+ const makeSpeakerRings=()=>{
+  const positions:number[]=[],indices:number[]=[],angles:number[]=[];
+  for(const [cy,inner,outer,offset] of [[0,.086,.094,0],[.18,.048,.052,.15]]){
+   const base=positions.length/3;
+   for(let i=0;i<=24;i++){const t=i*Math.PI*2/24;for(const r of [inner,outer]){positions.push(r*Math.cos(t),cy+r*Math.sin(t),0);angles.push(i/24+offset)}}
+   for(let i=0;i<24;i++){const a=base+2*i;indices.push(a,a+1,a+3,a,a+3,a+2)}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);
+  const colors=new T.Float32BufferAttribute(new Float32Array(angles.length*3),3);colors.setUsage(T.DynamicDrawUsage);geo.setAttribute("color",colors);
+  return{geo,colors,angles};
+ };
+ const rings=[makeSpeakerRings(),makeSpeakerRings()];
  const speakerMeshes=[-.10,3.62].map((x,i)=>{
-  const mesh=new T.Mesh(ring,speakers[i]);mesh.name="idle_speaker_"+i;
-  mesh.position.set(x,1.90,-2.022);scene.add(mesh);return mesh;
+  const mesh=new T.Mesh(rings[i].geo,speakers[i]);mesh.name="idle_speaker_"+i;
+  mesh.position.set(x,1.90,-2.020);scene.add(mesh);return mesh;
  });
+ const cyan=new T.Color(0x54e6df),lilac=new T.Color(0xbba0ff),rgbSample=new T.Color();
+ const paintSpeaker=(i:number,phase:number)=>{
+  const {colors,angles}=rings[i];
+  for(let n=0;n<angles.length;n++){
+   const wave=.5+.5*Math.cos(2*Math.PI*(angles[n]-phase+i*.5));
+   rgbSample.copy(cyan).lerp(lilac,wave).multiplyScalar(.62+.38*wave);
+   colors.setXYZ(n,rgbSample.r,rgbSample.g,rgbSample.b);
+  }
+  colors.needsUpdate=true;
+ };
+ paintSpeaker(0,0);paintSpeaker(1,0);
  const speakerVisible=[false,false];
  let elapsed=1300,dark=true,running=false;
  const resetPulse=()=>{for(const p of pulse)p.materials.forEach((m,i)=>m.emissiveIntensity=p.base[i]*(dark?p.night:1));};
@@ -102,7 +127,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
  const anyVisible=()=>!!(saturn?.anyVisible()||editor?.visible||skillVisible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
  const setTheme=(value:boolean)=>{dark=value;resetPulse();};
  const pause=()=>{
-  if(running){resetPulse();for(const m of speakers)m.opacity=.85;running=false;}
+  if(running){resetPulse();for(let i=0;i<speakers.length;i++){speakers[i].opacity=.85;paintSpeaker(i,0)}running=false;}
   if(editor)editor.group.visible=false;
  };
  const tick=(dt:number)=>{
@@ -126,12 +151,12 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene){
    const factor=p.visible?1+p.amplitude*(2*wave-1):1;
    p.materials.forEach((m,i)=>m.emissiveIntensity=p.base[i]*(dark?p.night:1)*factor);
   }
-  for(let i=0;i<speakers.length;i++)speakers[i].opacity=speakerVisible[i]?.85+.12*Math.sin(2*Math.PI*(elapsed/5700+i*.5)):.85;
+  for(let i=0;i<speakers.length;i++){speakers[i].opacity=speakerVisible[i]?.85+.12*Math.sin(2*Math.PI*(elapsed/5700+i*.5)):.85;if(speakerVisible[i])paintSpeaker(i,(elapsed%5700)/5700)}
  };
  const dispose=()=>{
   pause();saturn?.dispose();if(editor)scene.remove(editor.group);scene.remove(skillGroup);skillTexture?.dispose();skillMaterial?.dispose();discGeo.dispose();discMaterial.dispose();grooveGeo.dispose();grooveMat.dispose();labelGeo.dispose();labelMat.dispose();(recordDot.material as T.Material).dispose();waveMat.dispose();
   for(const mesh of speakerMeshes)scene.remove(mesh);
-  plane.dispose();ring.dispose();editorMaterial.dispose();speakers.forEach(m=>m.dispose());
+  plane.dispose();rings.forEach(r=>r.geo.dispose());editorMaterial.dispose();speakers.forEach(m=>m.dispose());
   // Pulse materials are attached to room.root and released by RoomAsset.dispose.
  };
  return{updateVisibility,anyVisible,setTheme,pause,tick,dispose};

@@ -18,21 +18,23 @@ export function screenPlacement(p:ScreenProjection):CSSProperties|null{
 export function SceneBridge({state}:{state:StoryState}){
  const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<StoryScene|null>(null),latest=useRef(state);
  const [loadProgress,setLoadProgress]=useState<RoomLoadProgress|{phase:"module"|"frame"}>({phase:"module"});
- const [status,setStatus]=useState<"loading"|"ready"|"fallback">("loading"),[projection,setProjection]=useState<ScreenProjection|null>(null);
+ const [status,setStatus]=useState<"loading"|"ready"|"fallback">("loading"),[projection,setProjection]=useState<ScreenProjection|null>(null),[retryKey,setRetryKey]=useState(0);
  useLayoutEffect(()=>{latest.current=state},[state]);
  useEffect(()=>{
   let live=true;const el=canvas.current;if(!el){setStatus("fallback");return}
-  // The engine has a 15-second asset deadline; also bound module download
-  // and the first-frame gate so the accessible fallback can always launch.
-  const timeout=window.setTimeout(()=>{if(live){live=false;renderer.current?.dispose();renderer.current=null;setProjection(null);setStatus("fallback")}},22000);
+  // Bound module/first-frame stalls, while real byte activity or an actual
+  // preparation phase can renew the inactivity window, never past 60s total.
+  const startedAt=performance.now();let timeout=0,lastLoaded=0;
+  const arm=()=>{window.clearTimeout(timeout);timeout=window.setTimeout(()=>{if(live){live=false;renderer.current?.dispose();renderer.current=null;setProjection(null);setStatus("fallback")}},Math.max(0,Math.min(22000,60000-(performance.now()-startedAt))))};
+  arm();
   import("../three/StoryScene").then(({createStoryScene})=>{
    if(!live)return;
    const scene=createStoryScene(el,ready=>{if(live){window.clearTimeout(timeout);setStatus(ready?"ready":"fallback");if(!ready)setProjection(null)}},
-    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)},{initiallyInteractive:latest.current.started,onLoadProgress:progress=>{if(live)setLoadProgress(progress)}});
+    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)},{initiallyInteractive:latest.current.started,onLoadProgress:progress=>{if(live){if(progress.phase==="prepare"||progress.phase==="frame"||(progress.phase==="download"&&progress.loaded>lastLoaded)){if(progress.phase==="download")lastLoaded=progress.loaded;arm()}setLoadProgress(progress)}}});
    if(!scene){window.clearTimeout(timeout);setStatus("fallback");return}renderer.current=scene;scene.setTheme(latest.current.theme);
   }).catch(()=>{if(live){window.clearTimeout(timeout);setStatus("fallback")}});
   return()=>{live=false;window.clearTimeout(timeout);renderer.current?.dispose();renderer.current=null};
- },[]);
+ },[retryKey]);
  useEffect(()=>{renderer.current?.setTheme(state.theme)},[state.theme]);
  useEffect(()=>{renderer.current?.setInteractive(state.started)},[state.started]);
  const request=state.request;
@@ -47,6 +49,7 @@ export function SceneBridge({state}:{state:StoryState}){
  const visible=state.started&&state.chapter!=="overview"&&!state.request&&status!=="loading";
  const placement=visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
  const l=(vi:string,en:string,ko:string)=>local(state.locale,vi,en,ko);
+ const retry3D=(trusted:boolean)=>{if(status!=="fallback")return;if(state.started)state.goTo("overview",trusted);setProjection(null);setLoadProgress({phase:"module"});setStatus("loading");setRetryKey(n=>n+1)};
  const pct=loadProgress.phase==="download"&&typeof loadProgress.total==="number"&&Number.isFinite(loadProgress.total)&&loadProgress.total>0?Math.min(100,Math.max(0,Math.floor(loadProgress.loaded/loadProgress.total*100))):null;
  // Bytes are the only measurable percentage. Material preparation and first
  // render are honest named phases, never a second percentage or a reset.
@@ -54,18 +57,20 @@ export function SceneBridge({state}:{state:StoryState}){
  const phaseText=loadProgress.phase==="module"?l("Đang khởi tạo","Initializing","초기화 중"):loadProgress.phase==="download"?l("Đang tải mô hình","Downloading model","모델 다운로드 중"):loadProgress.phase==="prepare"?l("Đang chuẩn bị vật liệu","Preparing materials","재질 준비 중"):l("Đang dựng cảnh","Rendering scene","장면 렌더링 중");
  return <div className="tx-scene-viewport tx-device-viewport" data-status={status} data-started={state.started}>
   {status!=="ready"&&<img className="tx-device-poster" src="/atelier/chapter-1.webp" alt=""/>}
-  <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"&&state.started?"auto":"none"}}/>
-  {!state.started&&<section className="tx-studio-gate" aria-labelledby="tx-gate-title">
+  <canvas key={retryKey} ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"&&state.started?"auto":"none"}}/>
+  {(!state.started||status==="loading")&&<section className="tx-studio-gate" aria-labelledby="tx-gate-title">
    <div className="tx-gate-card"><span className="tx-gate-mark" aria-hidden="true"><Box size={40} strokeWidth={1.5}/></span><h2 id="tx-gate-title">BINIO STUDIO</h2>
     <p className="tx-gate-status" role="status" aria-live="polite">{status==="loading"?phaseText:status==="ready"?l("Không gian đã sẵn sàng.","Your space is ready.","공간이 준비되었습니다."):l("Chế độ xem nhẹ đã sẵn sàng.","Lightweight view is ready.","간단한 보기 모드가 준비되었습니다.")}</p>
     <div className="tx-gate-action">{status==="loading"?<div className="tx-gate-progress" data-mode={progressMode} role="progressbar" aria-label={phaseText} aria-valuemin={pct===null?undefined:0} aria-valuemax={pct===null?undefined:100} aria-valuenow={pct??undefined}>
       <div className="tx-gate-track" aria-hidden="true"><span className="tx-gate-fill" style={pct===null?undefined:{width:pct+"%"}}/></div>
       {pct!==null&&<span className="tx-gate-value" aria-hidden="true">{pct}%</span>}
     </div>:<button type="button" className="tx-gate-start" onClick={e=>state.start(e.nativeEvent.isTrusted)}>{l("Bắt đầu khám phá","Start Exploring","탐색 시작")} <ArrowRight size={19}/></button>}</div>
+    {status==="fallback"&&<button type="button" className="tx-gate-retry" onClick={e=>retry3D(e.nativeEvent.isTrusted)}>{l("Thử tải lại 3D","Retry 3D","3D 다시 시도")}</button>}
    </div>
   </section>}
+  {state.started&&status==="fallback"&&<button type="button" className="tx-fallback-retry" onClick={e=>retry3D(e.nativeEvent.isTrusted)}>{l("Thử tải lại 3D","Retry 3D","3D 다시 시도")}</button>}
   {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} style={placement??undefined}>
-   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} mapped={!!placement} reducedMotion={state.reducedMotion} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction}/>
+   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} mapped={!!placement} reducedMotion={state.reducedMotion} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction} onEntry={state.startScreenEntry}/>
   </div>}
  </div>
 }

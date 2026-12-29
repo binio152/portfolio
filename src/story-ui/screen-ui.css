@@ -318,10 +318,10 @@
 @media(prefers-reduced-motion:reduce){.tx-juice-standby,.tx-juice-standby:after{animation:none}}
 /* A simulated display command only: no shell, terminal input or execution. */
 .tx-terminal-typed{display:inline-block;white-space:nowrap}
-.tx-crt-shell[data-terminal-phase=typing] .tx-terminal-typed{width:0;overflow:hidden;animation:tx-profile-type 1120ms steps(14,end) forwards}
+.tx-crt-shell[data-terminal-phase=typing] .tx-terminal-typed{width:0;overflow:hidden;animation:tx-profile-type 1120ms steps(14,end) 200ms both}
 @keyframes tx-profile-type{to{width:14ch}}
-.tx-crt-shell[data-terminal-phase=ready][data-terminal-animated=true]>:not(.tx-terminal-command){animation:tx-profile-reveal 240ms ease-out both}
-@keyframes tx-profile-reveal{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.tx-crt-shell[data-terminal-phase=ready][data-terminal-animated=true]>:not(.tx-terminal-command){animation:tx-profile-reveal 280ms ease-out both}
+@keyframes tx-profile-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.tx-crt-shell[data-terminal-phase=ready]>:not(.tx-terminal-command){animation:none}}
 @media(prefers-reduced-motion:reduce){.tx-crt-shell[data-terminal-phase=typing] .tx-terminal-typed{animation:none;width:auto}}
 /* Honest preload: actual first WebGL frame sits behind this opaque gate. */
@@ -457,7 +457,7 @@
 .tx-skill-track-strip button[aria-pressed=true]{background:#88dbe5;color:#123842;border-color:#c1f0f4}
 .tx-skill-player-body{display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);gap:clamp(9px,2cqw,24px);align-items:center;min-height:0}
 .tx-skill-record{width:100%;height:100%;max-height:100%;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden}
-.tx-skill-record-disc{width:min(100%,39cqh);aspect-ratio:1;max-width:260px;display:grid;place-items:center;border-radius:50%;background:repeating-radial-gradient(circle,#0c151c 0 3px,#263a44 4px 5px,#101f28 6px 9px);border:1px solid #7e9ba2;box-shadow:0 5px 17px #07111680;position:relative;animation:tx-skill-spin 18s linear infinite}
+.tx-skill-record-disc{width:min(100%,39cqh);aspect-ratio:1;max-width:260px;display:grid;place-items:center;border-radius:50%;background:repeating-radial-gradient(circle,#0c151c 0 3px,#263a44 4px 5px,#101f28 6px 9px);border:1px solid #7e9ba2;box-shadow:0 5px 17px #07111680;position:relative}
 .tx-skill-record-disc img{width:55%;height:55%;border-radius:50%;object-fit:cover;display:block;border:2px solid #a3d8db}
 .tx-skill-record-disc:after{content:"";position:absolute;inset:47%;border-radius:50%;background:#132934;border:1px solid #bde2df}
 .tx-skill-player-copy{min-width:0}
@@ -470,10 +470,7 @@
 .tx-skill-player-controls button svg{width:55%;height:65%}
 .tx-skill-track-counter{white-space:nowrap;color:#b7e1e5;font:700 clamp(11px,1.5cqw,16px) ui-monospace,monospace}
 .tx-skill-wave{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.6cqw,8px);height:clamp(22px,5cqh,45px);flex:1;min-width:0;overflow:hidden}
-.tx-skill-wave i{width:clamp(3px,.65cqw,8px);height:100%;border-radius:3px;background:#8bd3d4;transform:scaleY(var(--wave-level));animation:tx-skill-wave 2.6s ease-in-out var(--wave-delay) infinite alternate;opacity:.68}
-@keyframes tx-skill-spin{to{transform:rotate(360deg)}}
-@keyframes tx-skill-wave{to{transform:scaleY(calc(var(--wave-level)*.45 + .12))}}
-@media(prefers-reduced-motion:reduce){.tx-skill-record-disc,.tx-skill-wave i{animation:none}}
+.tx-skill-wave i{width:clamp(3px,.65cqw,8px);height:100%;border-radius:3px;background:#8bd3d4;transform:scaleY(var(--wave-level));opacity:.68}
 @container(max-width:650px){.tx-editor-image-stage{min-height:230px}.tx-skill-player-body{grid-template-columns:38% minmax(0,1fr)}}
 /* The scene-wide poster rule also matches images inside physical screen hosts.
    The in-device media are ordinary layout children, not viewport posters. */
@@ -526,3 +523,26 @@
  .tx-led-directory{border-left:0;padding-left:0;border-top:1px solid #4a969b85;padding-top:5px}
  .tx-native-screen[data-screen=contact] .tx-led-identity h3{font-size:clamp(24px,7cqw,40px)}
 }
+
+/* Entry-only device wake. No loops, no layout-affecting transitions. */
+.tx-crt-shell[data-terminal-phase=ready][data-terminal-animated=true]>.tx-terminal-record{animation-delay:110ms}
+.tx-crt-shell[data-terminal-phase=ready][data-terminal-animated=true]>.tx-terminal-status{animation-delay:210ms}
+.tx-native-screen[data-entry-animated=true]>.tx-device-scroll{animation:tx-profile-reveal 300ms ease-out 220ms both}
+@media(prefers-reduced-motion:reduce){.tx-native-screen[data-entry-animated=true]>.tx-device-scroll{animation:none}}
+
+/* Original gate accent: the existing tiny square follows the frame only
+   during actual loading; no fake progress and no extra DOM/timers. */
+@media(prefers-reduced-motion:no-preference){.tx-device-viewport[data-status=loading] .tx-gate-mark:after{animation:tx-gate-square-loop 2.8s linear infinite}}
+@keyframes tx-gate-square-loop{0%,100%{transform:translate(0,0)}25%{transform:translate(0,72px)}50%{transform:translate(-72px,72px)}75%{transform:translate(-72px,0)}}
+
+/* One stationary visual player. Only its current record label, title and real
+   skill tags change; playback-like movement is not used in the focused view. */
+.tx-skill-player-copy{align-self:stretch;display:grid;grid-template-rows:auto minmax(2.25em,auto) 1fr;align-content:start;gap:clamp(4px,.8cqw,10px);padding-block:clamp(9px,5cqh,44px);min-height:0}
+.tx-skill-player-copy h3{margin:0;align-self:start;min-height:2.24em}
+.tx-skill-player-copy .tx-skill-tile-tags{align-content:start;align-self:start}
+.tx-skill-record-disc{width:min(100%,49cqh);max-width:320px}
+/* Recovery is shown only when actual 3D cannot render. Normal ready scenes
+   keep the same physical navigation and never show this control. */
+.tx-studio-gate .tx-gate-retry,.tx-fallback-retry{border:1px solid #70eee9;background:#101219;color:#cdeff0;font:700 12px/1.3 system-ui,sans-serif;padding:9px 13px;min-height:40px;cursor:pointer}
+.tx-studio-gate .tx-gate-retry:hover,.tx-fallback-retry:hover{background:#234047}
+.tx-fallback-retry{position:absolute;z-index:4;top:12px;left:12px;box-shadow:0 2px 16px #0009}

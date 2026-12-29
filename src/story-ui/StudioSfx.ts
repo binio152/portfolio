@@ -6,6 +6,7 @@ import {startStudioAmbience,type StudioAmbience} from "./StudioAmbience";
 export const STUDIO_SFX_CUES = [
   'guide', 'device', 'navigate', 'about', 'experience', 'skills',
   'certificates', 'projects', 'contact', 'back',
+  'about-entry','experience-entry','skills-entry',
 ] as const;
 export type StudioSfxCue = (typeof STUDIO_SFX_CUES)[number];
 export type StudioSfxStorage = Pick<Storage, 'getItem'|'setItem'>;
@@ -21,6 +22,7 @@ export interface StudioSfx {
   enableAmbience(): Promise<boolean>;
   setVisible(visible:boolean):void;
   play(cue: StudioSfxCue): boolean;
+  cancelCue(): void;
   get muted(): boolean;
   setMuted(muted: boolean): void;
   dispose(): void;
@@ -91,6 +93,15 @@ export function scheduleStudioCue(ctx: BaseAudioContext, output: AudioNode,
     case 'guide':        N(.046,.36,1130,670,1.15);T(.055,310,195,.23,'triangle');break;
     case 'device':       N(.034,.29,900,530,1.0);T(.058,385,245,.20,'triangle');break;
     case 'navigate':     N(.192,.31,280,1650,.55,.035);break;
+    // Entry wakes are original short device textures, not music.
+    // Terminal has a quiet CRT wake, followed by 14 physical keystrokes
+    // at precisely the CSS character boundaries (200 + 80*n milliseconds).
+    case 'about-entry':
+      N(.16,.13,200,610,.75,.012);N(.045,.15,850,390,1.1,.003,.10);
+      for(let i=0;i<14;i++){const d=.20+.08*(i+1);N(.029,.22-(i%3)*.025,1650+(i%4)*120,760+(i%3)*95,1.15,.001,d);N(.018,.11,390,250,.9,.001,d)}
+      break;
+    case 'experience-entry': N(.16,.17,310,950,.8,.014);N(.032,.20,1500,700,1.2,.002,.18);break;
+    case 'skills-entry': N(.18,.12,420,1560,.9,.015);N(.042,.17,1900,850,1.35,.003,.21);break;
     case 'about':        N(.033,.22,1280,730,1.1);T(.115,235,450,.26,'sine',.006,.017);break;
     case 'experience':   N(.025,.29,1460,780,1.25);T(.062,510,320,.19,'triangle');break;
     case 'skills':       N(.024,.16,1000,650,1);T(.072,490,580,.22,'sine');break;
@@ -201,5 +212,5 @@ export function createStudioSfx(options: StudioSfxOptions={}): StudioSfx {
     master=null;const old=context;context=null;
     if(old&&old.state!=='closed')try{void old.close().catch(()=>{})}catch{/* unavailable */}
   };
-  return {unlock,enableAmbience,setVisible,play,get muted(){return muted},setMuted,dispose};
+  return {unlock,enableAmbience,setVisible,play,cancelCue:stop,get muted(){return muted},setMuted,dispose};
 }

@@ -5,7 +5,7 @@ import {CERTIFICATES,EXPERIENCE_STAGES,PROFILE,SKILL_GROUPS,UI_COPY,formatCertif
 import type {ScreenId} from "../three/screen-types";
 import type {StudioSfxCue} from "./StudioSfx";
 import {local,PROJECTS,storyData} from "./data";
-type Props={id:ScreenId;locale:Lang;onBack:(trusted:boolean)=>void;onAction:(cue:StudioSfxCue,trusted:boolean)=>void;reducedMotion:boolean;mapped:boolean};
+type Props={id:ScreenId;locale:Lang;onBack:(trusted:boolean)=>void;onAction:(cue:StudioSfxCue,trusted:boolean)=>void;reducedMotion:boolean;mapped:boolean;onEntry:(id:ScreenId)=>void};
 function CertificateDialog({cert,locale,onClose}:{cert:CertificateItem;locale:Lang;onClose:()=>void}){
  const ref=useRef<HTMLDialogElement>(null),copy=storyData(locale);
  useEffect(()=>{const el=ref.current;el?.showModal();return()=>{if(el?.open)el.close()}},[]);
@@ -61,24 +61,20 @@ function ProjectPixelIcon({index}:{index:number}){
  </svg>;
 }
 const stageArt=(id:string)=>"/images/story-ui/"+id+".webp";
-const conciseSkills:Record<string,string[]> = {
- sheets:["PivotTables","SUMIF / COUNTIF","Lookup","Charts"],
- automation:["Gemini","Claude & ChatGPT","n8n","Google Workspace"],
- creative:["Microsoft Office","Canva","Figma","CapCut"],
- engineering:["TOPIK 5","English B1","Full-stack","SQL & API"],
-};
 const toolIcons={about:Terminal,experience:Film,skills:ChartNoAxesCombined,projects:Grid2X2,certificates:Layers3,contact:Monitor};
 const toolNames={about:"CRT / PROFILE",experience:"EDITOR / TIMELINE",skills:"SKILL MATRIX",projects:"PIXEL LAB / APPS",certificates:"CERTIFICATE DISPENSER",contact:"BINIO STUDIO"};
-export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped}:Props){
+export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,onEntry}:Props){
  const copy=storyData(locale),l=(vi:string,en:string,ko:string)=>local(locale,vi,en,ko);
  const heading=useRef<HTMLHeadingElement>(null),[certificate,setCertificate]=useState<CertificateItem|null>(null),[stageIndex,setStageIndex]=useState(0),[skillIndex,setSkillIndex]=useState(0);
  const [vendingReady,setVendingReady]=useState(false),[terminalReady,setTerminalReady]=useState(false);
+ const entryPlayed=useRef(false);
+ useEffect(()=>{if(!entryPlayed.current&&mapped&&!reducedMotion&&(id==="about"||id==="experience"||id==="skills")){entryPlayed.current=true;onEntry(id)}},[id,mapped,reducedMotion,onEntry]);
  const typing=id==="about"&&mapped&&!reducedMotion&&!terminalReady;
  useEffect(()=>{
   if(id!=="about")return;
   if(!mapped||reducedMotion){setTerminalReady(true);return}
   if(terminalReady)return;
-  const timer=window.setTimeout(()=>setTerminalReady(true),1320);
+  const timer=window.setTimeout(()=>setTerminalReady(true),1520);
   return()=>window.clearTimeout(timer);
  },[id,mapped,reducedMotion,terminalReady]);
  const showMenu=id==="certificates"&&mapped&&!reducedMotion&&!vendingReady;
@@ -93,7 +89,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped}:P
   heading.current?.focus({preventScroll:true});
  },[id]);
  const stage=stages[stageIndex],ToolIcon=toolIcons[id];
- return <section className="tx-device-content tx-native-screen" data-screen={id} data-vending-phase={id==="certificates"?(showMenu?"menu":"certificates"):undefined} lang={locale} aria-labelledby="tx-device-title">
+ return <section className="tx-device-content tx-native-screen" data-screen={id} data-entry-animated={mapped&&!reducedMotion&&(id==="experience"||id==="skills")} data-vending-phase={id==="certificates"?(showMenu?"menu":"certificates"):undefined} lang={locale} aria-labelledby="tx-device-title">
   <header className="tx-device-toolbar">
    <button type="button" onClick={e=>onBack(e.nativeEvent.isTrusted)} aria-label={copy.back}><ArrowLeft size={17}/><span>{copy.back}</span></button>
    <h2 id="tx-device-title" ref={heading} tabIndex={-1} aria-label={copy.labels[id]}><ToolIcon aria-hidden="true" size={18}/><span>{showMenu?"BYTE JUICE":copy.labels[id]}</span></h2>
@@ -117,8 +113,8 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped}:P
    </div>}
    {id==="skills"&&<div className="tx-skill-player">
     <div className="tx-skill-track-strip" role="group" aria-label={l("Nhóm kỹ năng","Skill categories","기술 분야")}>{SKILL_GROUPS.map((group,i)=><button key={group.id} type="button" aria-pressed={i===skillIndex} aria-label={t(group.title,locale)} onClick={e=>{if(i!==skillIndex){onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i)}}}>{String(i+1).padStart(2,"0")}</button>)}</div>
-    <div className="tx-skill-player-body"><div className="tx-skill-record" aria-hidden="true"><div className="tx-skill-record-disc"><img src={stageArt(SKILL_GROUPS[skillIndex].id)} alt="" decoding="async"/></div></div><div className="tx-skill-player-copy"><p className="tx-device-kicker">{l("NHÓM KỸ NĂNG","SKILL TRACK","기술 트랙")} {String(skillIndex+1).padStart(2,"0")}</p><h3>{t(SKILL_GROUPS[skillIndex].title,locale)}</h3><div className="tx-skill-tile-tags">{(conciseSkills[SKILL_GROUPS[skillIndex].id]??SKILL_GROUPS[skillIndex].items).map(item=><span key={item}>{item}</span>)}</div></div></div>
-    <div className="tx-skill-player-controls"><button type="button" aria-label={l("Nhóm trước","Previous group","이전 분야")} onClick={e=>{onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i=>(i+SKILL_GROUPS.length-1)%SKILL_GROUPS.length)}}><SkipBack aria-hidden="true"/></button><div className="tx-skill-wave" aria-hidden="true">{[.4,.65,.9,.5,.78,.35,.92,.55,.7,.4,.8,.6].map((height,i)=><i key={i} style={{"--wave-level":height,"--wave-delay":i*.11+"s"} as CSSProperties}/>)}</div><span className="tx-skill-track-counter">{skillIndex+1} / {SKILL_GROUPS.length}</span><button type="button" aria-label={l("Nhóm tiếp theo","Next group","다음 분야")} onClick={e=>{onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i=>(i+1)%SKILL_GROUPS.length)}}><SkipForward aria-hidden="true"/></button></div>
+    <div className="tx-skill-player-body"><div className="tx-skill-record" aria-hidden="true"><div className="tx-skill-record-disc"><img src={stageArt(SKILL_GROUPS[skillIndex].id)} alt="" decoding="async"/></div></div><div className="tx-skill-player-copy"><p className="tx-device-kicker">{l("NHÓM KỸ NĂNG","SKILL TRACK","기술 트랙")} {String(skillIndex+1).padStart(2,"0")}</p><h3>{t(SKILL_GROUPS[skillIndex].title,locale)}</h3><div className="tx-skill-tile-tags">{(SKILL_GROUPS[skillIndex].itemLabels??SKILL_GROUPS[skillIndex].items.map(item=>({vi:item,en:item,ko:item}))).map((item,i)=><span key={i}>{t(item,locale)}</span>)}</div></div></div>
+    <div className="tx-skill-player-controls"><button type="button" aria-label={l("Nhóm trước","Previous group","이전 분야")} onClick={e=>{onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i=>(i+SKILL_GROUPS.length-1)%SKILL_GROUPS.length)}}><SkipBack aria-hidden="true"/></button><div className="tx-skill-wave" aria-hidden="true">{[.4,.65,.9,.5,.78,.35,.92,.55,.7,.4,.8,.6].map((height,i)=><i key={i} style={{"--wave-level":height} as CSSProperties}/>)}</div><span className="tx-skill-track-counter">{skillIndex+1} / {SKILL_GROUPS.length}</span><button type="button" aria-label={l("Nhóm tiếp theo","Next group","다음 분야")} onClick={e=>{onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i=>(i+1)%SKILL_GROUPS.length)}}><SkipForward aria-hidden="true"/></button></div>
    </div>}
    {id==="projects"&&<div className="tx-project-list"><div className="tx-app-catalog-heading"><p className="tx-device-kicker">{l("Ứng dụng cá nhân","Personal apps","개인 앱")}</p><span>{PROJECTS.length} {l("dự án","projects","프로젝트")}<span className="tx-sr-only"> · {l("3 ô dự án tương lai","3 future project slots","향후 프로젝트 슬롯 3개")}</span></span></div><div className="tx-arcade-app-grid">{PROJECTS.map((item,i)=><article key={item.name}><span className="tx-app-icon" data-project={i} aria-hidden="true"><ProjectPixelIcon index={i}/></span><div><h3>{item.name}</h3><p>{t(item.desc,locale)}</p></div></article>)}{[0,1,2].map(i=><article key={"future-"+i} className="tx-project-placeholder" aria-hidden="true"><span className="tx-app-icon" aria-hidden="true"><svg viewBox="0 0 12 12" shapeRendering="crispEdges" focusable="false"><path fill="currentColor" d="M5 2h2v3h3v2H7v3H5V7H2V5h3z"/></svg></span><div><h3>{l("Đang phát triển","Coming soon","개발 중")}</h3><p>{l("Ô dự án trống","Future slot","빈 프로젝트 슬롯")}</p></div></article>)}</div></div>}
    {id==="certificates"&&<div className="tx-juice-frame">
