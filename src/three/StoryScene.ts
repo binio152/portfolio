@@ -91,6 +91,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
  type OverviewPose={yaw:number;pitch:number;zoom:number};
  let overviewReturn:OverviewPose|undefined;
+ // Desktop navigation framing follows one continuous scale envelope,
+ // independently of the changing physical camera aim/rotated bounds.
+ type RouteFraming={startHalf:number;progress:number;width:number;height:number;zoom:number;overview:boolean};
+ let routeFraming:RouteFraming|undefined,lastNaturalFitHalf=0;
  const view={px:0,py:0,pz:20,x:0,y:0,z:0,ux:0,uy:1,uz:0,fit:0,fw:1,fh:1,zoom:initialZoom};
  let zoomTarget=view.zoom,zoomLast=0,orbitTargetYaw=orbitYaw,orbitTargetPitch=orbitPitch,orbitLast=0;
  function orbiting(){return orbitLast!==0}
@@ -128,7 +132,11 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function request(dirty=true){if(dirty)projectionDirty=true;clearSpin();if(!raf&&room&&inView&&!document.hidden&&!lost&&!disposed)raf=requestAnimationFrame(render)}
  function clearProjection(){if(projectionKey){projectionKey="";onProjection(null)}}
  function settle(ok:boolean){if(navigationTimer){clearTimeout(navigationTimer);navigationTimer=0}const done=pending;pending=undefined;complete=false;if(ok){committed=active;if(active===null)overviewReturn=undefined}else active=committed;done?.(ok)}
- function cancel(){tween?.kill();tween=undefined;stopZoom();stopOrbit();clearHover();clearProjection();settle(false)}
+ function cancel(){tween?.kill();tween=undefined;
+  // Continue a replacement flight from its actually rendered magnification,
+  // even if a scale envelope was interrupted before arrival.
+  if(routeFraming){if(lastNaturalFitHalf>0&&camera.right>0)view.zoom=lastNaturalFitHalf/camera.right;routeFraming=undefined}
+  stopZoom();stopOrbit();clearHover();clearProjection();settle(false)}
  function pointVisible(point:T.Vector3,epsilon=.15){
   spinProjection.copy(point).project(camera);
   if(Math.abs(spinProjection.x)>=1.05||Math.abs(spinProjection.y)>=1.05||Math.abs(spinProjection.z)>=1)return false;
@@ -222,7 +230,13 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // spreads scale change across the flight instead of rushing the last few
   // pixels near a device. Preserve both exact authored endpoint frusta.
   const fitHalf=view.fit<=0?overviewHalf:view.fit>=1?screenHalf:Math.exp(T.MathUtils.lerp(Math.log(overviewHalf),Math.log(screenHalf),view.fit));
-  const half=fitHalf/view.zoom;
+  lastNaturalFitHalf=fitHalf;
+  // Fix visual size while a guide wraps; then ease once in log
+  // frustum space to the exact native fit. No off-center expansion dip.
+  const framing=routeFraming;
+  const framedEnd=framing?(framing.overview?referenceOverviewHalf(aspect)*1.075/framing.zoom:
+   Math.max(framing.width/2,framing.height*aspect/2)*1.10/framing.zoom):0;
+  const half=framing?Math.exp(T.MathUtils.lerp(Math.log(framing.startHalf),Math.log(framedEnd),framing.progress)):fitHalf/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
   if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching())updateEffects();
   updateSpin();renderer.render(scene,camera);
@@ -270,6 +284,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
   const returningAbout=id===null&&(active==="about"||committed==="about");
   const directPick=screen&&options?.source==="device"&&active===null&&committed===null&&!pending&&view.fit<.001;
+  const settledOverview=active===null&&committed===null&&!pending&&!tween&&view.fit<.001;
+  const startHalf=camera.right;
   // Capture the actual currently displayed overview once, before stopping
   // damping/gestures. A focus→focus or interrupted return must retain the
   // original overview rather than replacing it with an in-flight device pose.
@@ -285,7 +301,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   return new Promise(resolve=>{
    pending=resolve;
    if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;restoreOrbit();request();return}
-   const timeline=gsap.timeline({paused:true,defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;restoreOrbit();request()}});
+   const timeline=gsap.timeline({paused:true,defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;routeFraming=undefined;complete=true;restoreOrbit();request()}});
    // The room's open front faces +Z. Straight-line segments staying in
    // front of its outer bounds cannot cut a side/rear wall. Approach the
    // inward-facing CRT through its authored aisle, only orbit when needed.
@@ -303,6 +319,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     }else approach=screen.center.clone().addScaledVector(screen.normal,exteriorDistance);
    }
    const directRoute=directPick&&screen?directDeviceRoute(current,screen):null;
+   if(!mobile&&startHalf>0&&Number.isFinite(startHalf))
+    routeFraming={startHalf,progress:0,width:screen?.width??1,height:screen?.height??1,zoom:screen?1:returnPose.zoom,overview:!screen};
+   let framingAt=0;
    if(directRoute){
     if(directRoute.length){
      timeline.to(view,{...position(directRoute[0]),...target(screen!.center),...up(axis),fit:.48,fw:screen!.width,fh:screen!.height,duration:.64});
@@ -339,10 +358,22 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     }});
     if(screen){
      // Keep the world horizon level until the last authored screen alignment.
+     // An overview-origin guide holds actual departure magnification
+     // throughout its exterior arc. Start the single scale ease when the
+     // camera actually advances toward the destination.
+     if(settledOverview)framingAt=timeline.duration();
      timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
      timeline.to(view,{...next,duration:.72});
     }else timeline.to(view,{...next,duration:.36});
    }
+   }
+   // Keep existing movement coordinates, waypoints and wall-clock duration.
+   // Direct focus, Back and interrupted focus-to-focus smoothly interpolate
+   // their projection across the full remaining path. Guided entrances only
+   // hold the scale during the approach orbit, not a needless zoom-out/in.
+   if(routeFraming){
+    const framingDuration=timeline.duration()-framingAt;
+    if(framingDuration>0)timeline.to(routeFraming,{progress:1,duration:framingDuration,ease:"sine.inOut"},framingAt);
    }
    tween=timeline;navigationStarted=performance.now();request();
    // A blocked renderer must not delay navigation indefinitely: finish the exact
@@ -351,7 +382,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    navigationTimer=window.setTimeout(()=>{
     navigationTimer=0;
     if(!pending||tween!==timeline||disposed||lost)return;
-    timeline.kill();tween=undefined;Object.assign(view,next);complete=true;
+    timeline.kill();tween=undefined;routeFraming=undefined;Object.assign(view,next);complete=true;
     restoreOrbit();request();
    },3400);
   });

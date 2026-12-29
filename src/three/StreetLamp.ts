@@ -17,9 +17,17 @@ export function createStreetLamp(side:"right"|"left"="right"){
  const poleX=4.98,poleZ=-3.17;
  // Continue the machines' existing sidewalk pad toward the back corner.
  // Pole/footing stay beyond the arcade, with no object in either screen path.
- mesh(new T.BoxGeometry(.94,.15,.69),graphite,4.99,.08,-3.145);
- const paver=new T.BoxGeometry(.452,.095,.334);
- for(const x of [4.754,5.226])for(const z of [-3.32,-2.97])mesh(paver,paving,x,.20,z);
+ if(side==="left"){
+  // The prize pad already reaches z=-3.21; add only the missing
+  // rear strip, rather than overlapping two sets of paving faces.
+  mesh(new T.BoxGeometry(.94,.15,.28),graphite,4.99,.08,-3.35);
+  const extensionPaver=new T.BoxGeometry(.452,.095,.264);
+  for(const x of [4.754,5.226])mesh(extensionPaver,paving,x,.20,-3.35);
+ }else{
+  mesh(new T.BoxGeometry(.94,.15,.69),graphite,4.99,.08,-3.145);
+  const paver=new T.BoxGeometry(.452,.095,.334);
+  for(const x of [4.754,5.226])for(const z of [-3.32,-2.97])mesh(paver,paving,x,.20,z);
+ }
  function cylinder(top:number,bottom:number,height:number,material:T.Material,x:number,y:number,z:number){
   return mesh(new T.CylinderGeometry(top,bottom,height,12,1),material,x,y,z);
  }
@@ -44,12 +52,11 @@ export function createStreetLamp(side:"right"|"left"="right"){
  light.name="Shared arcade and vending street practical";
  light.position.set(hx,4.98,hz);light.target.position.set(5.17,1.38,-1.83);light.castShadow=false;
  root.add(light,light.target);
- // Reuse the complete existing lamp proportions and geometry design;
- // rotate as one rigid assembly, including its target and local pad.
- // Left placement beside the new cabinet row avoids the original prize
- // canopy/short fixture and leaves the front guide aisle unobstructed.
+ // Exact mirror across the studio centerline: same Z, Y and height,
+ // opposite X. The preceding short prize lamp was removed from the GLB.
+ // Aim the same broad spot toward the three left cabinets, not a doorway.
  if(side==="left"){
-  root.rotation.y=Math.PI;root.position.z=-2.22;
+  root.scale.x=-1;
   light.name="Shared left arcade and prize street practical";
   light.target.position.z=-1.12;
  }
