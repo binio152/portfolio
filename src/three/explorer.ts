@@ -2,7 +2,7 @@ import * as T from "three";
 import { Parts } from "./Parts";
 
 // Local origin is between the boots. Swap this factory to change the traveler.
-export function makeExplorer(parent: T.Group, material: T.Material) {
+export function makeExplorer(parent: T.Object3D, material: T.Material) {
   const root = new T.Group();
   parent.add(root);
   const b = new Parts();
@@ -41,9 +41,10 @@ export function makeExplorer(parent: T.Group, material: T.Material) {
   });
   return (a: number, z: number) => {
     const walk = a + z;
-    const stride = Math.sin(walk * Math.PI * 4);
+    const stride = Math.sin(walk * Math.PI * 6);
     const turn = Math.sin(walk * Math.PI) ** 2;
-    root.position.set(-1.14 + 1.37 * a + 0.61 * z, 0, 1.857 + 0.085 * a - 0.113 * z);
+    root.scale.setScalar(1.23);
+    root.position.set(-2.82 + 3.04 * a + 2.5 * z, -1.14, 3.05 + 0.18 * turn);
     root.rotation.y = 0.27 + 0.34 * a + 0.29 * z + 0.78 * turn;
     torso.position.y = 0.052 * Math.abs(stride);
     head.rotation.y = -0.47 + 0.82 * turn;

@@ -90,6 +90,9 @@ function Demo() {
           <strong>
             <Compass size={24} /> Trần Xuân Bình
           </strong>
+          <span className="studio-name" lang="en">
+            Time Capsule Studio
+          </span>
           <div className="tools">
             <button
               className="mode"
@@ -141,7 +144,7 @@ function Demo() {
             onClick={() => go((chapter + 1) % 3)}
             aria-label={chapter === 2 ? "Về đầu" : "Chương tiếp theo"}
           >
-            <span>{chapter === 2 ? "Về đầu" : "Cuộn để khám phá"}</span>
+            <span>{chapter === 2 ? "Về đầu" : "Kéo để xoay · Cuộn để khám phá"}</span>
             {chapter === 2 ? <ArrowUp size={18} /> : <ArrowDown size={18} />}
           </button>
         </footer>

@@ -1,3 +1,4 @@
+import { inspection } from "./inspection";
 import * as T from "three";
 import gsap from "gsap";
 import { buildAtelier } from "./atelier";
@@ -6,6 +7,7 @@ export type Theme = "light" | "dark";
 export interface StoryScene {
   setProgress(progress: number): void;
   setTheme(theme: Theme): void;
+  focus(index: number | null): void;
   resize(): void;
   dispose(): void;
 }
@@ -14,6 +16,7 @@ export interface StoryScene {
 export function createStoryScene(
   canvas: HTMLCanvasElement,
   onReady: (ready: boolean) => void,
+  onFocus: (index: number | null) => void = () => {},
 ): StoryScene | null {
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!context) return null;
@@ -28,20 +31,26 @@ export function createStoryScene(
   key.castShadow = true;
   const mapSize = canvas.clientWidth < 540 ? 512 : 1024;
   key.shadow.mapSize.set(mapSize, mapSize);
-  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.1, far: 22 });
+  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.1, far: 22 });
   key.shadow.normalBias = 0.017;
   key.shadow.bias = -0.00035;
   const rim = new T.DirectionalLight(0xaccfff, 1.52);
   rim.position.set(3, 5, -6);
   const bulb = new T.PointLight(0xffb54e, 3.6, 4.2);
   bulb.position.set(1.79, 1.83, -1.14);
-  scene.add(ambient, key, rim, bulb);
+  const shelfLight = new T.PointLight(0xffa346, 6, 5.7);
+  shelfLight.position.set(-3.76, 2.51, 1.38);
+  const galleryLight = new T.PointLight(0x66e1ff, 3.2, 4.6);
+  galleryLight.position.set(3.12, 3.72, -1.81);
+  scene.add(ambient, key, rim, bulb, shelfLight, galleryLight);
+  renderer.shadowMap.autoUpdate = false;
+  let lastProgress = -1;
   const atelier = buildAtelier(scene);
-  const view = { azimuth: -0.52, elevation: 0.48, x: -0.13, y: 1.02, width: 9.86 };
+  const view = { azimuth: 0.55, elevation: 0.385, x: -0.38, y: 1.48, width: 15.12 };
   const timeline = gsap
     .timeline({ paused: true, defaults: { duration: 0.84, ease: "sine.inOut" } })
-    .to(view, { azimuth: 0.15, elevation: 0.765, x: 0, y: 0.57, width: 9.22 }, 0.08)
-    .to(view, { azimuth: 0.56, elevation: 0.53, x: 0.05, y: 0.82, width: 9.88 }, 1.08)
+    .to(view, { azimuth: 0.17, elevation: 0.56, x: -0.16, y: 1.53, width: 13.56 }, 0.08)
+    .to(view, { azimuth: 0.43, elevation: 0.46, x: -0.03, y: 1.51, width: 14.84 }, 1.08)
     .to({}, { duration: 0.08 }, 1.92);
   let current = 0,
     width = 0,
@@ -51,24 +60,32 @@ export function createStoryScene(
     disposed = false,
     lost = false;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const aim = new T.Vector3();
+  const inspect = inspection(canvas, camera, request, reduced, onFocus);
   function render() {
     raf = 0;
     if (!inView || document.hidden || disposed || lost || !width || !height) return;
     const progress = reduced.matches ? Math.round(current * 2) / 2 : current;
     timeline.progress(progress);
-    atelier.update(progress);
+    if (lastProgress !== progress) {
+      atelier.update(progress);
+      renderer.shadowMap.needsUpdate = true;
+      lastProgress = progress;
+    }
     const { azimuth, elevation, x, y } = view;
     // Brief push toward the traveler between the three wide shots.
-    const push = 1 - 0.085 * Math.sin(progress * Math.PI * 2) ** 2;
-    const span = Math.max(view.width, (7.68 * width) / height) * push;
+    const push = 1 - 0.018 * Math.sin(progress * Math.PI * 2) ** 2;
+    const span = Math.max(view.width, (11.96 * width) / height) * push;
     const halfHeight = (span * height) / width / 2;
     Object.assign(camera, { left: -span / 2, right: span / 2, top: halfHeight, bottom: -halfHeight });
+    aim.set(x, y, 0);
+    inspect.adjust(aim, azimuth, elevation);
     camera.updateProjectionMatrix();
-    camera.position.setFromSphericalCoords(16, Math.PI / 2 - elevation, azimuth);
-    camera.position.x += x;
-    camera.position.y += y;
-    camera.lookAt(x, y, 0);
+
+    camera.position.add(aim);
+    camera.lookAt(aim);
     renderer.render(scene, camera);
+    inspect.project();
     onReady(true);
   }
   function request() {
@@ -88,11 +105,14 @@ export function createStoryScene(
   }
   function setTheme(theme: Theme) {
     const night = theme === "dark";
-    ambient.color.set(night ? 0xc3d5ff : 0xfffaef);
-    ambient.intensity = night ? 1.32 : 1.76;
-    key.intensity = night ? 1.99 : 2.12;
-    rim.intensity = night ? 2.12 : 1.16;
-    bulb.intensity = night ? 4.6 : 2.35;
+    ambient.color.set(night ? 0x97b0ef : 0xfffaef);
+    ambient.intensity = night ? 1.02 : 1.76;
+    key.intensity = night ? 1.08 : 2.12;
+    rim.intensity = night ? 1.48 : 1.16;
+    shelfLight.intensity = night ? 6 : 1.1;
+    galleryLight.intensity = night ? 4 : 0.9;
+    key.color.set(night ? 0xffc48b : 0xffedd7);
+    bulb.intensity = night ? 7.9 : 2.35;
     request();
   }
   function visibility() {
@@ -101,12 +121,14 @@ export function createStoryScene(
   }
   function onLost(event: Event) {
     event.preventDefault();
+    inspect.focus(null);
     lost = true;
     stop();
     onReady(false);
   }
   function onRestored() {
     lost = false;
+    lastProgress = -1;
     resize();
   }
   const intersection = new IntersectionObserver(([entry]) => {
@@ -128,9 +150,11 @@ export function createStoryScene(
       const next = T.MathUtils.clamp(value, 0, 1);
       if (next === current) return;
       const changed = !reduced.matches || Math.round(next * 2) !== Math.round(current * 2);
+      inspect.followScroll();
       current = next;
       if (changed) request();
     },
+    focus: inspect.focus,
     setTheme,
     resize,
     dispose() {
@@ -144,6 +168,7 @@ export function createStoryScene(
       window.removeEventListener("resize", resize);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
+      inspect.dispose();
       timeline.kill();
       atelier.dispose();
       key.shadow.dispose();

@@ -1,3 +1,4 @@
+import { buildRoom } from "./room";
 import * as T from "three";
 import { Parts } from "./Parts";
 import { makeExplorer } from "./explorer";
@@ -329,12 +330,13 @@ function workflow(b: Parts) {
 export function buildAtelier(scene: T.Scene) {
   const b = new Parts();
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 });
+  const room = buildRoom(scene, material);
   bench(b);
   b.finish(scene, material);
   const desk = new T.Group();
   desk.position.y = 0.12;
   scene.add(desk);
-  const explorer = makeExplorer(desk, material);
+  const explorer = makeExplorer(scene, material);
   laptop(b);
   const computer = b.finish(desk, material, [0, 0, 0.05]);
   const study = new T.Group(),
@@ -398,6 +400,7 @@ export function buildAtelier(scene: T.Scene) {
       const a = step(t, 0.08, 0.42),
         z = step(t, 0.58, 0.92);
       explorer(a, z);
+      room.update(t);
       computer.position.x = -0.06 + a * 0.33 - z * 0.44;
       computer.position.z = 0.12 - 0.76 * a + 0.89 * z;
       computer.rotation.y = -0.11 + 0.23 * a + 0.14 * z;
@@ -419,6 +422,7 @@ export function buildAtelier(scene: T.Scene) {
       scene.traverse((obj) => {
         if (obj instanceof T.Mesh) obj.geometry.dispose();
       });
+      room.dispose();
       material.dispose();
     },
   };
