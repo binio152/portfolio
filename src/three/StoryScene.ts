@@ -10,7 +10,7 @@ export type Theme="light"|"dark";
 export interface StoryScene {
  setTheme(theme:Theme):void;
  setInteractive(enabled:boolean):void;
- navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>;
+ navigate(id:ScreenId|null,options?:{reducedMotion?:boolean;source?:SceneSelectionSource|"navigate"}):Promise<boolean>;
  resize():void;
  dispose():void;
 }
@@ -68,7 +68,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let shelfWash:{light:T.SpotLight;dayTarget:T.Vector3;nightTarget:T.Vector3;distance:number;base:number}|undefined;
  let projector:{light:T.SpotLight;target:T.Vector3;color:T.Color;radius:number;period:number}|undefined;const violet=new T.Color("#b58bff");
  let idleDevices:ReturnType<typeof createIdleDevices>|undefined;
- let streetLamp:ReturnType<typeof createStreetLamp>|undefined;
+ let streetLamp:ReturnType<typeof createStreetLamp>|undefined,leftStreetLamp:ReturnType<typeof createStreetLamp>|undefined;
  let interactive=options.initiallyInteractive!==false;
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
@@ -218,10 +218,41 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(complete)settle(true);
   if(zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},mobile?Math.max(83,room.roofRotor&&rotorVisible?42:projectorDelay):room.roofRotor&&rotorVisible?42:projectorDelay);
  }
- function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
+ /** Direct clicks are already nearest-visible mesh hits. Still check the
+  * camera eye's actual swept segments: an orthographic pick ray does not
+  * originate at the camera eye. Avoid crossing opaque geometry and only
+  * take a short alignment bend when both segments are clear. */
+ function directDeviceRoute(current:T.Vector3,screen:ScreenSurface):T.Vector3[]|null{
+  if(!room)return null;
+  const destination=screen.view,base=room.bounds.min.y+.25,pathRay=new T.Raycaster();
+  const direction=new T.Vector3();
+  const clear=(from:T.Vector3,to:T.Vector3)=>{
+   if(from.y<base-.001||to.y<base-.001)return false;
+   const delta=direction.copy(to).sub(from),length=delta.length();
+   if(length<.09)return true;
+   pathRay.set(from,delta.multiplyScalar(1/length));pathRay.near=.025;pathRay.far=length-.045;
+   return pathRay.intersectObjects(room!.pickMeshes,false).length===0;
+  };
+  if(clear(current,destination))return [];
+  const outward=camera.getWorldDirection(new T.Vector3()).negate();
+  const directLength=current.distanceTo(destination);
+  // Stay near the device, on its front/visible side. Never orbit outward
+  // to a distant exterior waypoint just to align a visible device.
+  for(const offset of [1.15,2.4,4.2]){
+   for(const axis of [screen.normal,outward]){
+    const bend=destination.clone().addScaledVector(axis,offset);
+    if(bend.dot(screen.normal)-screen.center.dot(screen.normal)<.12)continue;
+    if(current.distanceTo(bend)+bend.distanceTo(destination)>directLength+3.2)continue;
+    if(clear(current,bend)&&clear(bend,destination))return[bend];
+   }
+  }
+  return null;
+ }
+ function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean;source?:SceneSelectionSource|"navigate"}):Promise<boolean>{
   if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
   const returningAbout=id===null&&(active==="about"||committed==="about");
+  const directPick=screen&&options?.source==="device"&&active===null&&committed===null&&!pending&&view.fit<.001;
   // Capture the actual currently displayed overview once, before stopping
   // damping/gestures. A focus→focus or interrupted return must retain the
   // original overview rather than replacing it with an in-flight device pose.
@@ -254,6 +285,13 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      approach=new T.Vector3(clamp(x,-3.35,3.35),screen.view.y,frontZ);
     }else approach=screen.center.clone().addScaledVector(screen.normal,exteriorDistance);
    }
+   const directRoute=directPick&&screen?directDeviceRoute(current,screen):null;
+   if(directRoute){
+    if(directRoute.length){
+     timeline.to(view,{...position(directRoute[0]),...target(screen!.center),...up(axis),fit:.48,fw:screen!.width,fh:screen!.height,duration:.64});
+     timeline.to(view,{...next,duration:.46});
+    }else timeline.to(view,{...next,duration:1.10});
+   }else{
    if(interior){
     // Backing out of About, keep the CRT in sight while moving into the
     // front aisle; rotate toward the overview only after leaving the room.
@@ -288,6 +326,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      timeline.to(view,{...next,duration:.72});
     }else timeline.to(view,{...next,duration:.36});
    }
+   }
    tween=timeline;navigationStarted=performance.now();request();
    // A blocked renderer must not delay navigation indefinitely: finish the exact
    // camera state on a wall-clock deadline, then acknowledge only after the
@@ -300,12 +339,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    },3400);
   });
  }
- function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);
+ function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);leftStreetLamp?.setTheme(dark);
   // Cool readable night fill plus the authored warm practicals and cyan /
   // lilac device accents. Day maintains previous lighting parameters.
-  ambient.intensity=dark?1.18:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
-  key.intensity=dark?2.25:1.7;key.color.setHex(dark?0xff7391:0xfffaf3);
-  rim.intensity=dark?1.92:.28;rim.color.setHex(dark?0x65eee4:0xc4dcf0);
+  ambient.intensity=dark?1.23:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
+  key.intensity=dark?2.32:1.7;key.color.setHex(dark?0xff7391:0xfffaf3);
+  rim.intensity=dark?2.0:.28;rim.color.setHex(dark?0x65eee4:0xc4dcf0);
   tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x67646f:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
   if(room){ground.scale.set(size.x*(dark?1.89:1.55),size.z*(dark?2.15:1.82),1);}
   // Authored screen maps are self-lit in the night scene. Tune their
@@ -463,7 +502,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();streetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  // Keep a finite 15s inactivity timeout, but do not abort a slow transfer
  // that is actively receiving bytes. The absolute asset budget stays 55s.
  const loadStarted=performance.now();let lastLoaded=0;
@@ -474,7 +513,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(progress.phase==="prepare"||(progress.phase==="download"&&progress.loaded>lastLoaded)){if(progress.phase==="download")lastLoaded=progress.loaded;armLoad()}
   options.onLoadProgress?.(progress);
  }).then(asset=>{
-  clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);streetLamp=createStreetLamp();scene.add(streetLamp.root);spinBase=asset.roofRotor?.rotation.y??0;
+  clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);streetLamp=createStreetLamp();leftStreetLamp=createStreetLamp("left");scene.add(streetLamp.root,leftStreetLamp.root);spinBase=asset.roofRotor?.rotation.y??0;
   refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);
   const floor=asset.bounds.min.y-.018;ground.position.set(home.x,floor,home.z);contactShadow.position.set(home.x,floor+.004,home.z);

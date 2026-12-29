@@ -395,12 +395,20 @@
 
 /* Full-viewport night atmosphere behind the transparent WebGL canvas. The
    fixed-world ground still anchors the room; black corners retain depth. */
-.tx-device-story[data-mode=dark][data-overview=true] .tx-device-viewport[data-status=ready][data-started=true]{
+/* Keep the exact approved gradient on a fixed, non-interactive layer
+   behind the transparent canvas. Fade as the requested camera travel begins:
+   the old background-image switch caused a full-field lighting jump. */
+.tx-device-viewport[data-status=ready][data-started=true]::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
  background:
   radial-gradient(ellipse 85% 100% at 50% 48%,transparent 44%,#0007 85%,#000 100%),
-  radial-gradient(ellipse 77% 94% at 14% 43%,#b91d46ba 0%,#761a387d 39%,transparent 92%),
-  radial-gradient(ellipse 77% 94% at 86% 43%,#099f9bb5 0%,#075f6378 39%,transparent 92%),#000;
+  radial-gradient(ellipse 77% 94% at 14% 43%,#c3224dbd 0%,#7b1d3c83 39%,transparent 92%),
+  radial-gradient(ellipse 77% 94% at 86% 43%,#0aa9a3b9 0%,#09676a7d 39%,transparent 92%),#000;
+ transition:opacity 240ms ease-out;
 }
+.tx-device-story[data-mode=dark][data-atmosphere=true] .tx-device-viewport[data-status=ready][data-started=true]::before{opacity:1}
+.tx-device-story[data-page-hidden=true] .tx-device-viewport[data-status=ready][data-started=true]::before{transition:none}
+@media(prefers-reduced-motion:reduce){.tx-device-viewport[data-status=ready][data-started=true]::before{transition:none}}
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.
    Localized descriptions/labels retain their readable system font. */

@@ -4,7 +4,7 @@ import {type Lang} from "../data/portfolioData";
 import {storyData,local} from "./data";
 import {createStudioSfx,type StudioSfx,type StudioSfxCue} from "./StudioSfx";
 import type {SceneSelectionSource} from "../three/screen-types";
-import {chapters,type Chapter,type StoryOverlayProps,type StoryState,type Theme} from "./types";
+import {chapters,type Chapter,type StoryOverlayProps,type StoryState,type Theme,type NavigationRequest} from "./types";
 import "./story.css";
 import "./screen-ui.css";
 import "./mobile-ui.css";
@@ -14,10 +14,11 @@ export function StoryOverlay(props:StoryOverlayProps){
  const [language,setLanguage]=useState<Lang>("vi");
  const locale=props.locale??language,theme:Theme=props.theme??"dark",copy=storyData(locale);
  const [started,setStarted]=useState(false);
+ const [pageHidden,setPageHidden]=useState(()=>document.hidden);
  const [chapter,setChapter]=useState<Chapter>(props.initialChapter??"overview");
  const index=chapters.indexOf(chapter),progress=index/(chapters.length-1);
  const [resetKey,setResetKey]=useState(0),[reducedMotion,setReduced]=useState(()=>matchMedia(motionQuery).matches);
- const [request,setRequest]=useState<{chapter:Chapter;key:number}|null>(null),serial=useRef(0),pending=useRef<{chapter:Chapter;key:number}|null>(null);
+ const [request,setRequest]=useState<NavigationRequest|null>(null),serial=useRef(0),pending=useRef<NavigationRequest|null>(null);
  const overviewHeading=useRef<HTMLHeadingElement>(null),restoreOverview=useRef(false);
  const audio=useRef<StudioSfx|null>(null),[muted,setMuted]=useState(false),audioEpoch=useRef(0),actionSerial=useRef(0);
  const audioTimer=useRef(0),navAudio=useRef<{key:number;epoch:number;action:number;unlock:Promise<boolean>}|null>(null);
@@ -25,7 +26,7 @@ export function StoryOverlay(props:StoryOverlayProps){
  const clearAudioTimer=useCallback(()=>{if(audioTimer.current){window.clearTimeout(audioTimer.current);audioTimer.current=0}},[]);
  useEffect(()=>{
   const controller=createStudioSfx();audio.current=controller;setMuted(controller.muted);controller.setVisible(!document.hidden);
-  const visibility=()=>{controller.setVisible(!document.hidden);if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;entryPermit.current=null;++actionSerial.current}};
+  const visibility=()=>{setPageHidden(document.hidden);controller.setVisible(!document.hidden);if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;entryPermit.current=null;++actionSerial.current}};
   document.addEventListener("visibilitychange",visibility);
   return()=>{document.removeEventListener("visibilitychange",visibility);++audioEpoch.current;clearAudioTimer();navAudio.current=null;audio.current=null;controller.dispose()};
  },[clearAudioTimer]);
@@ -36,7 +37,7 @@ export function StoryOverlay(props:StoryOverlayProps){
   if(!pending.current&&id===chapter&&id!=="overview")return;
   clearAudioTimer();navAudio.current=null;entryPermit.current=null;++actionSerial.current;
   audio.current?.cancelCue();
-  const next={chapter:id,key:++serial.current};pending.current=next;setRequest(next);
+  const next:NavigationRequest={chapter:id,key:++serial.current,source};pending.current=next;setRequest(next);
   if(id==="overview")setResetKey(k=>k+1);
   const controller=audio.current;
   if(silentOverviewReset||!trusted||!controller||controller.muted)return;
@@ -105,7 +106,7 @@ export function StoryOverlay(props:StoryOverlayProps){
  useEffect(()=>{const media=matchMedia(motionQuery),change=()=>{setReduced(media.matches);if(media.matches){entryPermit.current=null;audio.current?.cancelCue()}};media.addEventListener("change",change);return()=>media.removeEventListener("change",change)},[]);
  const cb=useRef(props.onChapterChange);useEffect(()=>{cb.current=props.onChapterChange});useEffect(()=>{cb.current?.(chapter,progress)},[chapter,progress]);
  const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,started,start,resetKey,request,onArrive,goTo:(id,trusted=false)=>jump(id,id==="overview"?"back":"navigate",trusted),showDetails:jump,playAction,startScreenEntry};
- return <section className="tx-story tx-device-story" data-started={started} data-overview={chapter==="overview"} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
+ return <section className="tx-story tx-device-story" data-started={started} data-overview={chapter==="overview"} data-atmosphere={(request?.chapter??chapter)==="overview"} data-page-hidden={pageHidden} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
   <h1 className="tx-sr-only">BINIO STUDIO</h1>
   <header className="tx-bar tx-floating-controls">
    <select aria-label={copy.localeLabel} value={locale} onChange={e=>{const next=e.target.value as Lang;setLanguage(next);props.onLocaleChange?.(next)}}><option value="vi">VI</option><option value="en">EN</option><option value="ko">KO</option></select>

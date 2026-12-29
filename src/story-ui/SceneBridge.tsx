@@ -47,9 +47,12 @@ export function SceneBridge({state}:{state:StoryState}){
   let live=true;const finish=(ok:boolean)=>{if(live)latest.current.onArrive(request.key,ok)};
   const scene=renderer.current;
   if(status==="fallback"||!scene){finish(true);return}
-  void scene.navigate(request.chapter==="overview"?null:request.chapter,{reducedMotion:state.reducedMotion}).then(finish,()=>finish(false));
+  // StoryScene samples the live media query and handles changes mid-flight.
+  // Replaying the same request on a React preference update can re-enter
+  // an already-arrived device and create an unnecessary exterior detour.
+  void scene.navigate(request.chapter==="overview"?null:request.chapter,{source:request.source}).then(finish,()=>finish(false));
   return()=>{live=false}
- },[request,status,state.reducedMotion]);
+ },[request,status]);
  const visible=state.started&&state.chapter!=="overview"&&!state.request&&status!=="loading";
  const placement=!mobileSheet&&visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
  const l=(vi:string,en:string,ko:string)=>local(state.locale,vi,en,ko);

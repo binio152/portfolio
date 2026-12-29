@@ -3,8 +3,8 @@ import * as T from "three";
 /** Static street-side practical for the adjacent arcade and vending cabinets.
  * Scene sibling: deliberately not part of the GLB's bounds or picking tree.
  * No shadow map, extra render loop, external resource, or animated state. */
-export function createStreetLamp(){
- const root=new T.Group();root.name="BINIO street lamp";
+export function createStreetLamp(side:"right"|"left"="right"){
+ const root=new T.Group();root.name=side==="left"?"BINIO left street lamp":"BINIO street lamp";
  const slate=new T.MeshStandardMaterial({color:0x35424b,metalness:.65,roughness:.46});
  const graphite=new T.MeshStandardMaterial({color:0x1f2830,metalness:.28,roughness:.72});
  const nickel=new T.MeshStandardMaterial({color:0x879395,metalness:.72,roughness:.39});
@@ -44,6 +44,15 @@ export function createStreetLamp(){
  light.name="Shared arcade and vending street practical";
  light.position.set(hx,4.98,hz);light.target.position.set(5.17,1.38,-1.83);light.castShadow=false;
  root.add(light,light.target);
+ // Reuse the complete existing lamp proportions and geometry design;
+ // rotate as one rigid assembly, including its target and local pad.
+ // Left placement beside the new cabinet row avoids the original prize
+ // canopy/short fixture and leaves the front guide aisle unobstructed.
+ if(side==="left"){
+  root.rotation.y=Math.PI;root.position.z=-2.22;
+  light.name="Shared left arcade and prize street practical";
+  light.target.position.z=-1.12;
+ }
  let disposed=false;
  return {root,light,setTheme(dark:boolean){light.intensity=dark?98:34;cream.emissiveIntensity=dark?2.4:.72},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
 }
