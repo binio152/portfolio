@@ -405,6 +405,27 @@
   radial-gradient(ellipse 84% 103% at 87% 42%,#32f0e2e0 0%,#21aba5ad 42%,transparent 96%),#000;
 }
 
+/* On tall touch layouts the same left/right center heights create a
+   vertical split. Offset two broad, overlapping pools diagonally so the
+   approved red/cyan light blends across the whole phone, without fading
+   on focus or changing the desktop stage. */
+@media (max-width:800px) and (orientation:portrait){
+ .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
+  background:
+   radial-gradient(ellipse 112% 101% at 50% 48%,transparent 54%,#0004 88%,#000b 100%),
+   radial-gradient(ellipse 109% 73% at 12% 25%,#ff416cd8 0%,#b5315aa8 43%,transparent 100%),
+   radial-gradient(ellipse 110% 75% at 88% 67%,#32f0e2dc 0%,#20a5a0af 43%,transparent 100%),#10151d;
+ }
+}
+@media (orientation:landscape) and (max-width:800px),(orientation:landscape) and (pointer:coarse) and (max-width:1100px) and (max-height:600px){
+ .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
+  background:
+   radial-gradient(ellipse 98% 110% at 50% 48%,transparent 53%,#0005 87%,#000 100%),
+   radial-gradient(ellipse 90% 109% at 13% 27%,#ff416ce2 0%,#bb305cb3 42%,transparent 99%),
+   radial-gradient(ellipse 90% 109% at 87% 63%,#32f0e2e0 0%,#21aba5ad 42%,transparent 99%),#000;
+ }
+}
+
 /* BINIO arcade: original tiny local block font for ASCII app names only.
    Localized descriptions/labels retain their readable system font. */
 @font-face{font-family:"BINIO Arcade Pixel";src:url("/fonts/binio-arcade-pixel.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0020,U+0030-0039,U+0041-005A,U+0061-007A}

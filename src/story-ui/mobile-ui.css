@@ -86,3 +86,9 @@
 @media(max-width:420px) and (orientation:portrait){
  .tx-device-host[data-mobile-sheet=true] .tx-device-toolbar h2>svg{display:none}
 }
+
+/* In a short, coarse landscape overview, the centered station selector
+   otherwise covers the physically clickable Contact chalkboard. */
+@media (pointer:coarse) and (max-height:600px) and (orientation:landscape) and (max-width:1100px){
+ .tx-mobile-station-picker{left:max(12px,env(safe-area-inset-left));transform:none}
+}

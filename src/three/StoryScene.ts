@@ -44,8 +44,8 @@ const initialYaw=.585,initialPitch=.515,minZoom=.85/1.3,maxZoom=3.4,minGroundPit
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
- // Desktop opens 1.2× farther out; touch retains its readable initial framing.
- const initialZoom=mobile ? .83 : .83/1.2;
+ // Open 20% larger than V6.17 on both desktop and touch.
+ const initialZoom=mobile ? .83*1.2 : .83;
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -91,7 +91,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
  type OverviewPose={yaw:number;pitch:number;zoom:number};
  let overviewReturn:OverviewPose|undefined;
- // Desktop navigation framing follows one continuous scale envelope,
+ // Navigation framing follows one continuous scale envelope,
  // independently of the changing physical camera aim/rotated bounds.
  type RouteFraming={startHalf:number;progress:number;width:number;height:number;zoom:number;overview:boolean};
  let routeFraming:RouteFraming|undefined,lastNaturalFitHalf=0;
@@ -220,11 +220,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // During an aisle approach the aim is offset from home. Fitting only
   // home-centred extents crops and displaces the house relative to its floor.
   // Include the actual aimed extents until the authored screen fit takes over.
-  // On desktop retain that constant-zoom reference during pure overview
+  // Retain that constant-zoom reference during pure overview
   // orbit, blending smoothly back to the existing fitted framing as a
   // device flight develops. Preserve the extra space for off-center aims.
-  const overviewHalf=(mobile?Math.max(roomHalf,aimedHalf):
-   T.MathUtils.lerp(referenceOverviewHalf(aspect),roomHalf,T.MathUtils.smoothstep(view.fit,0,.35))
+  const overviewHalf=(T.MathUtils.lerp(referenceOverviewHalf(aspect),roomHalf,T.MathUtils.smoothstep(view.fit,0,.35))
     +Math.max(0,aimedHalf-roomHalf))*1.075;
   // Orthographic magnification is inverse frustum width. Geometric blending
   // spreads scale change across the flight instead of rushing the last few
@@ -319,7 +318,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     }else approach=screen.center.clone().addScaledVector(screen.normal,exteriorDistance);
    }
    const directRoute=directPick&&screen?directDeviceRoute(current,screen):null;
-   if(!mobile&&startHalf>0&&Number.isFinite(startHalf))
+   if(startHalf>0&&Number.isFinite(startHalf))
     routeFraming={startHalf,progress:0,width:screen?.width??1,height:screen?.height??1,zoom:screen?1:returnPose.zoom,overview:!screen};
    let framingAt=0;
    // Translational joins on the same aisle retain a matched, bounded eye
