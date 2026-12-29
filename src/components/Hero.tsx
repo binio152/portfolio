@@ -48,8 +48,8 @@ export function Hero({ lang, theme }: HeroProps) {
   );
 
   const headline = t(UI_COPY.hero.headline, lang);
-  const highlight = {vi:"dữ liệu và công nghệ AI.", en:"data and AI capabilities.", ko:"데이터와 AI"}[lang];
-  const [before, after] = headline.split(highlight);
+  const highlight = {vi:"lập báo cáo.", en:"reporting.", ko:"보고."}[lang];
+  const highlightAt = headline.lastIndexOf(highlight);
 
   return (
     <section
@@ -76,7 +76,7 @@ export function Hero({ lang, theme }: HeroProps) {
           >
             {t(PROFILE.fullName, lang)}
           </h1>
-          <p data-hero-reveal className="hero-headline">{before}<span className="ink">{highlight}</span>{after}</p>
+          <p data-hero-reveal className="hero-headline">{highlightAt < 0 ? headline : <>{headline.slice(0, highlightAt)}<span className="ink">{highlight}</span>{headline.slice(highlightAt + highlight.length)}</>}</p>
 
           <p
             data-hero-reveal

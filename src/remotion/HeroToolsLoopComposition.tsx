@@ -16,6 +16,43 @@ export interface HeroToolsLoopProps {
 
 const TOOL_ITEMS = [
   {
+    name: "Excel",
+    role: {
+      vi: "Pivot, Hàm Excel & Charts",
+      en: "Pivot, Excel formulas & Charts",
+      ko: "피벗, 엑셀 수식 및 차트",
+    },
+    color: "#34D399",
+    icon: "images/hero/excel.png",
+  },
+  {
+    name: "Workspace",
+    role: {
+      vi: "Sheets, Docs & Forms",
+      en: "Sheets, Docs & Forms",
+      ko: "Sheets, Docs 및 Forms",
+    },
+    color: "#38BDF8",
+    icon: "images/hero/google-workspace.png",
+  },
+  {
+    name: "Canva",
+    role: {
+      vi: "Tài liệu & Slide",
+      en: "Decks & Collateral",
+      ko: "문서 및 슬라이드",
+    },
+    color: "#F472B6",
+    icon: "images/hero/canva.png",
+    iconSize: 62,
+  },
+  {
+    name: "CapCut",
+    role: { vi: "Video nội bộ", en: "Internal Video", ko: "내부 영상" },
+    color: "#7C93FF",
+    icon: "images/hero/capcut-new.png",
+  },
+  {
     name: "ChatGPT",
     role: {
       vi: "Tổng hợp & Prompting",
@@ -55,43 +92,6 @@ const TOOL_ITEMS = [
     color: "#7C93FF",
     icon: "images/hero/n8n.png",
     iconSize: 62,
-  },
-  {
-    name: "Excel",
-    role: {
-      vi: "Pivot, Hàm Excel & Charts",
-      en: "Pivot, Excel formulas & Charts",
-      ko: "피벗, 엑셀 수식 및 차트",
-    },
-    color: "#34D399",
-    icon: "images/hero/excel.png",
-  },
-  {
-    name: "Workspace",
-    role: {
-      vi: "Sheets, Docs & Forms",
-      en: "Sheets, Docs & Forms",
-      ko: "Sheets, Docs 및 Forms",
-    },
-    color: "#38BDF8",
-    icon: "images/hero/google-workspace.png",
-  },
-  {
-    name: "Canva",
-    role: {
-      vi: "Tài liệu & Slide",
-      en: "Decks & Collateral",
-      ko: "문서 및 슬라이드",
-    },
-    color: "#F472B6",
-    icon: "images/hero/canva.png",
-    iconSize: 62,
-  },
-  {
-    name: "CapCut",
-    role: { vi: "Video nội bộ", en: "Internal Video", ko: "내부 영상" },
-    color: "#7C93FF",
-    icon: "images/hero/capcut-new.png",
   },
 ];
 

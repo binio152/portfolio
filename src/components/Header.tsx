@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, FileDown, Moon, Sun } from "lucide-react";
+import { Menu, X, FileDown, Moon, Sun, Box } from "lucide-react";
 import { Lang, PROFILE, UI_COPY, t } from "../data/portfolioData";
 
 interface HeaderProps {
@@ -41,6 +41,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
     { href: "#certificates", label: t(UI_COPY.nav.certificates, lang) },
   ];
 
+  const studioLabel = lang === "ko" ? "스튜디오 둘러보기" : lang === "vi" ? "Khám phá Studio" : "Explore Studio";
   const languageLabel = lang === "ko" ? "언어 선택" : lang === "vi" ? "Chọn ngôn ngữ" : "Select language";
 
   return (
@@ -73,9 +74,18 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
               {item.label}
             </a>
           ))}
+          <a href="/test" className="section-link header-studio" aria-label={studioLabel}>
+            <Box size={16} aria-hidden="true" />
+            <span>{studioLabel}</span>
+          </a>
         </nav>
 
         <div className="header-tools flex shrink-0 items-center gap-1">
+          <a href="/test" className="header-studio header-studio-mobile lg:hidden" aria-label={studioLabel}>
+            <Box size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">{studioLabel}</span>
+            <span className="sm:hidden">{lang === "ko" ? "스튜디오" : "Studio"}</span>
+          </a>
           <label className="sr-only" htmlFor="language-select">{languageLabel}</label>
           <select
             id="language-select"

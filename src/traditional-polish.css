@@ -1,0 +1,113 @@
+/* Conventional portfolio only. Preserve the original sections, Remotion
+   players, timeline, certificate gallery and navigation. These selectors
+   deliberately do not match the separate 3D studio's screen layout. */
+#main-content .hero-section::before{
+  inset:8% -2% 3% 48%;
+  opacity:.22;
+  background-size:95% 95%,100% 100%;
+}
+[data-theme=dark] #main-content .hero-section::before{opacity:.12}
+#main-content .workflow-panel{
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  border-radius:clamp(1rem,1.5vw,1.65rem);
+  backdrop-filter:none;
+  box-shadow:0 8px 24px #36358612;
+}
+[data-theme=dark] #main-content .workflow-panel{box-shadow:0 6px 18px #0002}
+#main-content .workflow-toolbar{
+  background:var(--bg-surface);
+  border-bottom:1px solid var(--border-subtle);
+}
+#main-content .tool-tile{
+  background:var(--bg-surface-2);
+  border:1px solid var(--border-subtle);
+  box-shadow:none;
+  border-radius:25px;
+}
+/* Ordering is now role-first. Image sizing belongs to the logo, not its
+   position in the grid. Retain the original asset-specific inset styles. */
+#main-content .tool-tile img{transform:none}
+#main-content .tool-tile img:is([src$="/excel.png"],[src$="/google-workspace.png"],[src$="/canva.png"],[src$="/n8n.png"],[src$="/capcut-new.png"]){transform:scale(1.18)}
+[data-theme=dark] #main-content .tool-tile img{transform:none}
+#main-content .static-tools>div{
+  background:var(--bg-surface-2);
+  border:1px solid var(--border-subtle);
+  border-radius:.65rem;
+  box-shadow:none;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+@media(min-width:64rem) and (prefers-reduced-motion:no-preference){
+  #main-content .workflow-panel{transform:perspective(1500px) rotateY(-2deg) rotateZ(-.5deg)}
+}
+@media(max-width:63.99rem){
+  #main-content .hero-section::before{inset:48% -5% 0 12%;opacity:.16}
+  [data-theme=dark] #main-content .hero-section::before{opacity:.09}
+  #main-content .static-tools{gap:8px;padding:12px}
+  #main-content .static-tools>div{flex-wrap:nowrap}
+}
+@media(max-width:359px){
+  #main-content .static-tools>div{gap:5px;padding:6px}
+  #main-content .static-tools>div>span:first-child{width:30px;height:30px}
+}
+/* Timeline and artwork stay in their original two-pane layout. Reduce
+   decorative glow and give the actual role details an even reading rhythm. */
+#main-content .journey-steps button[aria-pressed=true]::before{
+  box-shadow:0 0 0 3px var(--bg-canvas);
+}
+#main-content .journey-picture{
+  border:1px solid var(--border-subtle);
+  border-radius:.9rem;
+  overflow:hidden;
+}
+#main-content .journey-picture button{bottom:8px;right:8px}
+#main-content .chapter-stack h3{line-height:1.35;text-wrap:pretty}
+#main-content .chapter-stack p{line-height:1.6}
+#main-content .journey-facts{
+  gap:clamp(.9rem,1.45vw,1.5rem);
+  border-color:var(--border-subtle);
+  padding-top:1rem;
+  margin-top:1rem;
+}
+#main-content .journey-facts strong{display:block;line-height:1.35}
+#main-content .journey-facts p{margin-top:.35rem}
+/* Keep the familiar skill accordion + artwork. Subtle silk behind the
+   artwork rather than a bright competing ribbon; flat surfaces. */
+#main-content #skills{
+  background:
+    linear-gradient(color-mix(in srgb,var(--bg-canvas) 77%,transparent),color-mix(in srgb,var(--bg-canvas) 77%,transparent)),
+    url('/images/silk.svg') right center/52% 75% no-repeat,
+    var(--bg-canvas);
+}
+[data-theme=dark] #main-content #skills{
+  background:
+    linear-gradient(#101119e3,#101119e3),
+    url('/images/silk.svg') right center/52% 75% no-repeat,
+    var(--bg-canvas);
+}
+#main-content .skill-window{
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  box-shadow:0 6px 20px #34327d0c;
+  border-radius:1rem;
+  backdrop-filter:none;
+}
+#main-content .skill-list,#main-content .skill-row{border-color:var(--border-subtle)}
+#main-content .skill-row h3>button{line-height:1.35;gap:.75rem;padding-block:1rem}
+#main-content .skill-row h3>button[aria-expanded=true]{font-weight:700}
+#main-content .skill-info{line-height:1.65}
+#main-content .skill-info li{
+  border-radius:.45rem;
+  background:var(--bg-surface-2);
+  border:1px solid var(--border-subtle);
+}
+@media(max-width:1023px){
+  #main-content #skills,[data-theme=dark] #main-content #skills{
+    background:var(--bg-canvas);
+  }
+}
+@media(max-width:600px){
+  #main-content .journey-facts{gap:.85rem}
+  #main-content .journey-picture button{width:44px;height:44px;bottom:5px;right:5px}
+}

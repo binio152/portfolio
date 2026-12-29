@@ -10,14 +10,14 @@ interface HeroWorkflowCanvasProps {
 }
 
 const STATIC_TOOLS = [
-  { name: "ChatGPT", icon: "/images/hero/chatgpt-new.png" },
-  { name: "Claude", icon: "/images/hero/claude.png" },
-  { name: "Gemini", icon: "/images/hero/gemini.png" },
-  { name: "n8n", icon: "/images/hero/n8n.png" },
   { name: "Excel", icon: "/images/hero/excel.png" },
   { name: "Workspace", icon: "/images/hero/google-workspace.png" },
   { name: "Canva", icon: "/images/hero/canva.png" },
   { name: "CapCut", icon: "/images/hero/capcut-new.png" },
+  { name: "ChatGPT", icon: "/images/hero/chatgpt-new.png" },
+  { name: "Claude", icon: "/images/hero/claude.png" },
+  { name: "Gemini", icon: "/images/hero/gemini.png" },
+  { name: "n8n", icon: "/images/hero/n8n.png" },
 ];
 
 export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
@@ -42,7 +42,7 @@ export function HeroWorkflowCanvas({ lang, theme }: HeroWorkflowCanvasProps) {
         <div className="flex items-center gap-2">
           <span className="window-dots" aria-hidden="true" />
           <span className="text-sm font-semibold text-[var(--text-primary)]">
-            {lang === "ko" ? "일상 업무 도구 & AI" : lang === "vi" ? "Công cụ & AI hằng ngày" : "Daily AI & Office Stack"}
+            {lang === "ko" ? "업무 도구" : lang === "vi" ? "Công cụ làm việc" : "Work tools"}
           </span>
         </div>
         {!staticLayout && (

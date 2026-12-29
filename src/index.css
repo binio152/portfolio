@@ -760,6 +760,25 @@ body:has(.credential-preview[open]) {overflow:hidden}
   background:var(--bg-surface);color:var(--accent-signal);
   box-shadow:0 2px 7px #17104812,inset 0 0 0 1px var(--edge);
 }
+/* A direct, same-tab entry from the traditional portfolio to the 3D studio. */
+.site-header .header-studio {
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  min-height:44px;padding-inline:clamp(.7rem,1vw,1.15rem);
+  border:1px solid transparent;border-radius:99px;color:#fff;
+  background:linear-gradient(112deg,#74334d,#29364b 50%,#145865) padding-box,
+    linear-gradient(112deg,#e88fa0,#7ed9e2) border-box;
+  font-size:.82rem;font-weight:650;white-space:nowrap;
+}
+.site-header .header-studio:hover {
+  background:linear-gradient(112deg,#89435b,#334359 50%,#1d6875) padding-box,
+    linear-gradient(112deg,#f3a7b4,#9be7ed) border-box;color:#fff;
+}
+.site-header .header-studio:focus-visible {outline:2px solid var(--accent-signal);outline-offset:3px}
+.site-header .header-studio svg {flex:none}
+.site-header .header-studio-mobile {margin-right:.25rem}
+@media(min-width:1024px){.site-header .header-studio-mobile {display:none}}
+@media(max-width:600px){.site-header .header-studio-mobile {gap:.3rem;padding-inline:.65rem;font-size:.78rem}}
+@media(max-width:420px){.site-header .header-studio-mobile svg {display:none}}
 .header-tools .header-control {border-radius:99px;font-size:.875rem;color:var(--text-primary)}
 .header-tools svg {width:18px;height:18px}
 .header-tools select {min-width:56px}

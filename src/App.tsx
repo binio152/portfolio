@@ -9,6 +9,7 @@ import { JourneySection } from "./components/JourneySection";
 import { SkillsSection } from "./components/SkillsSection";
 import { CertificatesSection } from "./components/CertificatesSection";
 import { Footer } from "./components/Footer";
+import "./traditional-polish.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
