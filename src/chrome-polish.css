@@ -1,0 +1,141 @@
+/* Traditional header/footer only. Keep the 3D experience and page content
+   untouched; emphasis belongs to one shared StudioEntry CTA. */
+.site-header .header-brand{min-width:max-content;min-height:44px;gap:0}
+:root .site-header .header-brand span{position:static;clip-path:none;max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip}
+.site-header .primary-nav {
+  gap:clamp(.4rem,1.2vw,1.35rem);
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+}
+.site-header .section-link {
+  padding-inline:.35rem;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  text-decoration:none;
+  transition:color .2s, text-decoration-color .2s;
+}
+.site-header .section-link[aria-current] {
+  background:none;color:var(--accent-signal);box-shadow:none;
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.45em;
+}
+.site-header .header-control {
+  border-radius:.45rem;
+  min-height:44px;min-width:44px;
+}
+.site-header .header-cv,
+.site-header #mobile-navigation .mobile-cv-link {
+  min-height:44px;
+  border:1px solid var(--border-subtle);
+  background:transparent;
+  color:var(--text-primary);
+  border-radius:.5rem;
+  box-shadow:none;
+  padding-inline:.75rem;
+  white-space:nowrap;
+}
+.site-header .header-cv:hover,
+.site-header #mobile-navigation .mobile-cv-link:hover {
+  border-color:var(--accent-signal);
+  background:var(--bg-surface-2);
+  color:var(--accent-signal);
+}
+.site-header #mobile-navigation {box-shadow:0 8px 18px #20204a0c}
+.site-header #mobile-navigation .section-link{border-radius:0}
+.site-header .header-tools{gap:.24rem}
+.site-header .header-tools select{min-width:52px}
+
+/* A single header invitation: the quiet dark core keeps the white text
+   legible while a gently travelling red/cyan edge signals the 3D experience.
+   Only one transform animation, no layout-affecting or flashing effect. */
+:root .site-header .studio-entry {
+  position:relative;isolation:isolate;overflow:hidden;
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  min-height:44px;padding-inline:clamp(.7rem,1vw,1.15rem);
+  border:0;border-radius:.65rem;color:#fff;
+  background:linear-gradient(112deg,#e85d77,#3fb9d2);
+  box-shadow:none;font-size:.82rem;font-weight:650;white-space:nowrap;
+  text-decoration:none;flex:none;
+}
+:root .site-header .studio-entry::before{
+  content:"";position:absolute;z-index:-2;left:50%;top:50%;width:160%;aspect-ratio:1;
+  background:conic-gradient(from 0deg,#e34a67 0deg,#ef8ba0 38deg,#673b73 96deg,#28b6d2 180deg,#8be4ed 218deg,#225a70 276deg,#e34a67 360deg);
+  transform:translate(-50%,-50%) rotate(0deg);
+  animation:studio-entry-edge 4.4s linear infinite;
+  will-change:transform;pointer-events:none;
+}
+:root .site-header .studio-entry::after{
+  content:"";position:absolute;z-index:-1;inset:1.5px;border-radius:calc(.65rem - 1.5px);
+  background:linear-gradient(112deg,#823449,#323853 53%,#115b69);pointer-events:none;
+}
+:root[data-theme=light] .site-header .studio-entry{
+  background:linear-gradient(112deg,#e85d77,#3fb9d2);box-shadow:none;color:#fff;
+}
+:root[data-theme=light] .site-header .studio-entry::after{
+  background:linear-gradient(112deg,#9c2f50,#3b487e 53%,#086675);
+}
+:root .site-header .studio-entry:hover,:root[data-theme=light] .site-header .studio-entry:hover{color:#fff;background:linear-gradient(112deg,#e85d77,#3fb9d2)}
+:root .site-header .studio-entry:focus-visible{outline:2px solid var(--accent-signal);outline-offset:3px}
+.studio-entry svg{width:16px;height:16px;flex:none}
+@keyframes studio-entry-edge{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){:root .site-header .studio-entry::before{animation:none;will-change:auto}}
+/* One quiet contact strip instead of equally loud cards/pills. */
+.footer-surface .footer-content{
+  gap:clamp(.65rem,1.5vw,1.75rem);
+  grid-template-columns:auto minmax(0,1fr) auto;
+}
+.footer-surface .footer-contact,.footer-surface .footer-resources{gap:.3rem}
+.footer-surface .footer-contact{font-weight:500;justify-self:center;flex-wrap:wrap}
+.footer-surface .footer-link,.footer-surface .email-group button,
+.footer-surface .footer-resources .footer-cv{
+  min-height:44px;
+  padding-inline:.45rem;
+  border:0;border-radius:.35rem;
+  background:transparent;color:var(--text-primary);
+  box-shadow:none;
+  text-decoration:none;
+}
+.footer-surface .footer-link svg,.footer-surface .email-group button{color:var(--accent-signal)}
+.footer-surface .email-group button,.footer-surface .footer-top{
+  padding:0;margin:0;width:44px;min-width:44px;min-height:44px;
+}
+.footer-surface .footer-link:hover,.footer-surface .footer-cv:hover,.footer-surface .email-group button:hover{
+  background:var(--bg-surface-2);color:var(--accent-signal);box-shadow:none;
+}
+.footer-surface .footer-link:active,.footer-surface .email-group button:active{box-shadow:none}
+.footer-surface .footer-cv{font-weight:600}
+
+@media(min-width:1024px) and (max-width:1279px){
+  .site-header .primary-nav{gap:.5rem}
+  :root .site-header .studio-entry{padding-inline:.65rem;font-size:.78rem}
+}
+@media(max-width:1199px) and (min-width:640px){
+  .footer-surface .footer-content{grid-template-columns:auto minmax(0,1fr);padding-block:.55rem;gap:.25rem .85rem}
+  .footer-surface .footer-resources{grid-area:1/2;justify-self:end;flex-wrap:wrap}
+  .footer-surface .footer-contact{grid-column:1/-1;justify-self:start;flex-direction:row;align-items:center;border-top:1px solid var(--edge);padding-top:.25rem}
+}
+@media(max-width:639px){
+  .site-header .header-tools{gap:0}
+  .site-header .header-tools select{min-width:48px}
+  :root .site-header .studio-entry{padding-inline:.6rem;gap:.3rem;font-size:.78rem;margin:0}
+  .site-header .studio-entry svg{display:none}
+  .footer-surface .footer-content{display:flex;flex-direction:column;align-items:stretch;gap:.75rem;padding-block:1rem}
+  .footer-surface .footer-contact{flex-direction:column;align-items:stretch;border-top:1px solid var(--edge);padding-top:.35rem}
+  .footer-surface .email-group .footer-email{flex:1;min-width:0}
+  .footer-surface .footer-email span{overflow-wrap:anywhere}
+  .footer-surface .footer-resources{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:.25rem;align-items:center}
+  .footer-surface .footer-resources .footer-cv{grid-area:1/1;justify-content:flex-start}
+  .footer-surface .footer-resources a:nth-child(2){grid-area:1/2;justify-content:center}
+  .footer-surface .footer-resources a:nth-child(3){grid-area:1/3;justify-content:center}
+  .footer-surface .footer-resources .footer-top{grid-area:1/4;justify-self:end}
+  .footer-surface .footer-resources .footer-link{padding-inline:.3rem;min-width:0;font-size:.8rem;gap:.25rem}
+}
+@media(max-width:370px){
+  :root .site-header .studio-entry{padding-inline:.4rem;font-size:.76rem}
+  .site-header .header-tools select{min-width:44px;padding-inline:.2rem}
+  .site-header .site-header-row{padding-inline:.45rem;gap:.2rem}
+  :root .site-header .header-brand span{font-size:.74rem;letter-spacing:-.025em}
+}

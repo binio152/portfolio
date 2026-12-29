@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, FileDown, Moon, Sun, Box } from "lucide-react";
+import { Menu, X, FileDown, Moon, Sun } from "lucide-react";
 import { Lang, PROFILE, UI_COPY, t } from "../data/portfolioData";
+import { StudioEntry } from "./StudioEntry";
+import "../chrome-polish.css";
 
 interface HeaderProps {
   lang: Lang;
@@ -41,7 +43,6 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
     { href: "#certificates", label: t(UI_COPY.nav.certificates, lang) },
   ];
 
-  const studioLabel = lang === "ko" ? "3D 포트폴리오 둘러보기" : lang === "vi" ? "Khám phá Portfolio 3D" : "Explore 3D Portfolio";
   const languageLabel = lang === "ko" ? "언어 선택" : lang === "vi" ? "Chọn ngôn ngữ" : "Select language";
 
   return (
@@ -59,11 +60,8 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
       </a>
 
       <div className="page-shell chrome-shell site-header-row flex items-center justify-between gap-2">
-        <a href="#top" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2 rounded-md text-[var(--text-primary)] transition-colors hover:text-[var(--accent-signal)]">
-          <span translate="no" className="chrome-mark">
-            {PROFILE.brandMark}
-          </span>
-          <span className="font-display max-w-[140px] truncate text-sm font-semibold tracking-tight sm:max-w-none sm:text-base">
+        <a href="#top" onClick={() => setMobileOpen(false)} className="header-brand flex min-w-0 items-center rounded-md text-[var(--text-primary)] transition-colors hover:text-[var(--accent-signal)]">
+          <span className="font-display text-sm font-semibold tracking-tight sm:text-base">
             {PROFILE.brandName}
           </span>
         </a>
@@ -111,10 +109,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
             <span>{t(UI_COPY.nav.downloadCv, lang)}</span>
           </a>
 
-          <a href="/test" className="header-studio" aria-label={studioLabel}>
-            <Box size={16} aria-hidden="true" />
-            <span>{lang === "ko" ? "3D 포트폴리오" : "Portfolio 3D"}</span>
-          </a>
+          <StudioEntry lang={lang} />
 
           <button
             type="button"
@@ -145,7 +140,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}
-              className="mt-1 inline-flex items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-2.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mobile-cv-link mt-1 inline-flex items-center justify-center gap-2 px-3 text-sm font-medium text-[var(--text-primary)]"
             >
               <FileDown className="h-4 w-4 text-[var(--accent-signal)]" aria-hidden="true" />
               <span>{t(UI_COPY.nav.downloadCv, lang)}</span>
