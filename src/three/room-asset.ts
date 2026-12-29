@@ -1,8 +1,12 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-export const stationNames = ["focus_seoul","focus_desk","focus_wall"] as const;
-export type RoomStation={point:T.Vector3;aim:T.Vector3;radius:number;yaw:number;pitch:number;zoom:number;distance:number|null};
-export type RoomAsset = {root:T.Group;bounds:T.Box3;stations:RoomStation[];pickMeshes:T.Mesh[];dispose():void};
+import {SCREEN_IDS,type ScreenId} from "./screen-types";
+export type ScreenSurface={id:ScreenId;center:T.Vector3;right:T.Vector3;up:T.Vector3;normal:T.Vector3;
+  width:number;height:number;view:T.Vector3;meshes:Set<T.Object3D>};
+export type PracticalLight={kind:"guide"|"roof"|"interior";position:T.Vector3;target:T.Vector3|null;color:T.Color;intensity:number;distance:number};
+export type RoomAsset={root:T.Group;bounds:T.Box3;screens:Map<ScreenId,ScreenSurface>;pickMeshes:T.Mesh[];
+  hitByMesh:Map<T.Object3D,ScreenId>;hitBounds:T.Box3[];
+  roofRotor:T.Object3D|null;rotorOccluders:T.Mesh[];rotationPeriodMs:number;practicals:PracticalLight[];dispose():void};
 /** The GLB owns all room geometry. No old procedural mesh, remote image, or
  * external buffer is loaded alongside it. Embedded textures keep glTF's
  * default color-space semantics (color sRGB, normal/roughness linear). */
@@ -39,24 +43,25 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
     signal.throwIfAborted();root.updateMatrixWorld(true);
     const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3());
     if(bounds.isEmpty()||![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>0&&n<100))throw Error("Invalid model bounds");
-    const diagonal=size.length();
     const metric=(v:unknown,a:number,b:number,fallback:number)=>typeof v==="number"&&Number.isFinite(v)?T.MathUtils.clamp(v,a,b):fallback;
-    const stations=stationNames.map(name=>{
-      const node=root.getObjectByName(name);if(!node)throw Error("Missing model anchor "+name);
-      const point=node.getWorldPosition(new T.Vector3());if(!bounds.containsPoint(point))throw Error("Anchor outside model "+name);
-      const rawAim=root.getObjectByName(name.replace("focus_","aim_"))?.getWorldPosition(new T.Vector3());
-      const aim=rawAim&&bounds.containsPoint(rawAim)?rawAim:point.clone();
-      const cameraAnchor=root.getObjectByName(name.replace("focus_","view_"))?.getWorldPosition(new T.Vector3());
-      const direction=cameraAnchor?.clone().sub(aim),distance=direction?.length()??0;
-      const authored=direction&&Number.isFinite(distance)&&distance>diagonal*.05&&distance<diagonal*3;
-      const yaw=authored?Math.atan2(direction.x,direction.z):.38;
-      const pitch=authored?Math.atan2(direction.y,Math.hypot(direction.x,direction.z)):.27;
-      return {point,aim,radius:metric(node.userData.focusRadius,diagonal*.018,diagonal*.20,diagonal*.075),
-        yaw:metric(node.userData.viewYaw,-Math.PI*2,Math.PI*2,yaw),
-        pitch:metric(node.userData.viewPitch,-.5,1.37,pitch),zoom:metric(node.userData.viewZoom,1.2,3.4,2.15),
-        distance:authored?distance:null};
-
-    });
+    const vector=(v:unknown,name:string)=>{if(!Array.isArray(v)||v.length!==3||!v.every(n=>typeof n==="number"&&Number.isFinite(n)))throw Error("Invalid screen vector "+name);return new T.Vector3(...v)};
+    const screens=new Map<ScreenId,ScreenSurface>();
+    for(const id of SCREEN_IDS){
+      const node=root.getObjectByName("screen_"+id),viewNode=root.getObjectByName("view_"+id);
+      if(!node||!viewNode)throw Error("Missing authored screen "+id);
+      const center=node.getWorldPosition(new T.Vector3()),right=vector(node.userData.right,id+" right"),up=vector(node.userData.up,id+" up"),normal=vector(node.userData.normal,id+" normal");
+      const w=node.userData.width,h=node.userData.height;
+      if(typeof w!=="number"||typeof h!=="number"||!Number.isFinite(w)||!Number.isFinite(h)||w<.05||h<.05||w>10||h>10||
+        [right,up,normal].some(v=>Math.abs(v.length()-1)>.02)||Math.abs(right.dot(up))>.02||Math.abs(right.dot(normal))>.02||Math.abs(up.dot(normal))>.02||right.clone().cross(up).dot(normal)<.98)throw Error("Invalid screen frame "+id);
+      const authored=viewNode.getWorldPosition(new T.Vector3()),distance=authored.distanceTo(center);
+      if(!Number.isFinite(distance)||distance<.2||distance>20||authored.clone().sub(center).normalize().dot(normal)<.94)throw Error("Invalid screen sightline "+id);
+      const view=center.clone().addScaledVector(normal,distance);
+      const meshes=new Set<T.Object3D>();node.traverse(o=>{if(o instanceof T.Mesh)meshes.add(o)});
+      if(!meshes.size)throw Error("Missing visible screen triangles "+id);
+      screens.set(id,{id,center,right:right.normalize(),up:up.normalize(),normal:normal.normalize(),width:w,height:h,view,meshes});
+    }
+    const roofRotor=root.getObjectByName("rotating_rooftop_light")??null;
+    const movingMeshes=new Set<T.Object3D>();roofRotor?.traverse(o=>movingMeshes.add(o));
     const pickMeshes:T.Mesh[]=[];
     root.traverse(o=>{
       if(!(o instanceof T.Mesh))return;
@@ -64,11 +69,59 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
       // Explicit artist-authored transparent glazing only. The surrounding
       // metal frame remains opaque, pickable and shadow-casting.
       const glazing=o.userData.ignorePicking===true&&materials.every(m=>m.transparent&&m.opacity<1);
-      o.castShadow=!glazing&&o.userData.castShadow!==false;
+      o.castShadow=!glazing&&!movingMeshes.has(o)&&o.userData.castShadow!==false;
       o.receiveShadow=!glazing&&o.userData.receiveShadow!==false;
       if(!glazing)pickMeshes.push(o);
     });
+    // Orthographic screen size does not depend on camera distance. If an
+    // authored sightline has foreground occlusion (e.g. a chair), push in
+    // along the same normal until the actual display surface is clear.
+    const clearanceRay=new T.Raycaster(),sample=new T.Vector3();
+    for(const screen of screens.values()){
+      const preferred=screen.view.distanceTo(screen.center);
+      const candidates=[preferred,preferred*.72,preferred*.45,.65,.40].filter(d=>d>=.25&&d<=preferred).sort((a,b)=>b-a);
+      for(const distance of candidates){
+        let clear=true;
+        for(const [u,v] of [[-.49,.49],[.49,.49],[-.49,-.49],[.49,-.49],[0,0]]){
+          sample.copy(screen.center).addScaledVector(screen.right,u*screen.width).addScaledVector(screen.up,v*screen.height).addScaledVector(screen.normal,distance);
+          clearanceRay.set(sample,screen.normal.clone().negate());clearanceRay.near=.025;clearanceRay.far=distance+.02;
+          const hit=clearanceRay.intersectObjects(pickMeshes,false)[0];
+          if(hit&&!screen.meshes.has(hit.object)&&hit.distance<distance-.012){clear=false;break}
+        }
+        if(clear){screen.view.copy(screen.center).addScaledVector(screen.normal,distance);break}
+      }
+    }
+    const hitByMesh=new Map<T.Object3D,ScreenId>(),hitBounds:T.Box3[]=[];
+    for(const screen of screens.values()){
+      const box=new T.Box3();
+      for(const mesh of screen.meshes){if(pickMeshes.includes(mesh as T.Mesh)){hitByMesh.set(mesh,screen.id);box.union(new T.Box3().setFromObject(mesh))}}
+      if(!box.isEmpty())hitBounds.push(box);
+    }
+    for(const [name,id] of [["guide_experience","experience"],["guide_projects","projects"],["guide_skills","skills"]] as const){
+      const guide=root.getObjectByName(name);if(!guide)continue;
+      guide.traverse(o=>{if(o instanceof T.Mesh&&pickMeshes.includes(o))hitByMesh.set(o,id)});
+      const box=new T.Box3().setFromObject(guide);if(!box.isEmpty())hitBounds.push(box);
+    }
+    const rotorOccluders=pickMeshes.filter(o=>!movingMeshes.has(o));
+    const rotationPeriodMs=metric(roofRotor?.userData.rotationPeriodSeconds,6,60,12)*1000;
+    // Four small authored practicals maximum; no inferred lights if the
+    // artist has not provided a fixture anchor. No shadow-map allocation.
+    const practicals:PracticalLight[]=[];
+    for(const [name,kind] of [["light_guide","guide"],["light_roof","roof"],["light_interior","interior"],["light_interior_shelf","interior"]] as const){
+      const anchor=root.getObjectByName(name);
+      if(!anchor)continue;
+      const pos=anchor.getWorldPosition(new T.Vector3()),raw=anchor.userData;
+      if(![pos.x,pos.y,pos.z].every(Number.isFinite))continue;
+      const fallback=kind==="roof"?"#9bdcff":kind==="guide"?"#e0f4ed":"#ffe6ce";
+      const color=new T.Color(typeof raw.color==="string"&&/^#[0-9a-f]{6}$/i.test(raw.color)?raw.color:fallback);
+      if(Array.isArray(raw.color)&&raw.color.length===3&&raw.color.every((n:unknown)=>typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=1))color.setRGB(raw.color[0],raw.color[1],raw.color[2],T.SRGBColorSpace);
+      const validVector=(v:unknown):v is number[]=>Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==="number"&&Number.isFinite(n));
+      const direction=validVector(raw.direction)?new T.Vector3(raw.direction[0],raw.direction[1],raw.direction[2]):null;
+      const aim=validVector(raw.target)?new T.Vector3(raw.target[0],raw.target[1],raw.target[2]):direction&&direction.lengthSq()>.001?pos.clone().add(direction.normalize()):null;
+      practicals.push({kind,position:pos,target:aim&&aim.distanceTo(pos)>.05?aim:null,color,
+        intensity:metric(raw.intensity,.3,10,kind==="interior"?5:3),distance:metric(raw.distance,.8,4,kind==="interior"?3:2)});
+    }
     let disposed=false;
-    return{root,bounds,stations,pickMeshes,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};
+    return{root,bounds,screens,pickMeshes,hitByMesh,hitBounds,roofRotor,rotorOccluders,rotationPeriodMs,practicals,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};
   }catch(e){disposeTree(root);throw e}
 }

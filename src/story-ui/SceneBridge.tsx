@@ -1,53 +1,47 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StoryScene } from "../three/StoryScene";
-import type { Chapter, StoryState } from "./types";
-
-// Gallery = experience/certificates, editor workstation = projects,
-// equipment shelf = technical skills. Existing portfolio content is unchanged.
-const zones: Chapter[] = ["seoul", "desk", "laptop"];
-const target = (chapter: Chapter) => chapter === "seoul" || chapter === "wall" ? 0 :
-  chapter === "desk" ? 1 : chapter === "laptop" ? 2 : null;
-
-/** A single persistent renderer. Navigation is a command/receipt pair, not a
- * scroll position. No content commits on a stale arrival or canceled motion. */
-export function SceneBridge({state}: {state:StoryState}) {
-  const canvas=useRef<HTMLCanvasElement>(null);
-  const renderer=useRef<StoryScene|null>(null);
-  const latest=useRef(state);
-  const [status,setStatus]=useState<"loading"|"ready"|"fallback">("loading");
-  useLayoutEffect(()=>{latest.current=state},[state]);
-  useEffect(()=>{
-    let live=true;
-    const el=canvas.current;
-    if(!el){setStatus("fallback"); return}
-    import("../three/StoryScene").then(({createStoryScene})=>{
-      if(!live)return;
-      const scene=createStoryScene(el,ready=>{
-        if(live)setStatus(ready?"ready":"fallback");
-      },index=>{
-        if(live)latest.current.showDetails(index===null?"overview":zones[index]??"overview");
-      });
-      if(!scene){setStatus("fallback");return}
-      renderer.current=scene;
-      scene.setTheme(latest.current.theme);
-    }).catch(()=>{if(live)setStatus("fallback")});
-    return()=>{live=false;renderer.current?.dispose();renderer.current=null};
-  },[]);
-  useEffect(()=>{renderer.current?.setTheme(state.theme)},[state.theme]);
-  const request=state.request;
-  useEffect(()=>{
-    if(!request||status==="loading")return;
-    let live=true;
-    const finish=(success:boolean)=>{if(live)latest.current.onArrive(request.key,success)};
-    const scene=renderer.current;
-    if(status==="fallback"||!scene){finish(true);return}
-    const goal=target(request.chapter);
-    void scene.navigate(goal,{reducedMotion:state.reducedMotion}).then(finish,()=>finish(false));
-    return()=>{live=false};
-  },[request,status,state.reducedMotion]);
-  const poster=target(request?.chapter??state.chapter)??0;
-  return <div className="tx-scene-viewport">
-    {status!=="ready"&&<img src={`/atelier/chapter-${poster+1}.webp`} alt="" />}
-    <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"?"auto":"none"}}/>
-  </div>
+import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from "react";
+import type {StoryScene} from "../three/StoryScene";
+import type {ScreenProjection} from "../three/screen-types";
+import type {StoryState} from "./types";
+import {ScreenContent} from "./ScreenContent";
+export function screenPlacement(p:ScreenProjection):CSSProperties|null{
+ if(!p.visible)return null;
+ const [x,y]=p.topLeft,[rx,ry]=p.topRight,[bx,by]=p.bottomLeft;
+ const w=Math.hypot(rx-x,ry-y),h=Math.hypot(bx-x,by-y);
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w<235||h<210)return null;
+ const width=Math.round(w),height=Math.round(h);
+ return{width,height,transform:"matrix("+[(rx-x)/width,(ry-y)/width,(bx-x)/height,(by-y)/height,x,y].join(",")+")"};
+}
+export function SceneBridge({state}:{state:StoryState}){
+ const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<StoryScene|null>(null),latest=useRef(state);
+ const [status,setStatus]=useState<"loading"|"ready"|"fallback">("loading"),[projection,setProjection]=useState<ScreenProjection|null>(null);
+ useLayoutEffect(()=>{latest.current=state},[state]);
+ useEffect(()=>{
+  let live=true;const el=canvas.current;if(!el){setStatus("fallback");return}
+  import("../three/StoryScene").then(({createStoryScene})=>{
+   if(!live)return;
+   const scene=createStoryScene(el,ready=>{if(live){setStatus(ready?"ready":"fallback");if(!ready)setProjection(null)}},
+    id=>{if(live)latest.current.showDetails(id??"overview")},p=>{if(live)setProjection(p)});
+   if(!scene){setStatus("fallback");return}renderer.current=scene;scene.setTheme(latest.current.theme);
+  }).catch(()=>{if(live)setStatus("fallback")});
+  return()=>{live=false;renderer.current?.dispose();renderer.current=null};
+ },[]);
+ useEffect(()=>{renderer.current?.setTheme(state.theme)},[state.theme]);
+ const request=state.request;
+ useEffect(()=>{
+  if(!request||status==="loading")return;
+  let live=true;const finish=(ok:boolean)=>{if(live)latest.current.onArrive(request.key,ok)};
+  const scene=renderer.current;
+  if(status==="fallback"||!scene){finish(true);return}
+  void scene.navigate(request.chapter==="overview"?null:request.chapter,{reducedMotion:state.reducedMotion}).then(finish,()=>finish(false));
+  return()=>{live=false}
+ },[request,status,state.reducedMotion]);
+ const visible=state.chapter!=="overview"&&!state.request&&status!=="loading";
+ const placement=visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
+ return <div className="tx-scene-viewport tx-device-viewport">
+  {status!=="ready"&&<img className="tx-device-poster" src="/atelier/chapter-1.webp" alt=""/>}
+  <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"?"auto":"none"}}/>
+  {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} style={placement??undefined}>
+   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} onBack={()=>state.goTo("overview")} onSelect={state.goTo}/>
+  </div>}
+ </div>
 }

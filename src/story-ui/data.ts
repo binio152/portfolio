@@ -1,86 +1,28 @@
-import { CERTIFICATES, EXPERIENCE_STAGES, PROFILE, SKILL_GROUPS, UI_COPY, t, type Lang } from "../data/portfolioData";
-import type { Chapter } from "./types";
-
-export function storyData(locale: Lang) {
-  const l = (vi: string, en: string, ko: string) => ({ vi, en, ko })[locale];
-  const stage = (id: string) => EXPERIENCE_STAGES.find(item => item.id === id)!;
-  const study = stage("seoul-study");
-  const dev = stage("seoul-fullstack");
-  const office = stage("ciic-admin");
-  const skill = (id: string) => SKILL_GROUPS.find(item => item.id === id)!;
-  const languages = skill("engineering").itemLabels!.slice(0, 2).map(label => t(label, locale)).join(" · ");
-  const entries = {
-    overview: {
-      nav: l("Toàn cảnh", "View all", "전체 보기"),
-      title: t(UI_COPY.hero.headline, locale),
-      stamp: "", lead: "", text: "", detail: "", groups: [],
-    },
-    seoul: {
-      nav: l("Seoul", "Seoul", "서울"),
-      title: l("Những năm ở Seoul", "My Seoul years", "서울에서 보낸 시간"),
-      stamp: study.period,
-      lead: t(PROFILE.education.degree, locale),
-      text: t(study.organization, locale),
-      detail: languages,
-      groups: [],
-    },
-    laptop: {
-      nav: l("Kỹ thuật", "Engineering", "기술"),
-      title: l("Góc kỹ thuật", "Engineering corner", "기술 작업 공간"),
-      stamp: dev.period,
-      lead: t(dev.role, locale),
-      text: t(dev.organization, locale),
-      detail: t(dev.location, locale),
-      groups: [skill("engineering")],
-    },
-    desk: {
-      nav: l("Công việc", "Work", "업무"),
-      title: l("Báo cáo và AI", "Reporting and AI", "보고서와 AI"),
-      stamp: office.period,
-      lead: t(office.role, locale),
-      text: t(office.organization, locale),
-      detail: t(office.location, locale),
-      groups: [skill("sheets"), skill("automation"), skill("creative")],
-    },
-    wall: {
-      nav: t(UI_COPY.nav.certificates, locale),
-      title: l("Kỹ năng và chứng chỉ", "Skills and certificates", "역량과 자격증"),
-      stamp: String(CERTIFICATES.length).padStart(2,"0") + " · " + t(UI_COPY.nav.certificates, locale),
-      lead: t(UI_COPY.skills.sectionTitle, locale),
-      text: t(UI_COPY.skills.sectionDesc, locale),
-      detail: "",
-      groups: [],
-    },
-    contact: {
-      nav: l("Liên hệ", "Contact", "연락처"),
-      title: l("Cùng trao đổi", "Get in touch", "연락하기"),
-      stamp: t(PROFILE.location, locale),
-      lead: t(PROFILE.fullName, locale),
-      text: t(PROFILE.availability, locale),
-      detail: "",
-      groups: [],
-    },
-  } satisfies Record<Chapter, object>;
-  return {
-    entries, study,
-    mobileNav: {overview:l("Toàn cảnh","Overview","전체"),seoul:l("Seoul","Seoul","서울"),laptop:l("Kỹ thuật","Build","기술"),desk:l("Công việc","Work","업무"),wall:l("Chứng chỉ","Certs","자격증"),contact:l("Liên hệ","Contact","연락")},
-    zones: {
-      seoul: l("Hành trình", "Journey", "여정"),
-      desk: l("Quy trình", "Workflow", "업무 흐름"),
-      laptop: l("Kỹ năng", "Skills", "역량"),
-    },
-    skip: l("Đến liên hệ", "Skip to contact", "연락처로 이동"),
-    cv: l("Xem CV", "Resume", "이력서"),
-    chapter: l("Chương", "Chapter", "챕터"),
-    next: l("Chương sau", "Next chapter", "다음 챕터"),
-    prev: l("Chương trước", "Previous chapter", "이전 챕터"),
-    light: l("Bật chế độ sáng", "Use light mode", "라이트 모드"),
-    dark: l("Bật chế độ tối", "Use dark mode", "다크 모드"),
-    localeLabel: l("Ngôn ngữ", "Language", "언어"),
-    more: l("Xem thông tin", "View details", "자세히 보기"),
-    less: l("Thu gọn", "Show less", "접기"),
-    view: l("Xem chứng chỉ", "View certificate", "자격증 보기"),
-    scroll: l("Kéo để xoay", "Drag to orbit", "드래그하여 회전"),
-    start: l("Về đầu trang", "Back to start", "처음으로"),
-  };
+import {t,UI_COPY,type Lang} from "../data/portfolioData";
+import type {Chapter} from "./types";
+export const local=(locale:Lang,vi:string,en:string,ko:string)=>({vi,en,ko})[locale];
+export function storyData(locale:Lang){
+ const l=(vi:string,en:string,ko:string)=>local(locale,vi,en,ko);
+ const labels:Record<Chapter,string>={
+  overview:l("Toàn cảnh","Overview","전체"),about:l("Giới thiệu","About","소개"),experience:l("Kinh nghiệm","Experience","경력"),
+  skills:l("Kỹ năng","Skills","기술"),projects:l("Dự án","Projects","프로젝트"),certificates:t(UI_COPY.nav.certificates,locale),
+  arcade:l("Arcade","Arcade","아케이드"),contact:l("Liên hệ","Contact","연락")
+ };
+ return{labels,back:l("Quay lại","Back","뒤로"),cv:l("Xem CV","Resume","이력서"),chapter:l("Khám phá","Explore","탐색"),
+  light:l("Bật chế độ sáng","Use light mode","라이트 모드"),dark:l("Bật chế độ tối","Use dark mode","다크 모드"),
+  localeLabel:l("Ngôn ngữ","Language","언어"),scroll:l("Kéo xoay · cuộn thu phóng","Drag to orbit · scroll to zoom","드래그 회전 · 스크롤 확대"),
+  moving:l("Đang mở","Opening","열기"),intro:l("Chọn màn hình để khám phá","Choose a screen to explore","화면을 선택해 둘러보세요"),
+  view:l("Xem chứng chỉ","View certificate","자격증 보기"),close:l("Đóng","Close","닫기"),
+  verify:l("Xác minh","Verify","확인"),project:l("Mã nguồn","Source","소스 코드"),
+  readable:l("Nội dung màn hình","Screen content","화면 내용")};
 }
+/** Public GitHub repositories confirmed for the portfolio; descriptions are
+ * derived from their public README or neutral product names. No private URLs. */
+export const PROJECTS=[
+ {name:"Hepi English",repo:"https://github.com/binio152/hepi-english",desc:{vi:"Học ngữ pháp, đọc hiểu và ôn từ vựng.",en:"Grammar, reading and vocabulary practice.",ko:"문법, 독해 및 어휘 학습."}},
+ {name:"Hepi Note",repo:"https://github.com/binio152/hepi-note",desc:{vi:"Ghi chú cá nhân với giao diện sổ tay.",en:"Personal notebook and notes.",ko:"개인 노트 및 메모."}},
+ {name:"Hepi Daily",repo:"https://github.com/binio152/hepi-daily",desc:{vi:"Nhật ký, lịch và theo dõi tâm trạng.",en:"Journal, calendar and mood tracking.",ko:"일기, 달력 및 기분 기록."}},
+ {name:"Hepi Audio",repo:"https://github.com/binio152/hepi-audio",desc:{vi:"Cắt và chỉnh âm thanh trên thiết bị.",en:"On-device audio trimming and editing.",ko:"기기 내 오디오 자르기 및 편집."}},
+ {name:"Hepi PDF",repo:"https://github.com/binio152/hepi-pdf",desc:{vi:"Công cụ PDF.",en:"PDF tools.",ko:"PDF 도구."}},
+ {name:"Blogo",repo:"https://github.com/binio152/Blogo",desc:{vi:"Nền tảng viết và quản lý bài blog.",en:"Blog writing and management platform.",ko:"블로그 작성 및 관리 플랫폼."}},
+] as const;

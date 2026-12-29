@@ -14,7 +14,7 @@ export function DesktopOnly(){
   const c=copy[locale];
   return <main className="tx-story tx-desktop-only" data-mode={theme} lang={locale}>
     <header className="tx-bar">
-      <h1>{t(PROFILE.fullName,locale)}<small lang="en">The Time Capsule Studio</small></h1>
+      <h1>{t(PROFILE.fullName,locale)}<small lang="en">BINIO STUDIO</small></h1>
       <select aria-label={c.language} value={locale} onChange={e=>setLocale(e.target.value as Lang)}>
         <option value="vi">VI</option><option value="en">EN</option><option value="ko">KO</option>
       </select>
