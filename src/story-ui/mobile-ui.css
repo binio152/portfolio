@@ -1,0 +1,75 @@
+/* A mobile view keeps the physical scene interactive. The same semantic
+   screen content opens in a readable sheet only after verified arrival. */
+.tx-mobile-station-picker{display:none}
+@media (max-width:800px),(pointer:coarse) and (max-width:1100px) and (max-height:600px){
+ .tx-device-story{height:100dvh;min-height:0;position:relative;overscroll-behavior:none}
+ .tx-device-story>.tx-floating-controls{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:6px}
+ .tx-device-story>.tx-floating-controls>button,.tx-device-story>.tx-floating-controls>select{min-height:44px;min-width:44px;font-size:14px}
+ .tx-device-story .tx-screen-nav{display:none!important}
+ .tx-mobile-station-picker{display:block;position:absolute;z-index:5;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px)}
+ .tx-mobile-station-picker select{min-height:44px;max-width:100%;font:600 14px/1.2 system-ui,sans-serif;color:#e9f4f5;background:#0d1219e8;border:1px solid #7aa4b090;border-radius:8px;padding:0 14px;color-scheme:dark}
+ .tx-mobile-station-picker select:focus-visible{outline:2px solid #9af7ea;outline-offset:2px}
+ .tx-device-host[data-mobile-sheet=true]{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:clamp(64px,17dvh,120px);bottom:max(8px,env(safe-area-inset-bottom));width:auto;height:auto;transform:none;border-radius:10px;border-color:#7596a7b3;box-shadow:0 -12px 42px #0008;z-index:4}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-screen{overflow:hidden}
+ .tx-device-host[data-mobile-sheet=true] .tx-device-toolbar{padding:6px 10px;min-height:56px;gap:8px;flex-wrap:nowrap;justify-content:space-between}
+ .tx-device-host[data-mobile-sheet=true] .tx-device-toolbar button{min-height:44px;min-width:44px;padding:0 8px;font-size:13px;gap:6px;flex:none}
+ .tx-device-host[data-mobile-sheet=true] .tx-device-toolbar h2{font:700 17px/1.2 system-ui,sans-serif;justify-content:flex-end;min-width:0;text-align:right;overflow-wrap:anywhere}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-mode{display:none}
+ .tx-device-host[data-mobile-sheet=true] .tx-device-scroll{padding:12px;font-size:14px;line-height:1.45;overflow:auto;min-height:0;touch-action:pan-y;overscroll-behavior:contain}
+ .tx-device-host[data-mobile-sheet=true] .tx-terminal-command{flex-wrap:wrap;font-size:12px}
+ .tx-device-host[data-mobile-sheet=true] .tx-terminal-file{margin-left:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-terminal-record>div{grid-template-columns:minmax(0,1fr);gap:3px}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-content{height:auto;min-height:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-workspace{grid-template-columns:minmax(0,1fr)}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-preview{min-height:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-image-stage{aspect-ratio:auto;min-height:0;grid-template-rows:auto auto}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-preview-frame{aspect-ratio:2.3}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-info .tx-editor-caption{overflow:visible;padding:12px}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-facts p{font-size:13px;line-height:1.45}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-tracks .tx-track-label{display:none}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-ruler{margin-left:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-tracks button{min-height:56px;overflow-wrap:anywhere;font-size:12px;padding:6px;min-width:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player{height:auto;min-height:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-body{grid-template-columns:minmax(0,1fr)}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-record{max-height:none;padding:0}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-vinyl-sleeve{width:min(100%,230px)}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-copy{overflow:visible;padding:8px;gap:8px}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-copy h3{font-size:20px}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-copy .tx-skill-subtitle,.tx-device-host[data-mobile-sheet=true] .tx-skill-player-copy .tx-skill-description{font-size:14px}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-copy .tx-skill-tile-tags>span{font-size:12px;padding:4px 6px}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player button{min-height:44px}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-controls button{min-width:44px}
+ .tx-device-host[data-mobile-sheet=true] .tx-arcade-app-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-screen .tx-arcade-app-grid article{display:grid;grid-template-columns:52px minmax(0,1fr);min-height:0;gap:12px;padding:10px;align-items:center}
+ .tx-device-host[data-mobile-sheet=true] .tx-arcade-app-grid article h3{font-size:16px}
+ .tx-device-host[data-mobile-sheet=true] .tx-arcade-app-grid article p{font-size:13px;line-height:1.45}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-screen .tx-arcade-app-grid .tx-project-placeholder{grid-template-columns:24px minmax(0,1fr);padding:7px}
+ .tx-device-host[data-mobile-sheet=true] .tx-arcade-app-grid .tx-project-placeholder h3{font-size:13px}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-screen[data-screen=certificates] .tx-device-scroll{display:flex;overflow:hidden}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-screen .tx-juice-grid .tx-juice-card{min-height:44px}
+ .tx-device-host[data-mobile-sheet=true] .tx-juice-card strong{font-size:12px}
+ .tx-device-host[data-mobile-sheet=true] .tx-contact-led{min-height:0;grid-template-columns:minmax(0,1fr);align-items:start;gap:22px}
+ .tx-device-host[data-mobile-sheet=true] .tx-led-identity{gap:12px}
+ .tx-device-host[data-mobile-sheet=true] .tx-led-identity h3{font-size:30px}
+ .tx-device-host[data-mobile-sheet=true] .tx-led-identity p{font-size:15px}
+ .tx-device-host[data-mobile-sheet=true] .tx-led-directory{border-left:0;border-top:1px solid #4a969b85;padding:10px 0 0}
+ .tx-device-host[data-mobile-sheet=true] .tx-led-directory a{min-height:48px;font-size:14px;line-height:1.4}
+ .tx-device-host[data-mobile-sheet=true] :is(button,a):focus-visible{outline-offset:-3px}
+}
+@media(max-height:600px) and (orientation:landscape) and (max-width:1100px){
+ .tx-device-host[data-mobile-sheet=true]{top:max(56px,calc(env(safe-area-inset-top) + 48px));left:auto;width:min(69vw,620px);bottom:max(6px,env(safe-area-inset-bottom))}
+ .tx-device-host[data-mobile-sheet=true] .tx-device-toolbar{min-height:52px;padding-block:4px}
+ .tx-device-host[data-mobile-sheet=true] .tx-editor-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .tx-device-host[data-mobile-sheet=true] .tx-skill-player-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .tx-device-host[data-mobile-sheet=true] .tx-arcade-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tx-device-host[data-mobile-sheet=true] .tx-native-screen .tx-arcade-app-grid article{grid-template-columns:36px minmax(0,1fr);gap:8px}
+ .tx-device-host[data-mobile-sheet=true] .tx-contact-led{grid-template-columns:minmax(0,1fr)}
+ .tx-studio-gate .tx-gate-card{padding:14px;gap:4px}
+ .tx-studio-gate .tx-gate-mark{display:none}
+}
+@media (max-width:800px) and (orientation:portrait){
+ /* Contact is brief; keep more of the actual roof visible instead of an
+    unnecessary tall empty panel. Long translations can still scroll. */
+ .tx-device-host[data-mobile-sheet=true]:has(.tx-native-screen[data-screen=contact]){top:auto;height:min(440px,calc(100dvh - 72px - env(safe-area-inset-bottom)))}
+}

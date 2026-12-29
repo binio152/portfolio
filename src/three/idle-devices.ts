@@ -7,8 +7,8 @@ type Display={surface:ScreenSurface;group:T.Group;marker:T.Mesh;tab:T.Mesh;visib
 /** Small local decorations only. The original GLB meshes, atlas, screen metadata,
  * bounds and picker remain authoritative. All clock work is driven through the
  * existing adaptive overview scheduler. No timers, textures, or new lights. */
-export function createIdleDevices(room:RoomAsset,scene:T.Scene){
- const saturn=createSaturnHologram(room,scene);
+export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
+ const saturn=createSaturnHologram(room,scene,mobile?1.35:2.85);
  const plane=new T.PlaneGeometry(1,1);
  const editorMaterial=new T.MeshBasicMaterial({color:0xffc4a0,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
  const speakers=[0,1].map(()=>new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}));

@@ -3,7 +3,7 @@ import type {RoomAsset} from "./room-asset";
 
 /** Original decorative hologram, not a drone control system. A seeded
  * static point field in two draws; only object transforms change per tick. */
-export function createSaturnHologram(room:RoomAsset,scene:T.Scene){
+export function createSaturnHologram(room:RoomAsset,scene:T.Scene,pointSize=2.85){
  const anchor=room.root.getObjectByName("projected_weather_motif");
  if(!anchor||anchor.children.length!==0)return;
  const origin=anchor.getWorldPosition(new T.Vector3());origin.y+=.10;
@@ -14,7 +14,7 @@ export function createSaturnHologram(room:RoomAsset,scene:T.Scene){
  const planeB={value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.18,0,.85)))};
  const orbitAngle={value:0};
  const color=new T.Color();
- const material=new T.PointsMaterial({size:2.85,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.90,depthWrite:false,toneMapped:false});
+ const material=new T.PointsMaterial({size:pointSize,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.90,depthWrite:false,toneMapped:false});
  // Soft circular light dots without sprite images/textures or postprocessing.
  const softenDots:typeof material.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace("#include <alphatest_fragment>",

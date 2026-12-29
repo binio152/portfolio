@@ -1,12 +1,13 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Volume2,VolumeX} from "lucide-react";
 import {type Lang} from "../data/portfolioData";
-import {storyData} from "./data";
+import {storyData,local} from "./data";
 import {createStudioSfx,type StudioSfx,type StudioSfxCue} from "./StudioSfx";
 import type {SceneSelectionSource} from "../three/screen-types";
 import {chapters,type Chapter,type StoryOverlayProps,type StoryState,type Theme} from "./types";
 import "./story.css";
 import "./screen-ui.css";
+import "./mobile-ui.css";
 const motionQuery="(prefers-reduced-motion: reduce)";
 const number=(i:number)=>String(i+1).padStart(2,"0");
 export function StoryOverlay(props:StoryOverlayProps){
@@ -115,6 +116,12 @@ export function StoryOverlay(props:StoryOverlayProps){
    {!request&&chapter==="overview"&&<div className="tx-sr-only"><h2 ref={overviewHeading} tabIndex={-1}>{copy.intro}</h2></div>}
    {request&&<p className="tx-sr-only" role="status">{copy.moving} · {copy.labels[request.chapter]}</p>}
   </main>
+  {started&&chapter==="overview"&&<div className="tx-mobile-station-picker">
+   <select aria-label={local(locale,"Khám phá không gian","Explore the studio","공간 둘러보기")} value="" onChange={e=>{const id=e.target.value as Chapter;if(chapters.slice(1).includes(id))jump(id,"navigate",e.nativeEvent.isTrusted)}}>
+    <option value="" disabled>{local(locale,"Khám phá không gian","Explore the studio","공간 둘러보기")}</option>
+    {chapters.slice(1).map(id=><option key={id} value={id}>{copy.labels[id]}</option>)}
+   </select>
+  </div>}
   <nav className="tx-nav tx-screen-nav" aria-label={copy.chapter} hidden={!started}>
    {chapters.slice(1).map((id,i)=><button key={id} disabled={!started} aria-label={copy.labels[id]} aria-current={chapter===id?"step":undefined} data-travel-target={request?.chapter===id||undefined} onClick={e=>jump(id,"navigate",e.nativeEvent.isTrusted)}><b>{number(i)}</b><span>{copy.labels[id]}</span></button>)}
   </nav>

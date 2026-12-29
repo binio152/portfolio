@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from "react";
+import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from "react";
 import {ArrowRight,Box} from "lucide-react";
 import {local} from "./data";
 import type {RoomLoadProgress} from "../three/room-asset";
@@ -15,7 +15,11 @@ export function screenPlacement(p:ScreenProjection):CSSProperties|null{
  const width=Math.round(w),height=Math.round(h);
  return{width,height,transform:"matrix("+[(rx-x)/width,(ry-y)/width,(bx-x)/height,(by-y)/height,x,y].join(",")+")"};
 }
+const mobileSheetQuery="(max-width: 800px), (pointer: coarse) and (max-width: 1100px) and (max-height: 600px)";
+const subscribeMobileSheet=(callback:()=>void)=>{const q=matchMedia(mobileSheetQuery);q.addEventListener("change",callback);return()=>q.removeEventListener("change",callback)};
+const mobileSheetSnapshot=()=>matchMedia(mobileSheetQuery).matches;
 export function SceneBridge({state}:{state:StoryState}){
+ const mobileSheet=useSyncExternalStore(subscribeMobileSheet,mobileSheetSnapshot,()=>false);
  const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<StoryScene|null>(null),latest=useRef(state);
  const [loadProgress,setLoadProgress]=useState<RoomLoadProgress|{phase:"module"|"frame"}>({phase:"module"});
  const [status,setStatus]=useState<"loading"|"ready"|"fallback">("loading"),[projection,setProjection]=useState<ScreenProjection|null>(null),[retryKey,setRetryKey]=useState(0);
@@ -47,7 +51,7 @@ export function SceneBridge({state}:{state:StoryState}){
   return()=>{live=false}
  },[request,status,state.reducedMotion]);
  const visible=state.started&&state.chapter!=="overview"&&!state.request&&status!=="loading";
- const placement=visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
+ const placement=!mobileSheet&&visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
  const l=(vi:string,en:string,ko:string)=>local(state.locale,vi,en,ko);
  const retry3D=(trusted:boolean)=>{if(status!=="fallback")return;if(state.started)state.goTo("overview",trusted);setProjection(null);setLoadProgress({phase:"module"});setStatus("loading");setRetryKey(n=>n+1)};
  const pct=loadProgress.phase==="download"&&typeof loadProgress.total==="number"&&Number.isFinite(loadProgress.total)&&loadProgress.total>0?Math.min(100,Math.max(0,Math.floor(loadProgress.loaded/loadProgress.total*100))):null;
@@ -69,8 +73,8 @@ export function SceneBridge({state}:{state:StoryState}){
    </div>
   </section>}
   {state.started&&status==="fallback"&&<button type="button" className="tx-fallback-retry" onClick={e=>retry3D(e.nativeEvent.isTrusted)}>{l("Thử tải lại 3D","Retry 3D","3D 다시 시도")}</button>}
-  {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} style={placement??undefined}>
-   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} mapped={!!placement} reducedMotion={state.reducedMotion} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction} onEntry={state.startScreenEntry}/>
+  {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} data-mobile-sheet={mobileSheet||undefined} style={placement??undefined}>
+   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} mapped={!!placement||(mobileSheet&&status==="ready")} reducedMotion={state.reducedMotion} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction} onEntry={state.startScreenEntry}/>
   </div>}
  </div>
 }

@@ -1,5 +1,6 @@
 import * as T from "three";
 import gsap from "gsap";
+import {MobileRenderBudget,mobileRenderProfile} from "./mobile-quality";
 import {refineGuideLabels} from "./guide-labels";
 import {createIdleDevices} from "./idle-devices";
 import {createStreetLamp} from "./StreetLamp";
@@ -42,6 +43,7 @@ function tintGroundTexture(texture:T.DataTexture,dark:boolean){
 const initialYaw=.585,initialPitch=.515,initialZoom=.83,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
+ const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -69,6 +71,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
  let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
+ let movingFrameAt=0,qualityDirty=false,usingMovingBudget=false;
  const home=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3(),spinProjection=new T.Vector3();
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
@@ -123,7 +126,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
   idleDevices?.updateVisibility(camera,pointVisible);
  }
- function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
+ function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()&&!document.hidden&&inView&&!lost&&!disposed}
  function updateSpin(){
   if(!canSpin()){
    spinLast=0;clearSpin();idleDevices?.pause();
@@ -164,6 +167,14 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function render(){
   raf=0;if(!room||!inView||document.hidden||lost||disposed||!width||!height)return;
   const now=performance.now();
+  const moving=!!(tween||zooming()||orbiting());
+  // On touch hardware keep a bounded 30 fps interaction budget, without
+  // delaying first/static/settled frames or slowing time-based animation.
+  if(quality&&moving&&movingFrameAt&&now-movingFrameAt<28){request(false);return}
+  if(quality){
+   if(moving)movingFrameAt=now;else{movingFrameAt=0;quality.resetTiming()}
+   if(qualityDirty||usingMovingBudget!==moving){qualityDirty=false;usingMovingBudget=moving;applyDrawingBuffer()}
+  }
   // Advance the existing waypoint timeline on rendered frames using real
   // elapsed time. GSAP's global lag smoothing cannot stretch this camera
   // flight and then force a late jump to its watchdog deadline.
@@ -192,18 +203,22 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const fitHalf=view.fit<=0?overviewHalf:view.fit>=1?screenHalf:Math.exp(T.MathUtils.lerp(Math.log(overviewHalf),Math.log(screenHalf),view.fit));
   const half=fitHalf/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
-  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag)updateEffects();
+  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching())updateEffects();
   updateSpin();renderer.render(scene,camera);
-  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag){projectionDirty=false;publishProjection()}
+  if(quality&&moving&&quality.observe(now,performance.now()-now)){qualityDirty=true;request(false)}
+  // End poses return to the normal mobile pixel cap while the cheaper
+  // adaptive budget is remembered for the next flight/gesture.
+  if(quality&&usingMovingBudget&&!tween&&!zooming()&&!orbiting())request(false);
+  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()){projectionDirty=false;publishProjection()}
   if(!ready){ready=true;onReady(true)}
   if(complete)settle(true);
-  if(zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
+  if(zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},mobile?Math.max(83,room.roofRotor&&rotorVisible?42:projectorDelay):room.roofRotor&&rotorVisible?42:projectorDelay);
  }
  function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
   if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
   const returningAbout=id===null&&(active==="about"||committed==="about");
-  releaseDrag();cancel();active=id;
+  releaseDrag();releaseTouches();cancel();active=id;
   view.py=Math.max(view.py,room.bounds.min.y+.25);view.y=Math.min(view.y,view.py);
   const finalPos=screen?.view??home.clone().add(vectorFor(initialYaw,initialPitch));
   const finalAim=screen?.center??home,finalUp=screen?.up??axis;
@@ -306,8 +321,79 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
  }
- function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
+ function applyDrawingBuffer(){
+  const w=width,h=height;if(!w||!h)return;
+  const dpr=quality?quality.pixelRatio(w,h,devicePixelRatio,usingMovingBudget):Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));
+  if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);
+ }
+ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;if((width!==w||height!==h)&&touching()){releaseTouches();stopOrbit();stopZoom()}width=w;height=h;applyDrawingBuffer();request()}
  let drag:{id:number;x:number;y:number;yaw:number;pitch:number;w:number;h:number}|undefined,moved=false;
+ type TouchPoint={x:number;y:number};
+ const touches=new Map<number,TouchPoint>();
+ let touchAnchor:{x:number;y:number;yaw:number;pitch:number;w:number;h:number;since:number}|undefined;
+ let pinch:{distance:number;zoom:number}|undefined,touchMoved=false,touchClickUntil=0;
+ const touching=()=>touches.size>0;
+ function releaseTouches(){
+  if(!touching())return;
+  const ids=[...touches.keys()];touches.clear();touchAnchor=undefined;pinch=undefined;touchMoved=true;touchClickUntil=performance.now()+900;
+  for(const id of ids)try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{/* capture already lost */}
+ }
+ function startTouchAnchor(point:TouchPoint){
+  touchAnchor={...point,yaw:orbitYaw,pitch:orbitPitch,w:Math.max(width,1),h:Math.max(height,1),since:performance.now()};
+ }
+ function distanceBetweenTouches(){
+  const points=touches.values(),a=points.next().value,b=points.next().value;
+  return a&&b?Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)):0;
+ }
+ function startPinch(){
+  touchMoved=true;touchAnchor=undefined;stopOrbit();stopZoom();
+  pinch={distance:distanceBetweenTouches(),zoom:view.zoom};
+ }
+ function touchDown(e:PointerEvent){
+  if(!interactive||!room||pending||disposed||lost)return;
+  clearHover();clearSpin();spinLast=0;
+  if(!touching()){
+   touchMoved=false;pinch=undefined;touchClickUntil=performance.now()+900;
+   stopOrbit();stopZoom();orbitYaw=wrap(orbitYaw);orbitTargetYaw=orbitYaw;
+  }
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{canvas.setPointerCapture(e.pointerId)}catch{/* fallback to actual pointer target */}
+  if(touches.size===1)startTouchAnchor({x:e.clientX,y:e.clientY});
+  else if(touches.size===2)startPinch();
+  else touchMoved=true;
+ }
+ function touchMove(e:PointerEvent){
+  if(!interactive||!touches.has(e.pointerId))return;
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size>=2&&pinch){
+   if(active!==null||pending||!pinch.distance)return;
+   const zoom=clamp(pinch.zoom*distanceBetweenTouches()/pinch.distance,minZoom,maxZoom);
+   if(reduced.matches){view.zoom=zoom;stopZoom()}else{zoomTarget=zoom;if(!zooming())zoomLast=performance.now()}
+   request();return;
+  }
+  const anchor=touchAnchor;if(!anchor)return;
+  const dx=e.clientX-anchor.x,dy=e.clientY-anchor.y;
+  if(!touchMoved&&Math.hypot(dx,dy)<9)return;
+  touchMoved=true;if(active!==null||pending)return;
+  orbitTargetYaw=anchor.yaw-dx/anchor.w*Math.PI*2;
+  orbitTargetPitch=clamp(anchor.pitch+dy/anchor.h*1.35,minGroundPitch,maxGroundPitch);
+  if(reduced.matches){orbitYaw=orbitTargetYaw;orbitPitch=orbitTargetPitch;stopOrbit();applyOrbit()}else if(!orbiting())orbitLast=performance.now();
+  request();
+ }
+ function touchEnd(e:PointerEvent){
+  const point=touches.get(e.pointerId);if(!point)return;
+  if(e.type!=="pointerup"){releaseTouches();stopOrbit();stopZoom();request();return}
+  const tap=e.type==="pointerup"&&touches.size===1&&!touchMoved&&touchAnchor&&!pending&&interactive&&Math.hypot(e.clientX-touchAnchor.x,e.clientY-touchAnchor.y)<9&&performance.now()-touchAnchor.since<900;
+  touches.delete(e.pointerId);touchClickUntil=performance.now()+900;
+  if(touching()){
+   touchMoved=true;stopOrbit();
+   if(touches.size>=2)startPinch();else{pinch=undefined;const remaining=touches.values().next().value;if(remaining)startTouchAnchor(remaining)}
+  }else{
+   touchAnchor=undefined;pinch=undefined;
+   if(tap){const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
+  }
+  request();
+ }
  let hoverRaf=0,hoverPoint:{clientX:number;clientY:number}|undefined;
  function clearHover(){if(hoverRaf)cancelAnimationFrame(hoverRaf);hoverRaf=0;hoverPoint=undefined}
  function hover(e:PointerEvent){
@@ -319,11 +405,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  }
  function releaseDrag(){if(!drag)return;const id=drag.id;drag=undefined;moved=true;try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{/* already released */}}
  function down(e:PointerEvent){
+  if(e.pointerType==="touch"){touchDown(e);return}
   if(!interactive||!e.isPrimary||e.button!==0)return;moved=false;clearHover();if(active!==null||pending)return;
   stopOrbit();orbitYaw=wrap(orbitYaw);orbitTargetYaw=orbitYaw;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch,w:Math.max(width,1),h:Math.max(height,1)};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)
  }
- function move(e:PointerEvent){if(!interactive)return;if(!drag||drag.id!==e.pointerId){hover(e);return}
+ function move(e:PointerEvent){if(e.pointerType==="touch"){touchMove(e);return}if(!interactive)return;if(!drag||drag.id!==e.pointerId){hover(e);return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
   if(!moved){cancel();moved=true}canvas.style.cursor="grabbing";
   // Keep yaw unwrapped until the next gesture, so crossing ±pi or making
@@ -332,14 +419,20 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(reduced.matches){orbitYaw=orbitTargetYaw;orbitPitch=orbitTargetPitch;stopOrbit();applyOrbit()}else if(!orbiting())orbitLast=performance.now();
   request()
  }
- function end(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;if(e.type==="pointercancel")stopOrbit();canvas.style.cursor="grab";request()}}
+ function end(e:PointerEvent){if(e.pointerType==="touch"||touches.has(e.pointerId)){touchEnd(e);return}if(drag?.id===e.pointerId){drag=undefined;if(e.type==="pointercancel")stopOrbit();canvas.style.cursor="grab";request()}}
+ function touchPointerUp(e:PointerEvent){if(e.pointerType==="touch"||touches.has(e.pointerId))touchEnd(e)}
  function pick(e:Pick<MouseEvent,"clientX"|"clientY">):{id:ScreenId;source:"guide"|"device"}|null{
   if(!room)return null;const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return null;
   pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(pointer,camera);
   if(!room.hitBounds.some(box=>ray.ray.intersectsBox(box)))return null;
   const hit=ray.intersectObjects(room.pickMeshes,false)[0];if(!hit)return null;const id=room.hitByMesh.get(hit.object);return id?{id,source:room.guideMeshes.has(hit.object)?"guide":"device"}:null;
  }
- function click(e:MouseEvent){if(!interactive||moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
+ function click(e:MouseEvent){
+  // Touch tap is dispatched once on trusted pointerup. Ignore the synthetic
+  // compatibility click, but never block a real mouse on hybrid hardware.
+  const pointerType=(e as PointerEvent).pointerType,fromTouch=(e as MouseEvent&{sourceCapabilities?:{firesTouchEvents?:boolean}}).sourceCapabilities?.firesTouchEvents;
+  if(pointerType==="touch"||fromTouch||(!pointerType&&performance.now()<touchClickUntil))return;
+  if(!interactive||moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
  function wheel(e:WheelEvent){
   if(!interactive||!room||active!==null||pending)return;
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(height,1):1);
@@ -349,17 +442,17 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   request();
  }
  function escape(e:KeyboardEvent){if(interactive&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearHover();clearSpin();spinLast=0;idleDevices?.pause()}
+ function stop(){releaseTouches();if(raf)cancelAnimationFrame(raf);raf=0;clearHover();clearSpin();spinLast=0;idleDevices?.pause()}
  function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stopOrbit(true);stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
  function onRestored(){lost=false;renderer.shadowMap.needsUpdate=true;resize();request()}
  function motionChanged(){if(reduced.matches){clearSpin();spinLast=0;stopZoom(true);stopOrbit(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
  const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});observer.observe(canvas);
  const sizes=new ResizeObserver(resize);sizes.observe(canvas);
- canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
+ canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();streetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();streetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  // Keep a finite 15s inactivity timeout, but do not abort a slow transfer
  // that is actively receiving bytes. The absolute asset budget stays 55s.
  const loadStarted=performance.now();let lastLoaded=0;
@@ -433,7 +526,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
       screenEmissions.set(material,{base:material.emissiveIntensity,night});
    }});
-  idleDevices=createIdleDevices(asset,scene);
+  idleDevices=createIdleDevices(asset,scene,mobile);
   setTheme(currentTheme);
   Object.assign(view,position(home.clone().add(vectorFor(initialYaw,initialPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
