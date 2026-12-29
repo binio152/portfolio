@@ -56,19 +56,19 @@ const stageArt=(id:string)=>"/images/story-ui/"+id+".webp";
 // Existing JourneySection chapter facts; shown here without importing the Remotion runtime.
 const stageDetails={
  "seoul-study":[
-      { label: { vi: "Kwangwoon Univ", en: "Kwangwoon Univ", ko: "광운대학교" }, detail: { vi: "Chuyên ngành Kỹ thuật Máy tính", en: "Computer Engineering degree", ko: "컴퓨터공학 전공" } },
-      { label: { vi: "TOPIK 5 · EN B1", en: "TOPIK 5 · EN B1", ko: "TOPIK 5 · EN B1" }, detail: { vi: "Giao tiếp đa ngôn ngữ", en: "Bilingual communication readiness", ko: "한국어와 영어 활용 역량" } },
-      { label: { vi: "Data & Logic", en: "Data & Logic", ko: "데이터 및 논리" }, detail: { vi: "Tư duy xử lý dữ liệu bài bản", en: "Structured analytical mindset", ko: "체계적인 데이터 분석 사고" } },
+      { label: { vi: "Chuyên ngành", en: "Major", ko: "전공" }, detail: { vi: "Kỹ thuật Máy tính", en: "Computer Engineering", ko: "컴퓨터공학" } },
+      { label: { vi: "Ngoại ngữ", en: "Languages", ko: "외국어" }, detail: { vi: "TOPIK 5 · Tiếng Anh B1", en: "TOPIK 5 · English B1", ko: "TOPIK 5 · 영어 B1" } },
+      { label: { vi: "Tư duy dữ liệu", en: "Data & Logic", ko: "데이터 및 논리" }, detail: { vi: "Phân tích và xử lý dữ liệu", en: "Analytical and data processing skills", ko: "분석 및 데이터 처리" } },
  ],
  "seoul-fullstack":[
-      { label: { vi: "Web UI", en: "Web UI", ko: "웹 UI" }, detail: { vi: "Xây giao diện & chức năng web", en: "Built web interfaces and features", ko: "웹 인터페이스와 기능 구현" } },
-      { label: { vi: "SQL & API", en: "SQL & API", ko: "SQL 및 API" }, detail: { vi: "Kết nối dữ liệu & tích hợp API", en: "Connected databases and integrated APIs", ko: "데이터베이스 연동 및 API 통합" } },
-      { label: { vi: "n8n × Excel", en: "n8n × Excel", ko: "n8n × Excel" }, detail: { vi: "Tự động hóa tác vụ lặp lại", en: "Automated repeated workflows", ko: "반복 업무 자동화" } },
+      { label: { vi: "Phát triển web", en: "Web Development", ko: "웹 개발" }, detail: { vi: "Xây giao diện và chức năng", en: "Built web interfaces and features", ko: "웹 인터페이스 및 기능 구현" } },
+      { label: { vi: "Dữ liệu & API", en: "Data & APIs", ko: "데이터 및 API" }, detail: { vi: "Hỗ trợ tích hợp dữ liệu, API", en: "Supported data and API integration", ko: "데이터 및 API 연동 지원" } },
+      { label: { vi: "Tự động hóa", en: "Automation", ko: "자동화" }, detail: { vi: "Quy trình n8n và Excel", en: "n8n and Excel workflows", ko: "n8n 및 Excel 워크플로" } },
  ],
  "ciic-admin":[
-      { label: { vi: "Hồ sơ & Hóa đơn", en: "Records & Invoices", ko: "서류 및 청구서" }, detail: { vi: "Quản lý dữ liệu trên Workspace", en: "Records and invoices in Workspace", ko: "Workspace 기반 서류 및 데이터 관리" } },
-      { label: { vi: "n8n & AI Agent", en: "n8n & AI Agent", ko: "n8n 및 AI 에이전트" }, detail: { vi: "Tự động tổng hợp báo cáo nhanh", en: "Automated reporting with AI", ko: "AI 기반 보고서 자동화" } },
-      { label: { vi: "Canva & Video", en: "Canva & Video", ko: "Canva 및 영상" }, detail: { vi: "Ấn phẩm văn phòng & chỉnh sửa bằng CapCut", en: "Office collateral and basic CapCut edits", ko: "사무 문서 및 CapCut 영상 편집" } },
+      { label: { vi: "Hồ sơ & chứng từ", en: "Records & Documents", ko: "문서 및 증빙" }, detail: { vi: "Quản lý và cập nhật hồ sơ", en: "Managed and updated records", ko: "문서 관리 및 업데이트" } },
+      { label: { vi: "Thống kê & báo cáo", en: "Statistics & Reporting", ko: "통계 및 보고" }, detail: { vi: "Tổng hợp, đối soát số liệu", en: "Compiled and reconciled data", ko: "데이터 집계 및 대조" } },
+      { label: { vi: "Tài liệu & truyền thông", en: "Documents & Media", ko: "문서 및 미디어" }, detail: { vi: "Soạn thảo, hỗ trợ ấn phẩm/video", en: "Drafted documents and supported media content", ko: "문서 작성 및 콘텐츠 제작 지원" } },
  ]
 };
 const toolIcons={about:Terminal,experience:Film,skills:ChartNoAxesCombined,projects:Grid2X2,certificates:Layers3,contact:Monitor};
