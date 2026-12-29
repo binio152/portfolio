@@ -1,6 +1,6 @@
 /** Original non-musical studio-at-night texture. No external recordings,
  * notes, beats or asset requests. Built only on the user's unlocked context. */
-const LOOP_SECONDS=10, SEAM_SECONDS=.18, BED_GAIN=.15;
+const LOOP_SECONDS=10, SEAM_SECONDS=.18, BED_GAIN=.21;
 const buffers=new WeakMap<BaseAudioContext,AudioBuffer>();
 export function studioAmbienceBuffer(ctx:BaseAudioContext):AudioBuffer{
  const previous=buffers.get(ctx);if(previous)return previous;

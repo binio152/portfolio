@@ -76,6 +76,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let movingFrameAt=0,qualityDirty=false,usingMovingBudget=false;
  const home=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3(),spinProjection=new T.Vector3();
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
+ // Keep desktop manual magnification anchored to the approved initial
+ // orientation for each viewport aspect. Rotated AABB refitting otherwise
+ // changes apparent zoom by almost 30% over a constant-zoom full turn.
+ let referenceAspect=0,referenceHalf=0;
+ function referenceOverviewHalf(aspect:number){
+  if(referenceAspect===aspect&&referenceHalf>0)return referenceHalf;
+  const right=new T.Vector3(Math.cos(initialYaw),0,-Math.sin(initialYaw));
+  const up=new T.Vector3(-Math.sin(initialYaw)*Math.sin(initialPitch),Math.cos(initialPitch),-Math.cos(initialYaw)*Math.sin(initialPitch));
+  const relative=new T.Vector3();let half=0;
+  for(const corner of corners){relative.copy(corner).sub(home);half=Math.max(half,Math.abs(relative.dot(right)),Math.abs(relative.dot(up))*aspect)}
+  referenceAspect=aspect;referenceHalf=half;return half;
+ }
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
  type OverviewPose={yaw:number;pitch:number;zoom:number};
  let overviewReturn:OverviewPose|undefined;
@@ -200,7 +212,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // During an aisle approach the aim is offset from home. Fitting only
   // home-centred extents crops and displaces the house relative to its floor.
   // Include the actual aimed extents until the authored screen fit takes over.
-  const overviewHalf=Math.max(roomHalf,aimedHalf)*1.075;
+  // On desktop retain that constant-zoom reference during pure overview
+  // orbit, blending smoothly back to the existing fitted framing as a
+  // device flight develops. Preserve the extra space for off-center aims.
+  const overviewHalf=(mobile?Math.max(roomHalf,aimedHalf):
+   T.MathUtils.lerp(referenceOverviewHalf(aspect),roomHalf,T.MathUtils.smoothstep(view.fit,0,.35))
+    +Math.max(0,aimedHalf-roomHalf))*1.075;
   // Orthographic magnification is inverse frustum width. Geometric blending
   // spreads scale change across the flight instead of rushing the last few
   // pixels near a device. Preserve both exact authored endpoint frusta.
@@ -486,7 +503,11 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function wheel(e:WheelEvent){
   if(!interactive||!room||active!==null||pending)return;
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(height,1):1);
-  const zoom=clamp((zooming()?zoomTarget:view.zoom)*Math.exp(-delta*.0015),minZoom,maxZoom);
+  const impulse=-delta*.0015,pendingDirection=zooming()?Math.sign(zoomTarget-view.zoom):0;
+  // A reversed desktop wheel should immediately head the requested way,
+  // not keep chasing an unfinished zoom target from the previous direction.
+  const reversing=!mobile&&impulse!==0&&pendingDirection!==0&&Math.sign(impulse)!==pendingDirection;
+  const zoom=clamp((zooming()&&!reversing?zoomTarget:view.zoom)*Math.exp(impulse),minZoom,maxZoom);
   if(zoom===(zooming()?zoomTarget:view.zoom))return;e.preventDefault();
   if(reduced.matches){view.zoom=zoom;stopZoom()}else{zoomTarget=zoom;if(!zooming())zoomLast=performance.now()}
   request();
