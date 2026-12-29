@@ -591,17 +591,28 @@
    disc moves, not the common screen-entry translation. */
 .tx-native-screen[data-screen=skills][data-entry-animated=true]>.tx-device-scroll{animation:none}
 
-/* The original wide artwork is kept intact. A restrained film-contact-sheet
-   motif uses contextual crops from that same selected image, not new claims. */
-.tx-native-screen[data-screen=experience] .tx-editor-image-stage{display:grid;grid-template-rows:minmax(18px,.18fr) minmax(0,1.4fr) minmax(44px,.55fr);gap:clamp(5px,.75cqw,11px);padding:clamp(6px,.85cqw,12px);background:#181e2b;align-content:stretch}
-.tx-editor-film-rail{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(4px,.7cqw,10px);align-items:center;padding:0 clamp(4px,.6cqw,9px);border-block:1px solid #495976;background:#20293a}
-.tx-editor-film-rail span{height:38%;max-height:13px;border:1px solid #667a9b;background:#111926;border-radius:2px}
-.tx-editor-film-frame{min-height:0;display:grid;place-items:center;border:1px solid #566783;padding:clamp(3px,.45cqw,6px);background:#101621}
-.tx-native-screen[data-screen=experience] .tx-editor-film-frame .tx-editor-scene-art{width:100%;height:100%;min-height:0;object-fit:contain}
-.tx-editor-film-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,.75cqw,11px);min-height:0}
-.tx-editor-film-sample{display:grid;grid-template-rows:1fr 5px;gap:4px;min-height:0;min-width:0;padding:4px;border:1px solid #526383;background:#252e41;overflow:hidden}
-.tx-editor-film-sample>div{background-repeat:no-repeat;background-size:cover;min-height:0;opacity:.78}
-.tx-editor-film-sample>span{background:repeating-linear-gradient(90deg,#8e9ab3 0 12%,transparent 12% 20%);opacity:.48}
+/* The selected image is a single preview frame. The small transport strip
+   is decorative editor chrome: position reflects the actual selected
+   chapter, not a fabricated timed video. Timeline buttons remain the controls. */
+.tx-native-screen[data-screen=experience] .tx-editor-image-stage{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(5px,.75cqw,11px);
+ padding:clamp(6px,.85cqw,12px);background:#181e2b;align-content:stretch
+}
+.tx-editor-preview-frame{min-height:0;display:grid;place-items:center;border:1px solid #566783;padding:clamp(3px,.45cqw,6px);background:#101621}
+.tx-native-screen[data-screen=experience] .tx-editor-preview-frame .tx-editor-scene-art{width:100%;height:100%;min-height:0;object-fit:contain}
+.tx-editor-transport{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ min-width:0;gap:clamp(8px,1.4cqw,18px);min-height:clamp(30px,6cqh,42px);
+ padding:clamp(4px,.55cqw,8px) clamp(6px,.9cqw,12px);background:#252e41;border:1px solid #495976;
+ pointer-events:none;user-select:none;
+}
+.tx-editor-transport-play{display:grid;place-items:center;width:clamp(20px,3.1cqw,34px);height:clamp(20px,3.1cqw,34px);color:#c7d9f6}
+.tx-editor-transport-play svg{width:70%;height:70%;display:block}
+.tx-editor-transport-rail{position:relative;display:block;height:clamp(4px,.8cqh,7px);border-radius:2px;background:#121927;box-shadow:inset 0 0 0 1px #61738d55}
+.tx-editor-transport-rail i{position:absolute;inset:0 auto 0 0;width:var(--preview-position);border-radius:2px;background:#8faedc}
+.tx-editor-transport-rail b{position:absolute;top:50%;left:var(--preview-position);width:clamp(6px,1.25cqh,10px);height:clamp(6px,1.25cqh,10px);transform:translate(-50%,-50%);border-radius:50%;background:#c0def5}
+.tx-editor-transport-meta{display:flex;align-items:center;gap:clamp(5px,.8cqw,10px);white-space:nowrap;font:600 clamp(10px,1.18cqw,14px)/1.15 ui-monospace,monospace;color:#8ea5c9}
+.tx-editor-transport-meta span{color:#d4dff3}
 @container(max-width:650px){.tx-native-screen[data-screen=experience] .tx-editor-image-stage{aspect-ratio:auto;min-height:190px}}
 /* Bigger stationary graphic zone, 60 / 40 split. The existing full skill
    group copy stays in its own fixed-width column, independent of vinyl spin. */

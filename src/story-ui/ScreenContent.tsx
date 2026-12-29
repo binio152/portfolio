@@ -120,9 +120,12 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
     <div className="tx-editor-workspace"><div className="tx-editor-preview">
      <div className="tx-editor-windowbar"><span><Monitor size={14} aria-hidden="true"/>{l("Khung xem","Preview","미리 보기")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
      <div className="tx-editor-stage tx-editor-image-stage">
-      <div className="tx-editor-film-rail" aria-hidden="true"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div>
-      <div className="tx-editor-film-frame"><img className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/></div>
-      <div className="tx-editor-film-strip" aria-hidden="true">{[0,1,2].map(frame=><div key={frame} className="tx-editor-film-sample"><div style={{backgroundImage:`url(${stageArt(stage.id)})`,backgroundPosition:`${frame*50}% center`}}/><span/></div>)}</div>
+      <div className="tx-editor-preview-frame"><img className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/></div>
+      <div className="tx-editor-transport" aria-hidden="true" style={{"--preview-position":((stageIndex+.5)/stages.length*100)+"%"} as CSSProperties}>
+       <span className="tx-editor-transport-play"><svg viewBox="0 0 20 20" focusable="false"><path fill="currentColor" d="M7 4.5 16 10 7 15.5Z"/></svg></span>
+       <span className="tx-editor-transport-rail"><i/><b/></span>
+       <span className="tx-editor-transport-meta">V1 <span>{String(stageIndex+1).padStart(2,"0")} / {String(stages.length).padStart(2,"0")}</span></span>
+      </div>
      </div>
     </div><div className="tx-editor-bin tx-editor-info"><div className="tx-editor-windowbar"><span><FolderOpen size={14} aria-hidden="true"/>{l("Thông tin","Details","상세 정보")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
      <div className="tx-editor-caption" aria-live="polite" aria-atomic="true">
