@@ -392,6 +392,15 @@
 .tx-device-story>.tx-floating-controls>button,.tx-device-story>.tx-floating-controls>select{min-height:38px;min-width:44px;padding:0 8px;border-radius:4px;background:#0d1219d9;color:#e9f4f5;border:1px solid #ffffff26}
 .tx-device-story>.tx-floating-controls>button:hover,.tx-device-story>.tx-floating-controls>select:hover{color:#91e8e3;border-color:#7ad5d8}
 .tx-device-story>.tx-floating-controls>select option{background:#101820;color:#e9f4f5}
+/* Separate standard-web return from in-device Back; only exists in overview. */
+.tx-device-story>.tx-floating-controls>.tx-web-return{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 10px;
+ border:1px solid #ffffff35;border-radius:5px;background:#101820ed;color:#e9f4f5;
+ font:600 12px/1.2 system-ui,sans-serif;white-space:nowrap;text-decoration:none
+}
+.tx-device-story>.tx-floating-controls>.tx-web-return:hover{color:#91e8e3;border-color:#7ad5d8}
+.tx-device-story>.tx-floating-controls>.tx-web-return:focus-visible{outline:2px solid #91e8e3;outline-offset:2px}
+
 
 /* Full-viewport night atmosphere behind the transparent WebGL canvas. The
    fixed-world ground still anchors the room; black corners retain depth. */
