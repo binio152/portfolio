@@ -274,3 +274,31 @@
 .tx-billboard-brand h3{font-weight:780;letter-spacing:-.02em;text-shadow:0 1px 8px #87e9e42c;color:#f1fffc}
 .tx-billboard-brand>p:not(.tx-device-kicker){color:#dbf2f1}
 .tx-billboard-actions a{justify-content:flex-start;text-align:left}.tx-billboard-actions a:last-child{justify-content:center;background:#b1f8e7;color:#123b36}
+
+/* A brighter original BYTE JUICE touch display: product-style certificate
+   selection, not a resume panel. Full authentic document/verify stays modal. */
+.tx-native-screen[data-screen=certificates]{--screen-accent:#126b59;background:#edf1df;color:#16362e}
+.tx-native-screen[data-screen=certificates] .tx-device-toolbar{background:#0b6659;color:#fff6df;border-bottom:2px solid #8dc5ac}
+.tx-native-screen[data-screen=certificates] .tx-device-toolbar h2 svg{color:#bce5b7}
+.tx-native-screen[data-screen=certificates] .tx-device-toolbar button{color:#fff8e4;background:#095044}
+.tx-native-screen[data-screen=certificates] .tx-device-toolbar button:hover{color:#fff}
+.tx-native-screen[data-screen=certificates] .tx-device-toolbar h2:focus-visible{text-decoration-color:#ffda89}
+.tx-native-screen[data-screen=certificates] .tx-device-scroll{padding:clamp(6px,2.8cqw,16px);background:linear-gradient(180deg,#f5f1de,#dcead8)}
+.tx-juice-header{padding:clamp(7px,2.7cqw,14px);background:#f7efd8;border:1px solid #8ba393;box-shadow:inset 0 -2px #d6ddbe;margin-bottom:clamp(6px,2.5cqw,12px)}
+.tx-juice-brand{display:flex;align-items:center;gap:4px;color:#1c6e5e;font:900 clamp(15px,6.1cqw,27px)/1.1 ui-monospace,monospace;letter-spacing:-.08em}
+.tx-juice-brand b{color:#835514}.tx-juice-brand i{margin-left:auto;width:7px;height:7px;background:#0b896c;border-radius:50%;box-shadow:0 0 0 3px #b5dfc4}
+.tx-juice-header>div{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font:600 clamp(10px,3.4cqw,14px)/1.25 system-ui,sans-serif;color:#2d564d}
+.tx-juice-header small{font:700 clamp(10px,3.4cqw,14px) ui-monospace,monospace;color:#146954;white-space:nowrap}
+.tx-native-screen .tx-juice-selector>.tx-juice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.8cqw,10px);padding:clamp(4px,1.4cqw,7px);border:1px solid #a1b2a0;background:#ccddc9}
+.tx-native-screen .tx-juice-grid button{position:relative;min-width:0;display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;text-align:left;padding:clamp(5px,2cqw,10px);background:#fff8e7;color:#173c32;border:1px solid #9bb09c;border-radius:4px;box-shadow:0 2px #a1b09e77;overflow:hidden}
+.tx-native-screen .tx-juice-grid button:hover{border-color:#16765e;background:#fffdf1;color:#173c32}
+.tx-native-screen .tx-juice-grid button:focus-visible{outline:2px solid #116e58;outline-offset:1px}
+.tx-juice-slot{position:absolute;top:5px;left:5px;background:#196d59;color:#fff8e5;font:700 clamp(9px,3.1cqw,12px) ui-monospace,monospace;padding:3px 4px;border-radius:2px}
+.tx-juice-grid .tx-vending-drink{height:clamp(35px,19cqw,76px);width:100%;max-width:65px;margin:2px auto;display:block}
+.tx-native-screen .tx-juice-grid button strong{font-size:clamp(11px,3.8cqw,17px);line-height:1.15;color:#19392f;overflow-wrap:anywhere}
+.tx-native-screen .tx-juice-grid button small{font-size:clamp(10px,3.2cqw,13px);line-height:1.12;color:#405e52}
+.tx-juice-action{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-top:auto;background:#176b57;color:#fff8e7;font:700 clamp(10px,3.2cqw,13px)/1.1 system-ui,sans-serif;padding:5px 6px;border-radius:2px}
+.tx-juice-dispenser{height:21px;margin:10px 12%;background:#21483c;border:2px solid #759c81;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:3px}
+.tx-juice-dispenser i{width:5px;height:5px;background:#bde6a8;border-radius:50%}
+.tx-juice-dispenser span{width:45%;height:3px;background:#a8c9ad}
+@container (max-width:285px){.tx-native-screen .tx-juice-grid button{padding:4px;gap:2px!important}.tx-juice-grid .tx-vending-drink{height:45px}.tx-juice-slot{font-size:9px;top:3px;left:3px}.tx-native-screen .tx-juice-grid button strong{font-size:10px}.tx-native-screen .tx-juice-grid button small{font-size:9px}}

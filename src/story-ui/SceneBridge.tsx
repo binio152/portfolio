@@ -21,7 +21,7 @@ export function SceneBridge({state}:{state:StoryState}){
   import("../three/StoryScene").then(({createStoryScene})=>{
    if(!live)return;
    const scene=createStoryScene(el,ready=>{if(live){setStatus(ready?"ready":"fallback");if(!ready)setProjection(null)}},
-    id=>{if(live)latest.current.showDetails(id??"overview")},p=>{if(live)setProjection(p)});
+    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)});
    if(!scene){setStatus("fallback");return}renderer.current=scene;scene.setTheme(latest.current.theme);
   }).catch(()=>{if(live)setStatus("fallback")});
   return()=>{live=false;renderer.current?.dispose();renderer.current=null};
@@ -42,7 +42,7 @@ export function SceneBridge({state}:{state:StoryState}){
   {status!=="ready"&&<img className="tx-device-poster" src="/atelier/chapter-1.webp" alt=""/>}
   <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"?"auto":"none"}}/>
   {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} style={placement??undefined}>
-   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} onBack={()=>state.goTo("overview")}/>
+   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} onBack={trusted=>state.goTo("overview",trusted)} onAction={state.playAction}/>
   </div>}
  </div>
 }

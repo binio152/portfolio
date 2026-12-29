@@ -7,3 +7,7 @@
 Content uses the existing public portfolio profile, experience stages, skill categories and certificates. Projects use verified public or user-provided project names and neutral short summaries; no invented stats, credentials or personal information. The arcade cabinet hosts the concise, read-only Projects catalog after selection; the portrait monitor is decorative standby artwork only. Header branding changes apply only to this preview and mobile message, not the normal portfolio.
 
 UI styling uses responsive container units relative to the physical screen rectangle. CRT profile, editor timeline, category board, arcade project catalog, vending certificate grid and contact panels are deliberately differentiated without a fake competency metric or inaccessible texture-only text.
+
+The BYTE JUICE cabinet uses an original, bright product-selector layout on its real smaller touch screen. Each illustrated drink slot points to a genuine existing certificate and opens the original image/verification dialog.
+
+Original short non-musical StudioSfx cues run only after trusted user gestures. Physical guide/device selection, optional travel, latest confirmed arrival, explicit Back and actual stage/skill/certificate selection can trigger sounds. Persistent mute stops cues; no autoplay, hover/orbit sound or separate audio asset. Mobile and ordinary portfolio do not mount this sound controller.

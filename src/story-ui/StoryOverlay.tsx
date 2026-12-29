@@ -1,7 +1,9 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Box,Moon,Sun} from "lucide-react";
+import {Box,Moon,Sun,Volume2,VolumeX} from "lucide-react";
 import {PROFILE,t,type Lang} from "../data/portfolioData";
 import {storyData} from "./data";
+import {createStudioSfx,type StudioSfx,type StudioSfxCue} from "./StudioSfx";
+import type {SceneSelectionSource} from "../three/screen-types";
 import {chapters,type Chapter,type StoryOverlayProps,type StoryState,type Theme} from "./types";
 import "./story.css";
 import "./screen-ui.css";
@@ -15,20 +17,83 @@ export function StoryOverlay(props:StoryOverlayProps){
  const [resetKey,setResetKey]=useState(0),[reducedMotion,setReduced]=useState(()=>matchMedia(motionQuery).matches);
  const [request,setRequest]=useState<{chapter:Chapter;key:number}|null>(null),serial=useRef(0),pending=useRef<{chapter:Chapter;key:number}|null>(null);
  const overviewHeading=useRef<HTMLHeadingElement>(null),restoreOverview=useRef(false);
- const jump=useCallback((id:Chapter)=>{const next={chapter:id,key:++serial.current};pending.current=next;setRequest(next);if(id==="overview")setResetKey(k=>k+1)},[]);
+ const audio=useRef<StudioSfx|null>(null),[muted,setMuted]=useState(false),audioEpoch=useRef(0),actionSerial=useRef(0);
+ const audioTimer=useRef(0),navAudio=useRef<{key:number;epoch:number;action:number;unlock:Promise<boolean>}|null>(null);
+ const clearAudioTimer=useCallback(()=>{if(audioTimer.current){window.clearTimeout(audioTimer.current);audioTimer.current=0}},[]);
+ useEffect(()=>{
+  const controller=createStudioSfx();audio.current=controller;setMuted(controller.muted);
+  const visibility=()=>{if(document.hidden){++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current}};
+  document.addEventListener("visibilitychange",visibility);
+  return()=>{document.removeEventListener("visibilitychange",visibility);++audioEpoch.current;clearAudioTimer();navAudio.current=null;audio.current=null;controller.dispose()};
+ },[clearAudioTimer]);
+ const jump=useCallback((id:Chapter,source:SceneSelectionSource|"navigate",trusted:boolean)=>{
+  const silentOverviewReset=!pending.current&&id==="overview"&&chapter==="overview";
+  if(!pending.current&&id===chapter&&id!=="overview")return;
+  clearAudioTimer();navAudio.current=null;++actionSerial.current;
+  const next={chapter:id,key:++serial.current};pending.current=next;setRequest(next);
+  if(id==="overview")setResetKey(k=>k+1);
+  const controller=audio.current;
+  if(silentOverviewReset||!trusted||!controller||controller.muted)return;
+  // This synchronous call runs within the real pointer/key gesture, before
+  // any async camera receipt. Programmatic requests never unlock audio.
+  const epoch=audioEpoch.current,action=actionSerial.current,unlock=controller.unlock();navAudio.current={key:next.key,epoch,action,unlock};
+  void unlock.then(ok=>{
+   if(!ok||audio.current!==controller||audioEpoch.current!==epoch||serial.current!==next.key||actionSerial.current!==action||document.hidden||(id!=="overview"&&pending.current?.key!==next.key))return;
+   const cue=id==="overview"?"back":source==="guide"?"guide":source==="device"?"device":"navigate";
+   controller.play(cue);
+   // Mechanical pick and a short travel texture are sequential, never a
+   // continuous loop. Reduced motion skips the travel texture.
+   if(id!=="overview"&&(source==="guide"||source==="device")&&!reducedMotion){
+    audioTimer.current=window.setTimeout(()=>{
+     audioTimer.current=0;
+     if(audio.current===controller&&audioEpoch.current===epoch&&actionSerial.current===action&&!document.hidden&&pending.current?.key===next.key&&serial.current===next.key)controller.play("navigate");
+    },85);
+   }
+  });
+ },[chapter,reducedMotion,clearAudioTimer]);
  const onArrive=useCallback((key:number,success:boolean)=>{
-  const p=pending.current;if(!p||p.key!==key)return;pending.current=null;setRequest(null);
-  if(success){restoreOverview.current=p.chapter==="overview";setChapter(p.chapter)}
- },[]);
+  const p=pending.current;if(!p||p.key!==key)return;
+  pending.current=null;setRequest(null);clearAudioTimer();
+  const sound=navAudio.current;navAudio.current=null;
+  if(success){
+   restoreOverview.current=p.chapter==="overview";setChapter(p.chapter);
+   if(p.chapter!=="overview"&&sound?.key===key){
+    const cue=p.chapter,controller=audio.current;
+    void sound.unlock.then(ok=>{
+     if(!ok||!controller||audio.current!==controller||audioEpoch.current!==sound.epoch||serial.current!==key||actionSerial.current!==sound.action||document.hidden||controller.muted)return;
+     if(!controller.play(cue)){
+      // An instant reduced-motion receipt may share a 35ms transient
+      // window. Give it one short, cancellable retry rather than stacking.
+      audioTimer.current=window.setTimeout(()=>{audioTimer.current=0;if(audio.current===controller&&audioEpoch.current===sound.epoch&&serial.current===key&&actionSerial.current===sound.action&&!document.hidden)controller.play(cue)},50);
+     }
+    });
+   }
+  }
+ },[clearAudioTimer]);
+ const playAction=useCallback((cue:StudioSfxCue,trusted:boolean)=>{
+  const controller=audio.current;
+  if(!trusted||!controller||controller.muted||pending.current)return;
+  clearAudioTimer();
+  const action=++actionSerial.current,epoch=audioEpoch.current,key=serial.current;
+  void controller.unlock().then(ok=>{if(ok&&audio.current===controller&&audioEpoch.current===epoch&&serial.current===key&&actionSerial.current===action&&!pending.current&&!document.hidden)controller.play(cue)});
+ },[clearAudioTimer]);
+ const toggleMute=(trusted:boolean)=>{
+  const controller=audio.current;if(!controller||!trusted)return;
+  ++audioEpoch.current;clearAudioTimer();navAudio.current=null;++actionSerial.current;
+  const next=!controller.muted;controller.setMuted(next);setMuted(next);
+  // An explicit unmute gesture can unlock the context but is silent itself.
+  if(!next)void controller.unlock();
+ };
  useEffect(()=>{if(!request&&chapter==="overview"&&restoreOverview.current){restoreOverview.current=false;overviewHeading.current?.focus({preventScroll:true})}},[chapter,request]);
  useEffect(()=>{const media=matchMedia(motionQuery),change=()=>setReduced(media.matches);media.addEventListener("change",change);return()=>media.removeEventListener("change",change)},[]);
  const cb=useRef(props.onChapterChange);useEffect(()=>{cb.current=props.onChapterChange});useEffect(()=>{cb.current?.(chapter,progress)},[chapter,progress]);
- const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,resetKey,request,onArrive,goTo:jump,showDetails:jump};
+ const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,resetKey,request,onArrive,goTo:(id,trusted=false)=>jump(id,id==="overview"?"back":"navigate",trusted),showDetails:jump,playAction};
  return <section className="tx-story tx-device-story" data-overview={chapter==="overview"} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
   <header className="tx-bar">
    <h1><a className="tx-brand-home" href="/"><span>{t(PROFILE.fullName,locale)}<small lang="en">BINIO STUDIO</small></span></a></h1>
-   <button className="tx-reset" aria-label={copy.labels.overview} title={copy.labels.overview} onClick={()=>jump("overview")}><Box size={18}/><span>{copy.labels.overview}</span></button>
+   <button className="tx-reset" aria-label={copy.labels.overview} title={copy.labels.overview} onClick={e=>jump("overview","back",e.nativeEvent.isTrusted)}><Box size={18}/><span>{copy.labels.overview}</span></button>
    <select aria-label={copy.localeLabel} value={locale} onChange={e=>{const next=e.target.value as Lang;setLanguage(next);props.onLocaleChange?.(next)}}><option value="vi">VI</option><option value="en">EN</option><option value="ko">KO</option></select>
+   <button type="button" aria-label={muted?copy.unmute:copy.mute} title={muted?copy.unmute:copy.mute} aria-pressed={muted} onClick={e=>toggleMute(e.nativeEvent.isTrusted)}>{muted?<VolumeX size={19}/>:<Volume2 size={19}/>}</button>
    <button aria-label={theme==="dark"?copy.light:copy.dark} onClick={()=>{const next=theme==="dark"?"light":"dark";setMode(next);props.onThemeChange?.(next)}}>{theme==="dark"?<Sun size={19}/>:<Moon size={19}/>}</button>
   </header>
   <main className="tx-screen-layout">
@@ -37,7 +102,7 @@ export function StoryOverlay(props:StoryOverlayProps){
    {request&&<p className="tx-sr-only" role="status">{copy.moving} · {copy.labels[request.chapter]}</p>}
   </main>
   <nav className="tx-nav tx-screen-nav" aria-label={copy.chapter}>
-   {chapters.slice(1).map((id,i)=><button key={id} aria-label={copy.labels[id]} aria-current={chapter===id?"step":undefined} data-travel-target={request?.chapter===id||undefined} onClick={()=>jump(id)}><b>{number(i)}</b><span>{copy.labels[id]}</span></button>)}
+   {chapters.slice(1).map((id,i)=><button key={id} aria-label={copy.labels[id]} aria-current={chapter===id?"step":undefined} data-travel-target={request?.chapter===id||undefined} onClick={e=>jump(id,"navigate",e.nativeEvent.isTrusted)}><b>{number(i)}</b><span>{copy.labels[id]}</span></button>)}
   </nav>
  </section>;
 }

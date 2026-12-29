@@ -5,7 +5,7 @@ export type ScreenSurface={id:ScreenId;center:T.Vector3;right:T.Vector3;up:T.Vec
   width:number;height:number;view:T.Vector3;meshes:Set<T.Object3D>};
 export type PracticalLight={kind:"guide"|"roof"|"interior"|"projector";position:T.Vector3;target:T.Vector3|null;color:T.Color;intensity:number;distance:number;sweepRadius?:number;periodMs?:number};
 export type RoomAsset={root:T.Group;bounds:T.Box3;screens:Map<ScreenId,ScreenSurface>;pickMeshes:T.Mesh[];
-  hitByMesh:Map<T.Object3D,ScreenId>;hitBounds:T.Box3[];
+  hitByMesh:Map<T.Object3D,ScreenId>;hitBounds:T.Box3[];guideMeshes:Set<T.Object3D>;
   roofRotor:T.Object3D|null;rotorOccluders:T.Mesh[];rotationPeriodMs:number;practicals:PracticalLight[];dispose():void};
 /** The GLB owns all room geometry. No old procedural mesh, remote image, or
  * external buffer is loaded alongside it. Embedded textures keep glTF's
@@ -93,7 +93,7 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
         if(clear){screen.view.copy(screen.center).addScaledVector(screen.normal,distance);break}
       }
     }
-    const hitByMesh=new Map<T.Object3D,ScreenId>(),hitBounds:T.Box3[]=[];
+    const hitByMesh=new Map<T.Object3D,ScreenId>(),hitBounds:T.Box3[]=[],guideMeshes=new Set<T.Object3D>();
     for(const screen of screens.values()){
       const box=new T.Box3();
       for(const mesh of screen.meshes){if(pickMeshes.includes(mesh as T.Mesh)){hitByMesh.set(mesh,screen.id);box.union(new T.Box3().setFromObject(mesh))}}
@@ -101,7 +101,7 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
     }
     for(const id of SCREEN_IDS){
       const guide=root.getObjectByName("guide_"+id);if(!guide)continue;
-      guide.traverse(o=>{if(o instanceof T.Mesh&&pickMeshes.includes(o))hitByMesh.set(o,id)});
+      guide.traverse(o=>{if(o instanceof T.Mesh&&pickMeshes.includes(o)){hitByMesh.set(o,id);guideMeshes.add(o)}});
       const box=new T.Box3().setFromObject(guide);if(!box.isEmpty())hitBounds.push(box);
     }
     const rotorOccluders=pickMeshes.filter(o=>!movingMeshes.has(o));
@@ -127,6 +127,6 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
         ...(kind==="projector"?{sweepRadius:metric(raw.sweepRadius,.05,.75,.4),periodMs:metric(raw.rotationPeriodSeconds,10,30,16)*1000}:{})});
     }
     let disposed=false;
-    return{root,bounds,screens,pickMeshes,hitByMesh,hitBounds,roofRotor,rotorOccluders,rotationPeriodMs,practicals,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};
+    return{root,bounds,screens,pickMeshes,hitByMesh,hitBounds,guideMeshes,roofRotor,rotorOccluders,rotationPeriodMs,practicals,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};
   }catch(e){disposeTree(root);throw e}
 }

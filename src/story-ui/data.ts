@@ -10,7 +10,7 @@ export function storyData(locale:Lang){
  };
  return{labels,back:l("Quay lại","Back","뒤로"),cv:l("Xem CV","Resume","이력서"),chapter:l("Khám phá","Explore","탐색"),
   light:l("Bật chế độ sáng","Use light mode","라이트 모드"),dark:l("Bật chế độ tối","Use dark mode","다크 모드"),
-  localeLabel:l("Ngôn ngữ","Language","언어"),scroll:l("Kéo xoay · cuộn thu phóng","Drag to orbit · scroll to zoom","드래그 회전 · 스크롤 확대"),
+  localeLabel:l("Ngôn ngữ","Language","언어"),mute:l("Tắt âm thanh","Mute sound","소리 끄기"),unmute:l("Bật âm thanh","Enable sound","소리 켜기"),scroll:l("Kéo xoay · cuộn thu phóng","Drag to orbit · scroll to zoom","드래그 회전 · 스크롤 확대"),
   moving:l("Đang mở","Opening","열기"),intro:l("Chọn màn hình để khám phá","Choose a screen to explore","화면을 선택해 둘러보세요"),
   view:l("Xem chứng chỉ","View certificate","자격증 보기"),close:l("Đóng","Close","닫기"),
   verify:l("Xác minh","Verify","확인"),

@@ -1,7 +1,7 @@
 import * as T from "three";
 import gsap from "gsap";
 import {loadRoom,type RoomAsset,type ScreenSurface} from "./room-asset";
-import {isScreenId,type ScreenId,type ScreenProjection} from "./screen-types";
+import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
 export type Theme="light"|"dark";
 export interface StoryScene {
  setTheme(theme:Theme):void;
@@ -13,7 +13,7 @@ const clamp=T.MathUtils.clamp;
 const wrap=(n:number)=>((n+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const initialYaw=.22,initialPitch=.12;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
- onFocus:(id:ScreenId|null)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{}):StoryScene|null{
+ onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{}):StoryScene|null{
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -161,15 +161,15 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   Object.assign(view,position(home.clone().add(vectorFor(orbitYaw,orbitPitch))),target(home),up(axis),{fit:0});request()
  }
  function end(e:PointerEvent){if(drag?.id===e.pointerId){drag=undefined;canvas.style.cursor="grab";request()}}
- function pick(e:MouseEvent):ScreenId|null{
+ function pick(e:MouseEvent):{id:ScreenId;source:"guide"|"device"}|null{
   if(!room)return null;const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return null;
   pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(pointer,camera);
   if(!room.hitBounds.some(box=>ray.ray.intersectsBox(box)))return null;
-  const hit=ray.intersectObjects(room.pickMeshes,false)[0];return hit?room.hitByMesh.get(hit.object)??null:null;
+  const hit=ray.intersectObjects(room.pickMeshes,false)[0];if(!hit)return null;const id=room.hitByMesh.get(hit.object);return id?{id,source:room.guideMeshes.has(hit.object)?"guide":"device"}:null;
  }
- function click(e:MouseEvent){if(moved||!room)return;const id=pick(e);if(id!==null)onFocus(id);else if(active!==null)onFocus(null)}
+ function click(e:MouseEvent){if(moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
  function wheel(e:WheelEvent){if(!room||active!==null||pending)return;const zoom=clamp(view.zoom*Math.exp(-e.deltaY*.0015),.85,3.4);if(zoom===view.zoom)return;e.preventDefault();cancel();view.zoom=zoom;request()}
- function escape(e:KeyboardEvent){if(e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null)}
+ function escape(e:KeyboardEvent){if(e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;clearSpin();spinLast=0}
  function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
