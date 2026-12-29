@@ -20,6 +20,14 @@
     {
       "source": "/skills-demo/",
       "destination": "/skills-demo.html"
+    },
+    {
+      "source": "/skills-isometric-demo",
+      "destination": "/skills-isometric-demo.html"
+    },
+    {
+      "source": "/skills-isometric-demo/",
+      "destination": "/skills-isometric-demo.html"
     }
   ]
 }
