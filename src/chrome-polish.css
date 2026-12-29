@@ -71,38 +71,42 @@
 .site-header .header-tools{gap:.38rem}
 .site-header .header-tools select{min-width:52px}
 
-/* A single header invitation: the quiet dark core keeps the white text
-   legible while a gently travelling red/cyan edge signals the 3D experience.
+/* A single header invitation: a rich violet-to-ink gradient keeps white text
+   legible while a luminous traveling red/cyan/indigo edge signals 3D.
    Only one transform animation, no layout-affecting or flashing effect. */
 :root .site-header .studio-entry {
   position:relative;isolation:isolate;overflow:hidden;
   display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
   min-height:44px;padding-inline:clamp(.72rem,.95vw,1.08rem);
   border:0;border-radius:.5rem;color:#fff;
-  background:#7186a9;
+  background:#5772b5;
   box-shadow:none;font-size:.84rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap;
   text-decoration:none;flex:none;
 }
 :root .site-header .studio-entry::before{
   content:"";position:absolute;z-index:-2;left:50%;top:50%;width:160%;aspect-ratio:1;
-  background:conic-gradient(from 0deg,#d35b79 0deg,#eda0af 32deg,#7883a1 96deg,#47bac8 180deg,#8cd1db 220deg,#7186a9 280deg,#d35b79 360deg);
+  background:conic-gradient(from 0deg,#ec527f 0deg,#ff9cbe 28deg,#7867d7 104deg,#527fc7 145deg,#43c8e8 184deg,#a0f0ff 210deg,#5b81db 267deg,#ab61bd 325deg,#ec527f 360deg);
   transform:translate(-50%,-50%) rotate(0deg);
   animation:studio-entry-edge 4.4s linear infinite;
   will-change:transform;pointer-events:none;
 }
 :root .site-header .studio-entry::after{
-  content:"";position:absolute;z-index:-1;inset:1.5px;border-radius:calc(.5rem - 1.5px);
-  background:#394c87;pointer-events:none;transition:background-color .16s ease;
+  content:"";position:absolute;z-index:-1;inset:2px;border-radius:calc(.5rem - 2px);
+  background:linear-gradient(112deg,#583d88 0%,#3f4e8e 55%,#295a76 100%);
+  pointer-events:none;
 }
 :root[data-theme=light] .site-header .studio-entry{
-  background:#52658c;box-shadow:none;color:#fff;
+  background:#536eb1;box-shadow:none;color:#fff;
+}
+:root[data-theme=light] .site-header .studio-entry::before{
+  background:conic-gradient(from 0deg,#d83d75 0deg,#fa7fa4 28deg,#7759d0 104deg,#476ebc 145deg,#159bc4 184deg,#72d9ed 210deg,#5979cf 267deg,#b34d9b 325deg,#d83d75 360deg);
 }
 :root[data-theme=light] .site-header .studio-entry::after{
-  background:#243264;
+  background:linear-gradient(112deg,#512b86 0%,#39458d 55%,#245479 100%);
 }
-:root .site-header .studio-entry:hover,:root[data-theme=light] .site-header .studio-entry:hover{color:#fff;background:#7186a9}
-:root .site-header .studio-entry:hover::after{background:#465b9d}
-:root[data-theme=light] .site-header .studio-entry:hover::after{background:#354780}
+:root .site-header .studio-entry:hover,:root[data-theme=light] .site-header .studio-entry:hover{color:#fff}
+:root .site-header .studio-entry:hover::after{background:linear-gradient(112deg,#67489a 0%,#4b5b9e 55%,#326987 100%)}
+:root[data-theme=light] .site-header .studio-entry:hover::after{background:linear-gradient(112deg,#61389a 0%,#47549c 55%,#2b607e 100%)}
 :root .site-header .studio-entry svg{transform:none;transition:none}
 :root .site-header .studio-entry:focus-visible{outline:2px solid var(--accent-signal);outline-offset:3px}
 .studio-entry svg{width:16px;height:16px;flex:none}
