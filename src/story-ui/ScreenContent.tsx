@@ -49,6 +49,8 @@ const projectSprites=[
   ["............","............",".......11...","....11.11...","....12121...","...121121...","..11121211..",".12.1112.21.",".12..1.2.21.",".12....2.21.","..11....11..","............"],
   ["............", ".....11.....", "....1221....", "...122221...", "..12222221..", ".1111111111.", ".1222222221.", ".1233333321.", ".1232222321.", ".1233333321.", ".1111111111.", "............"],
 ] as const;
+// Portfolio order chosen by complexity; stable original indices retain their sprites.
+const projectOrder=[8,6,7,0,3,5,4,1,2] as const;
 const projectPixelPalette=["#e7f4ff","#b8d3ec","#6ef0cd"] as const;
 function ProjectPixelIcon({index}:{index:number}){
  const rows=projectSprites[index];if(!rows)return null;
@@ -61,6 +63,25 @@ function ProjectPixelIcon({index}:{index:number}){
  </svg>;
 }
 const stageArt=(id:string)=>"/images/story-ui/"+id+".webp";
+
+// Existing JourneySection chapter facts; shown here without importing the Remotion runtime.
+const stageDetails={
+ "seoul-study":[
+      { label: { vi: "Kwangwoon Univ", en: "Kwangwoon Univ", ko: "광운대학교" }, detail: { vi: "Chuyên ngành Kỹ thuật Máy tính", en: "Computer Engineering degree", ko: "컴퓨터공학 전공" } },
+      { label: { vi: "TOPIK 5 · EN B1", en: "TOPIK 5 · EN B1", ko: "TOPIK 5 · EN B1" }, detail: { vi: "Giao tiếp đa ngôn ngữ", en: "Bilingual communication readiness", ko: "한국어와 영어 활용 역량" } },
+      { label: { vi: "Data & Logic", en: "Data & Logic", ko: "데이터 및 논리" }, detail: { vi: "Tư duy xử lý dữ liệu bài bản", en: "Structured analytical mindset", ko: "체계적인 데이터 분석 사고" } },
+ ],
+ "seoul-fullstack":[
+      { label: { vi: "Web UI", en: "Web UI", ko: "웹 UI" }, detail: { vi: "Xây giao diện & chức năng web", en: "Built web interfaces and features", ko: "웹 인터페이스와 기능 구현" } },
+      { label: { vi: "SQL & API", en: "SQL & API", ko: "SQL 및 API" }, detail: { vi: "Kết nối dữ liệu & tích hợp API", en: "Connected databases and integrated APIs", ko: "데이터베이스 연동 및 API 통합" } },
+      { label: { vi: "n8n × Excel", en: "n8n × Excel", ko: "n8n × Excel" }, detail: { vi: "Tự động hóa tác vụ lặp lại", en: "Automated repeated workflows", ko: "반복 업무 자동화" } },
+ ],
+ "ciic-admin":[
+      { label: { vi: "Hồ sơ & Hóa đơn", en: "Records & Invoices", ko: "서류 및 청구서" }, detail: { vi: "Quản lý dữ liệu trên Workspace", en: "Records and invoices in Workspace", ko: "Workspace 기반 서류 및 데이터 관리" } },
+      { label: { vi: "n8n & AI Agent", en: "n8n & AI Agent", ko: "n8n 및 AI 에이전트" }, detail: { vi: "Tự động tổng hợp báo cáo nhanh", en: "Automated reporting with AI", ko: "AI 기반 보고서 자동화" } },
+      { label: { vi: "Canva & Video", en: "Canva & Video", ko: "Canva 및 영상" }, detail: { vi: "Ấn phẩm văn phòng & chỉnh sửa bằng CapCut", en: "Office collateral and basic CapCut edits", ko: "사무 문서 및 CapCut 영상 편집" } },
+ ]
+};
 const toolIcons={about:Terminal,experience:Film,skills:ChartNoAxesCombined,projects:Grid2X2,certificates:Layers3,contact:Monitor};
 const toolNames={about:"CRT / PROFILE",experience:"EDITOR / TIMELINE",skills:"SKILL MATRIX",projects:"PIXEL LAB / APPS",certificates:"CERTIFICATE DISPENSER",contact:"BINIO STUDIO"};
 export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,onEntry}:Props){
@@ -77,6 +98,8 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
   const timer=window.setTimeout(()=>setTerminalReady(true),1520);
   return()=>window.clearTimeout(timer);
  },[id,mapped,reducedMotion,terminalReady]);
+ const [skillVisible,setSkillVisible]=useState(true);
+ useEffect(()=>{if(id!=="skills")return;const update=()=>setSkillVisible(!document.hidden);update();document.addEventListener("visibilitychange",update);return()=>document.removeEventListener("visibilitychange",update)},[id]);
  const showMenu=id==="certificates"&&mapped&&!reducedMotion&&!vendingReady;
  useEffect(()=>{
   if(id!=="certificates")return;
@@ -107,16 +130,20 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
    {id==="experience"&&<div className="tx-editor-content">
     <div className="tx-editor-workspace"><div className="tx-editor-preview">
      <div className="tx-editor-windowbar"><span><Monitor size={14} aria-hidden="true"/>{l("Khung xem","Preview","미리 보기")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
-     <div className="tx-editor-stage tx-editor-image-stage"><img className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/><div className="tx-editor-caption"><p className="tx-device-kicker">{stage.period}</p><h3>{t(stage.role,locale)}</h3><p>{t(stage.organization,locale)}</p><span><Globe2 size={14} aria-hidden="true"/> {t(stage.location,locale)}</span></div></div>
-    </div><div className="tx-editor-bin"><div className="tx-editor-windowbar"><span><FolderOpen size={14} aria-hidden="true"/>{l("Cột mốc","Chapters","주요 단계")}</span><span>{stages.length}</span></div><ol>{stages.map((v,i)=><li key={v.id}><button type="button" aria-pressed={stageIndex===i} onClick={e=>{if(stageIndex!==i){onAction("experience",e.nativeEvent.isTrusted);setStageIndex(i)}}}><span className="tx-editor-thumb" aria-hidden="true"><img src={stageArt(v.id)} alt="" decoding="async"/></span><span><strong>{t(v.role,locale)}</strong><small>{v.period}</small></span><ChevronRight aria-hidden="true" size={15}/></button></li>)}</ol></div></div>
+     <div className="tx-editor-stage tx-editor-image-stage"><img className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/></div>
+    </div><div className="tx-editor-bin tx-editor-info"><div className="tx-editor-windowbar"><span><FolderOpen size={14} aria-hidden="true"/>{l("Thông tin","Details","상세 정보")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
+     <div className="tx-editor-caption" aria-live="polite" aria-atomic="true">
+      <p className="tx-device-kicker">{stage.period}</p><h3>{t(stage.role,locale)}</h3><p>{t(stage.organization,locale)}</p><span><Globe2 size={14} aria-hidden="true"/> {t(stage.location,locale)}</span>
+      <ul className="tx-editor-facts">{stageDetails[stage.id as keyof typeof stageDetails]?.map(card=><li key={card.label.en}><strong>{t(card.label,locale)}</strong><p>{t(card.detail,locale)}</p></li>)}</ul>
+     </div></div></div>
     <div className="tx-editor-sequence" style={{"--editor-playhead":((stageIndex+.5)/stages.length*100)+"%"} as CSSProperties}><div className="tx-editor-windowbar"><span><Layers3 size={15} aria-hidden="true"/>{l("Dòng thời gian","Timeline","타임라인")}</span><span>{l("Theo cột mốc","By chapter","단계별")}</span></div><div className="tx-editor-ruler" aria-hidden="true">{stages.map((v,i)=><span key={v.id} data-active={i===stageIndex}>{String(i+1).padStart(2,"0")}</span>)}<i className="tx-editor-playhead"/></div><div className="tx-editor-tracks"><span className="tx-track-label" aria-hidden="true">V1</span>{stages.map((v,i)=><button key={v.id} type="button" aria-label={t(v.role,locale)+" · "+v.period} aria-pressed={stageIndex===i} onClick={e=>{if(stageIndex!==i){onAction("experience",e.nativeEvent.isTrusted);setStageIndex(i)}}}><strong>{t(v.role,locale)}</strong><small>{v.period}</small></button>)}</div></div>
    </div>}
    {id==="skills"&&<div className="tx-skill-player">
     <div className="tx-skill-track-strip" role="group" aria-label={l("Nhóm kỹ năng","Skill categories","기술 분야")}>{SKILL_GROUPS.map((group,i)=><button key={group.id} type="button" aria-pressed={i===skillIndex} aria-label={t(group.title,locale)} onClick={e=>{if(i!==skillIndex){onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i)}}}>{String(i+1).padStart(2,"0")}</button>)}</div>
-    <div className="tx-skill-player-body"><div className="tx-skill-record" aria-hidden="true"><div className="tx-skill-record-disc"><img src={stageArt(SKILL_GROUPS[skillIndex].id)} alt="" decoding="async"/></div></div><div className="tx-skill-player-copy"><p className="tx-device-kicker">{l("NHÓM KỸ NĂNG","SKILL TRACK","기술 트랙")} {String(skillIndex+1).padStart(2,"0")}</p><h3>{t(SKILL_GROUPS[skillIndex].title,locale)}</h3><div className="tx-skill-tile-tags">{(SKILL_GROUPS[skillIndex].itemLabels??SKILL_GROUPS[skillIndex].items.map(item=>({vi:item,en:item,ko:item}))).map((item,i)=><span key={i}>{t(item,locale)}</span>)}</div></div></div>
+    <div className="tx-skill-player-body"><div className="tx-skill-record" aria-hidden="true"><div className="tx-skill-vinyl-sleeve"><div className="tx-skill-vinyl-disc" data-animate={!reducedMotion&&mapped} data-visible={skillVisible}><span className="tx-skill-vinyl-label"/></div><div className="tx-skill-vinyl-cover"><img src={stageArt(SKILL_GROUPS[skillIndex].id)} alt="" decoding="async"/></div></div></div><div className="tx-skill-player-copy"><p className="tx-device-kicker">{l("NHÓM KỸ NĂNG","SKILL TRACK","기술 트랙")} {String(skillIndex+1).padStart(2,"0")}</p><h3>{t(SKILL_GROUPS[skillIndex].title,locale)}</h3><div className="tx-skill-tile-tags">{(SKILL_GROUPS[skillIndex].itemLabels??SKILL_GROUPS[skillIndex].items.map(item=>({vi:item,en:item,ko:item}))).map((item,i)=><span key={i}>{t(item,locale)}</span>)}</div></div></div>
     <div className="tx-skill-player-controls"><button type="button" aria-label={l("Nhóm trước","Previous group","이전 분야")} onClick={e=>{onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i=>(i+SKILL_GROUPS.length-1)%SKILL_GROUPS.length)}}><SkipBack aria-hidden="true"/></button><div className="tx-skill-wave" aria-hidden="true">{[.4,.65,.9,.5,.78,.35,.92,.55,.7,.4,.8,.6].map((height,i)=><i key={i} style={{"--wave-level":height} as CSSProperties}/>)}</div><span className="tx-skill-track-counter">{skillIndex+1} / {SKILL_GROUPS.length}</span><button type="button" aria-label={l("Nhóm tiếp theo","Next group","다음 분야")} onClick={e=>{onAction("skills",e.nativeEvent.isTrusted);setSkillIndex(i=>(i+1)%SKILL_GROUPS.length)}}><SkipForward aria-hidden="true"/></button></div>
    </div>}
-   {id==="projects"&&<div className="tx-project-list"><div className="tx-app-catalog-heading"><p className="tx-device-kicker">{l("Ứng dụng cá nhân","Personal apps","개인 앱")}</p><span>{PROJECTS.length} {l("dự án","projects","프로젝트")}<span className="tx-sr-only"> · {l("3 ô dự án tương lai","3 future project slots","향후 프로젝트 슬롯 3개")}</span></span></div><div className="tx-arcade-app-grid">{PROJECTS.map((item,i)=><article key={item.name}><span className="tx-app-icon" data-project={i} aria-hidden="true"><ProjectPixelIcon index={i}/></span><div><h3>{item.name}</h3><p>{t(item.desc,locale)}</p></div></article>)}{[0,1,2].map(i=><article key={"future-"+i} className="tx-project-placeholder" aria-hidden="true"><span className="tx-app-icon" aria-hidden="true"><svg viewBox="0 0 12 12" shapeRendering="crispEdges" focusable="false"><path fill="currentColor" d="M5 2h2v3h3v2H7v3H5V7H2V5h3z"/></svg></span><div><h3>{l("Đang phát triển","Coming soon","개발 중")}</h3><p>{l("Ô dự án trống","Future slot","빈 프로젝트 슬롯")}</p></div></article>)}</div></div>}
+   {id==="projects"&&<div className="tx-project-list"><div className="tx-app-catalog-heading"><p className="tx-device-kicker">{l("Ứng dụng cá nhân","Personal apps","개인 앱")}</p><span>{PROJECTS.length} {l("dự án","projects","프로젝트")}<span className="tx-sr-only"> · {l("3 ô dự án tương lai","3 future project slots","향후 프로젝트 슬롯 3개")}</span></span></div><div className="tx-arcade-app-grid">{projectOrder.map(i=>{const item=PROJECTS[i];return <article key={item.name}><span className="tx-app-icon" data-project={i} aria-hidden="true"><ProjectPixelIcon index={i}/></span><div><h3>{item.name}</h3><p>{t(item.desc,locale)}</p></div></article>})}{[0,1,2].map(i=><article key={"future-"+i} className="tx-project-placeholder" aria-hidden="true"><span className="tx-app-icon" aria-hidden="true"><svg viewBox="0 0 12 12" shapeRendering="crispEdges" focusable="false"><path fill="currentColor" d="M5 2h2v3h3v2H7v3H5V7H2V5h3z"/></svg></span><div><h3>{l("Đang phát triển","Coming soon","개발 중")}</h3><p>{l("Ô dự án trống","Future slot","빈 프로젝트 슬롯")}</p></div></article>)}</div></div>}
    {id==="certificates"&&<div className="tx-juice-frame">
     <div className="tx-juice-header"><span className="tx-juice-brand">BYTE <b>JUICE</b><i aria-hidden="true"/></span><div><span>{showMenu?"FRESH DRINKS":l("Chọn chứng chỉ","Choose certificate","자격증 선택")}</span><small>{showMenu?"MENU":<>{CERTIFICATES.length} {l("mục","items","항목")}</>}</small></div></div>
     {showMenu?<div className="tx-juice-standby" aria-hidden="true"><div className="tx-juice-menu-grid">{["CITRUS","BERRY","MILK","MINT","PEACH","SODA","GRAPE","APPLE","COCOA"].map((name,i)=><div key={name}><StandbyDrink index={i} code={String(i+1).padStart(2,"0")}/><strong>{name}</strong></div>)}</div></div>:<div className="tx-certificate-list tx-juice-selector"><div className="tx-juice-grid">{CERTIFICATES.map((cert,i)=>{const code=String.fromCharCode(65+Math.floor(i/2))+(i%2+1);return <button key={cert.id} type="button" aria-label={copy.view+" · "+cert.title} onClick={e=>{onAction("certificates",e.nativeEvent.isTrusted);setCertificate(cert)}}><span className="tx-juice-slot">{code}</span><img className="tx-juice-certificate-thumb" src={cert.imageUrl} alt="" loading="lazy" decoding="async"/><strong>{certificateLabels[cert.id]??cert.title}</strong><small>{t(cert.category,locale)}</small><span className="tx-juice-action">{l("Xem","View","보기")}<ChevronRight size={11} aria-hidden="true"/></span></button>})}</div></div>}

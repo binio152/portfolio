@@ -333,9 +333,9 @@
 .tx-gate-mark{width:72px;height:72px;display:grid;place-items:center;border:2px solid var(--gate-cyan);color:var(--gate-cyan);position:relative;box-shadow:4px 4px 0 var(--gate-pink)}
 .tx-gate-mark:after{content:"";position:absolute;width:11px;height:11px;border:2px solid var(--gate-pink);right:-7px;top:-7px;background:#101219}
 .tx-gate-kicker{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#aebbc8}
-.tx-gate-card h2{font:900 clamp(28px,4vw,46px)/1 ui-monospace,monospace;letter-spacing:-.07em;text-shadow:-1px 0 var(--gate-pink),1px 0 var(--gate-cyan)}
+.tx-gate-card h2{font:900 clamp(28px,4vw,46px)/1 ui-monospace,monospace;letter-spacing:-.02em;text-shadow:-2px 0 var(--gate-pink),2px 0 var(--gate-cyan)}
 @media(prefers-reduced-motion:no-preference){.tx-device-viewport[data-status=loading] .tx-gate-card h2{animation:tx-gate-title-glitch 4s linear infinite}}
-@keyframes tx-gate-title-glitch{0%,95.8%,100%{transform:translateX(0);text-shadow:-1px 0 var(--gate-pink),1px 0 var(--gate-cyan)}97%{transform:translateX(1px);text-shadow:-3px 0 var(--gate-pink),2px 0 var(--gate-cyan)}98.4%{transform:translateX(-1px);text-shadow:-2px 0 var(--gate-pink),3px 0 var(--gate-cyan)}}
+@keyframes tx-gate-title-glitch{0%,95.8%,100%{transform:translateX(0);text-shadow:-2px 0 var(--gate-pink),2px 0 var(--gate-cyan)}97%{transform:translateX(1px);text-shadow:-4px 0 var(--gate-pink),3px 0 var(--gate-cyan)}98.4%{transform:translateX(-1px);text-shadow:-3px 0 var(--gate-pink),4px 0 var(--gate-cyan)}}
 .tx-gate-card .tx-gate-status{color:#cfdae0;font-size:14px;min-height:22px}
 .tx-gate-action{display:grid;place-items:center;width:100%;min-height:52px}
 .tx-gate-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:48px;font:700 13px ui-monospace,monospace;color:var(--gate-cyan)}
@@ -546,3 +546,47 @@
 .tx-studio-gate .tx-gate-retry,.tx-fallback-retry{border:1px solid #70eee9;background:#101219;color:#cdeff0;font:700 12px/1.3 system-ui,sans-serif;padding:9px 13px;min-height:40px;cursor:pointer}
 .tx-studio-gate .tx-gate-retry:hover,.tx-fallback-retry:hover{background:#234047}
 .tx-fallback-retry{position:absolute;z-index:4;top:12px;left:12px;box-shadow:0 2px 16px #0009}
+
+/* Native editor: still frame only on the left, selected chapter metadata and
+   established journey facts on the right. Timeline is the sole selector. */
+.tx-native-screen[data-screen=experience] .tx-editor-image-stage{grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden;background:#151923}
+.tx-native-screen[data-screen=experience] .tx-editor-scene-art{background:#151923;object-fit:contain}
+.tx-editor-info{min-height:0;overflow:hidden}
+.tx-editor-info .tx-editor-caption{flex:1;min-height:0;overflow:auto;padding:clamp(9px,1.4cqw,22px)}
+.tx-editor-info .tx-editor-caption h3{font-size:clamp(16px,2.2cqw,28px);margin:0 0 6px}
+.tx-editor-info .tx-editor-caption>p:not(.tx-device-kicker),.tx-editor-info .tx-editor-caption>span{margin-bottom:6px}
+.tx-editor-facts{list-style:none;margin:clamp(8px,1.4cqw,18px) 0 0;padding:0;display:grid;gap:clamp(5px,.7cqw,10px)}
+.tx-editor-facts li{border-top:1px solid #526178;padding-top:clamp(5px,.8cqw,10px)}
+.tx-editor-facts strong{display:block;color:#c2d4ff;font-size:clamp(11px,1.42cqw,17px);line-height:1.25}
+.tx-editor-facts p{font-size:clamp(11px,1.3cqw,16px);line-height:1.32;color:#d4dcf1;margin:3px 0 0}
+@container(max-width:650px){.tx-native-screen[data-screen=experience] .tx-editor-image-stage{min-height:150px;aspect-ratio:3/1}.tx-editor-info .tx-editor-caption{overflow:visible}}
+@container(max-width:1100px) and (min-width:651px){
+ .tx-editor-workspace{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ .tx-editor-info .tx-editor-caption{padding:clamp(7px,1cqw,11px)}
+ .tx-editor-info .tx-editor-caption h3{font-size:clamp(15px,1.95cqw,22px);margin-bottom:3px}
+ .tx-editor-info .tx-editor-caption>p:not(.tx-device-kicker),.tx-editor-info .tx-editor-caption>span{font-size:clamp(10px,1.34cqw,14px);margin-bottom:3px}
+ .tx-editor-facts{margin-top:6px;gap:3px}
+ .tx-editor-facts li{padding-top:3px}
+ .tx-editor-facts strong,.tx-editor-facts p{font-size:clamp(10px,1.22cqw,13px);line-height:1.21}
+ .tx-editor-facts p{margin-top:1px}
+}
+
+/* Stationary rectangular artwork sleeve, with an exposed revolving vinyl
+   behind it. No timer/audio transport; only the decorative disc can rotate. */
+.tx-skill-player-body{grid-template-columns:minmax(0,48%) minmax(0,1fr)}
+.tx-skill-record{overflow:hidden}
+.tx-skill-vinyl-sleeve{position:relative;isolation:isolate;width:min(100%,78cqh);aspect-ratio:1.68;max-width:510px}
+.tx-skill-vinyl-disc{position:absolute;z-index:0;right:0;top:50%;width:57%;aspect-ratio:1;border-radius:50%;transform:translateY(-50%);background:repeating-radial-gradient(circle,#0b1217 0 2px,#304047 3px 3.7px,#132027 5px 8px);border:1px solid #76969f;box-shadow:0 6px 20px #050c1388;display:grid;place-items:center}
+.tx-skill-vinyl-disc[data-animate=true]{animation:tx-vinyl-spin 18s linear infinite}
+.tx-skill-vinyl-disc:after{content:"";position:absolute;inset:47%;border-radius:50%;background:#0d252e;border:1px solid #bde2df}
+.tx-skill-vinyl-label{display:block;width:36%;height:36%;border:2px solid #c7e4e4;border-radius:50%;background:conic-gradient(from 10deg,#98c8c6 0 105deg,#e0b582 105deg 136deg,#98c8c6 136deg 300deg,#658a92 300deg 330deg,#98c8c6 330deg)}
+.tx-skill-vinyl-cover{position:absolute;z-index:1;left:0;top:12%;bottom:12%;width:73%;border-radius:5px;border:1px solid #9fced3;background:#314e5e;box-shadow:4px 6px 18px #0a182788;overflow:hidden}
+.tx-native-screen .tx-skill-vinyl-cover img{position:static;inset:auto;display:block;width:100%;height:100%;object-fit:cover}
+@keyframes tx-vinyl-spin{from{transform:translateY(-50%) rotate(0deg)}to{transform:translateY(-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.tx-skill-vinyl-disc[data-animate=true]{animation:none}}
+@container(max-width:650px){.tx-skill-player-body{grid-template-columns:42% minmax(0,1fr)}}
+
+.tx-skill-vinyl-disc[data-visible=false]{animation-play-state:paused}
+/* Keep the Skills display fixed even on arrival: only the exposed
+   disc moves, not the common screen-entry translation. */
+.tx-native-screen[data-screen=skills][data-entry-animated=true]>.tx-device-scroll{animation:none}
