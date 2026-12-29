@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {SCREEN_IDS,type ScreenId} from "./screen-types";
 export type ScreenSurface={id:ScreenId;center:T.Vector3;right:T.Vector3;up:T.Vector3;normal:T.Vector3;
   width:number;height:number;view:T.Vector3;meshes:Set<T.Object3D>};
-export type PracticalLight={kind:"guide"|"roof"|"interior";position:T.Vector3;target:T.Vector3|null;color:T.Color;intensity:number;distance:number};
+export type PracticalLight={kind:"guide"|"roof"|"interior"|"projector";position:T.Vector3;target:T.Vector3|null;color:T.Color;intensity:number;distance:number;sweepRadius?:number;periodMs?:number};
 export type RoomAsset={root:T.Group;bounds:T.Box3;screens:Map<ScreenId,ScreenSurface>;pickMeshes:T.Mesh[];
   hitByMesh:Map<T.Object3D,ScreenId>;hitBounds:T.Box3[];
   roofRotor:T.Object3D|null;rotorOccluders:T.Mesh[];rotationPeriodMs:number;practicals:PracticalLight[];dispose():void};
@@ -47,7 +47,9 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
     const vector=(v:unknown,name:string)=>{if(!Array.isArray(v)||v.length!==3||!v.every(n=>typeof n==="number"&&Number.isFinite(n)))throw Error("Invalid screen vector "+name);return new T.Vector3(...v)};
     const screens=new Map<ScreenId,ScreenSurface>();
     for(const id of SCREEN_IDS){
-      const node=root.getObjectByName("screen_"+id),viewNode=root.getObjectByName("view_"+id);
+      // Projects lives on the arcade display. The portrait monitor is decorative.
+      const physical=id==="projects"?"arcade":id;
+      const node=root.getObjectByName("screen_"+physical),viewNode=root.getObjectByName("view_"+physical);
       if(!node||!viewNode)throw Error("Missing authored screen "+id);
       const center=node.getWorldPosition(new T.Vector3()),right=vector(node.userData.right,id+" right"),up=vector(node.userData.up,id+" up"),normal=vector(node.userData.normal,id+" normal");
       const w=node.userData.width,h=node.userData.height;
@@ -97,29 +99,32 @@ export async function loadRoom(url:string,signal:AbortSignal):Promise<RoomAsset>
       for(const mesh of screen.meshes){if(pickMeshes.includes(mesh as T.Mesh)){hitByMesh.set(mesh,screen.id);box.union(new T.Box3().setFromObject(mesh))}}
       if(!box.isEmpty())hitBounds.push(box);
     }
-    for(const [name,id] of [["guide_experience","experience"],["guide_projects","projects"],["guide_skills","skills"]] as const){
-      const guide=root.getObjectByName(name);if(!guide)continue;
+    for(const id of SCREEN_IDS){
+      const guide=root.getObjectByName("guide_"+id);if(!guide)continue;
       guide.traverse(o=>{if(o instanceof T.Mesh&&pickMeshes.includes(o))hitByMesh.set(o,id)});
       const box=new T.Box3().setFromObject(guide);if(!box.isEmpty())hitBounds.push(box);
     }
     const rotorOccluders=pickMeshes.filter(o=>!movingMeshes.has(o));
     const rotationPeriodMs=metric(roofRotor?.userData.rotationPeriodSeconds,6,60,12)*1000;
-    // Four small authored practicals maximum; no inferred lights if the
+    // Five small authored practicals maximum; no inferred lights if the
     // artist has not provided a fixture anchor. No shadow-map allocation.
     const practicals:PracticalLight[]=[];
-    for(const [name,kind] of [["light_guide","guide"],["light_roof","roof"],["light_interior","interior"],["light_interior_shelf","interior"]] as const){
+    for(const [name,kind] of [["light_guide","guide"],["light_roof","roof"],["light_interior","interior"],["light_interior_shelf","interior"],["light_projector","projector"]] as const){
       const anchor=root.getObjectByName(name);
       if(!anchor)continue;
       const pos=anchor.getWorldPosition(new T.Vector3()),raw=anchor.userData;
       if(![pos.x,pos.y,pos.z].every(Number.isFinite))continue;
-      const fallback=kind==="roof"?"#9bdcff":kind==="guide"?"#e0f4ed":"#ffe6ce";
+      const fallback=kind==="projector"?"#77ddff":kind==="roof"?"#9bdcff":kind==="guide"?"#e0f4ed":"#ffe6ce";
       const color=new T.Color(typeof raw.color==="string"&&/^#[0-9a-f]{6}$/i.test(raw.color)?raw.color:fallback);
       if(Array.isArray(raw.color)&&raw.color.length===3&&raw.color.every((n:unknown)=>typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=1))color.setRGB(raw.color[0],raw.color[1],raw.color[2],T.SRGBColorSpace);
       const validVector=(v:unknown):v is number[]=>Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==="number"&&Number.isFinite(n));
       const direction=validVector(raw.direction)?new T.Vector3(raw.direction[0],raw.direction[1],raw.direction[2]):null;
       const aim=validVector(raw.target)?new T.Vector3(raw.target[0],raw.target[1],raw.target[2]):direction&&direction.lengthSq()>.001?pos.clone().add(direction.normalize()):null;
-      practicals.push({kind,position:pos,target:aim&&aim.distanceTo(pos)>.05?aim:null,color,
-        intensity:metric(raw.intensity,.3,10,kind==="interior"?5:3),distance:metric(raw.distance,.8,4,kind==="interior"?3:2)});
+      const target=aim&&aim.distanceTo(pos)>.05?aim:null;
+      if(kind==="projector"&&!target)continue;
+      practicals.push({kind,position:pos,target,color,
+        intensity:metric(raw.intensity,.3,10,kind==="interior"?5:3),distance:metric(raw.distance,.8,4,kind==="interior"?3:2),
+        ...(kind==="projector"?{sweepRadius:metric(raw.sweepRadius,.05,.75,.4),periodMs:metric(raw.rotationPeriodSeconds,10,30,16)*1000}:{})});
     }
     let disposed=false;
     return{root,bounds,screens,pickMeshes,hitByMesh,hitBounds,roofRotor,rotorOccluders,rotationPeriodMs,practicals,dispose(){if(!disposed){disposed=true;disposeTree(root)}}};

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ArrowUpRight,Box,Moon,Mouse,Sun} from "lucide-react";
+import {Box,Moon,Sun} from "lucide-react";
 import {PROFILE,t,type Lang} from "../data/portfolioData";
 import {storyData} from "./data";
 import {chapters,type Chapter,type StoryOverlayProps,type StoryState,type Theme} from "./types";
@@ -26,19 +26,17 @@ export function StoryOverlay(props:StoryOverlayProps){
  const state:StoryState={chapter,index,progress,locale,theme,reducedMotion,resetKey,request,onArrive,goTo:jump,showDetails:jump};
  return <section className="tx-story tx-device-story" data-overview={chapter==="overview"} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
   <header className="tx-bar">
-   <h1><span>{t(PROFILE.fullName,locale)}<small lang="en">BINIO STUDIO</small></span></h1>
+   <h1><a className="tx-brand-home" href="/"><span>{t(PROFILE.fullName,locale)}<small lang="en">BINIO STUDIO</small></span></a></h1>
    <button className="tx-reset" aria-label={copy.labels.overview} title={copy.labels.overview} onClick={()=>jump("overview")}><Box size={18}/><span>{copy.labels.overview}</span></button>
    <select aria-label={copy.localeLabel} value={locale} onChange={e=>{const next=e.target.value as Lang;setLanguage(next);props.onLocaleChange?.(next)}}><option value="vi">VI</option><option value="en">EN</option><option value="ko">KO</option></select>
    <button aria-label={theme==="dark"?copy.light:copy.dark} onClick={()=>{const next=theme==="dark"?"light":"dark";setMode(next);props.onThemeChange?.(next)}}>{theme==="dark"?<Sun size={19}/>:<Moon size={19}/>}</button>
-   <a className="tx-cv" href={PROFILE.cvUrl} target="_blank" rel="noreferrer">{copy.cv}<ArrowUpRight size={17}/></a>
   </header>
   <main className="tx-screen-layout">
    {typeof props.scene==="function"?props.scene(state):props.scene}
-   {!request&&chapter==="overview"&&<div className="tx-overview-intro"><h2 ref={overviewHeading} tabIndex={-1}>{copy.intro}</h2></div>}
-   {request&&<p className="tx-screen-travel" role="status">{copy.moving} · {copy.labels[request.chapter]}</p>}
+   {!request&&chapter==="overview"&&<div className="tx-sr-only"><h2 ref={overviewHeading} tabIndex={-1}>{copy.intro}</h2></div>}
+   {request&&<p className="tx-sr-only" role="status">{copy.moving} · {copy.labels[request.chapter]}</p>}
   </main>
   <nav className="tx-nav tx-screen-nav" aria-label={copy.chapter}>
-   <span className="tx-hint"><Mouse size={17}/>{copy.scroll}</span>
    {chapters.slice(1).map((id,i)=><button key={id} aria-label={copy.labels[id]} aria-current={chapter===id?"step":undefined} data-travel-target={request?.chapter===id||undefined} onClick={()=>jump(id)}><b>{number(i)}</b><span>{copy.labels[id]}</span></button>)}
   </nav>
  </section>;

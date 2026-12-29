@@ -22,9 +22,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.00075;key.shadow.normalBias=.033;scene.add(ambient,key,key.target,rim);
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
  const practicalLights:{light:T.PointLight|T.SpotLight;base:number}[]=[];let currentTheme:Theme="light";
+ let projector:{light:T.SpotLight;target:T.Vector3;color:T.Color;radius:number;period:number}|undefined;const violet=new T.Color("#b58bff");
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
- let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true;
- let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false;
+ let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0;
+ let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
  const home=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3(),spinProjection=new T.Vector3();
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
@@ -36,20 +37,38 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function clearSpin(){if(spinTimer){clearTimeout(spinTimer);spinTimer=0}}
  function request(dirty=true){if(dirty)projectionDirty=true;clearSpin();if(!raf&&room&&inView&&!document.hidden&&!lost&&!disposed)raf=requestAnimationFrame(render)}
  function clearProjection(){if(projectionKey){projectionKey="";onProjection(null)}}
- function settle(ok:boolean){const done=pending;pending=undefined;complete=false;if(ok)committed=active;else active=committed;done?.(ok)}
+ function settle(ok:boolean){if(navigationTimer){clearTimeout(navigationTimer);navigationTimer=0}const done=pending;pending=undefined;complete=false;if(ok)committed=active;else active=committed;done?.(ok)}
  function cancel(){tween?.kill();tween=undefined;clearProjection();settle(false)}
- function updateRotor(){
-  rotorVisible=false;if(!room?.roofRotor||active!==null)return;
-  room.roofRotor.getWorldPosition(world);spinProjection.copy(world).project(camera);
-  if(Math.abs(spinProjection.x)>=1.05||Math.abs(spinProjection.y)>=1.05||Math.abs(spinProjection.z)>=1)return;
+ function pointVisible(point:T.Vector3,epsilon=.15){
+  spinProjection.copy(point).project(camera);
+  if(Math.abs(spinProjection.x)>=1.05||Math.abs(spinProjection.y)>=1.05||Math.abs(spinProjection.z)>=1)return false;
   pointer.set(spinProjection.x,spinProjection.y);ray.setFromCamera(pointer,camera);
-  const distance=ray.ray.direction.dot(world.sub(ray.ray.origin)),hit=ray.intersectObjects(room.rotorOccluders,false)[0];
-  rotorVisible=!hit||hit.distance>=distance-.15;
+  const distance=ray.ray.direction.dot(world.copy(point).sub(ray.ray.origin)),hit=ray.intersectObjects(room!.rotorOccluders,false)[0];
+  return !hit||hit.distance>=distance-epsilon;
  }
- function canSpin(){return !!room?.roofRotor&&rotorVisible&&!reduced.matches&&active===null&&!pending&&!tween&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
- function updateSpin(){if(!canSpin()){spinLast=0;clearSpin();return}
-  const now=performance.now();if(spinLast)spinAngle=(spinAngle+Math.min(100,now-spinLast)*Math.PI*2/(room?.rotationPeriodMs??12000))%(Math.PI*2);spinLast=now;
-  if(room?.roofRotor)room.roofRotor.rotation.y=spinBase+spinAngle;
+ function updateEffects(){
+  rotorVisible=false;projectorVisible=false;if(!room||active!==null)return;
+  if(room.roofRotor)rotorVisible=pointVisible(room.roofRotor.getWorldPosition(new T.Vector3()));
+  if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
+ }
+ function canSpin(){return !!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible))&&!reduced.matches&&active===null&&!pending&&!tween&&!drag&&!document.hidden&&inView&&!lost&&!disposed}
+ function updateSpin(){
+  if(!canSpin()){
+   spinLast=0;clearSpin();
+   // Keep a steady local light for reduced motion and focused detail views.
+   if(projector&&(reduced.matches||active!==null)){projector.light.target.position.copy(projector.target);projector.light.color.copy(projector.color)}
+   return;
+  }
+  const now=performance.now(),elapsed=spinLast?now-spinLast:0,dt=Math.min(250,elapsed);spinLast=now;
+  if(projector&&projectorVisible&&elapsed>0){if(elapsed>160)projectorDelay=Math.min(250,projectorDelay+24);else if(elapsed<120)projectorDelay=Math.max(85,projectorDelay-6)}
+  if(room?.roofRotor&&rotorVisible){spinAngle=(spinAngle+dt*Math.PI*2/room.rotationPeriodMs)%(Math.PI*2);room.roofRotor.rotation.y=spinBase+spinAngle}
+  if(projector&&projectorVisible){
+   projectorAngle=(projectorAngle+dt*Math.PI*2/projector.period)%(Math.PI*2);
+   projector.light.target.position.copy(projector.target);
+   projector.light.target.position.x+=Math.sin(projectorAngle)*projector.radius;
+   projector.light.target.position.z+=Math.cos(projectorAngle)*projector.radius*.45;
+   projector.light.color.copy(projector.color).lerp(violet,.18+.18*Math.sin(projectorAngle));
+  }
  }
  function getProjection(surface:ScreenSurface):ScreenProjection{
   const points: [number,number][]=[];let visible=true;
@@ -78,12 +97,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const screenHalf=Math.max(view.fw/2,view.fh*aspect/2)*1.10;
   const half=T.MathUtils.lerp(roomHalf*1.075,screenHalf,view.fit)/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
-  if(projectionDirty&&!tween&&!drag)updateRotor();
+  if(projectionDirty&&!tween&&!drag)updateEffects();
   updateSpin();renderer.render(scene,camera);
   if(projectionDirty&&!tween&&!drag){projectionDirty=false;publishProjection()}
   if(!ready){ready=true;onReady(true)}
   if(complete)settle(true);
-  if(canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},42);
+  if(canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},room.roofRotor&&rotorVisible?42:projectorDelay);
  }
  function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
   if(!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
@@ -117,6 +136,16 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     timeline.to(view,{...next,duration:.45});
    }else timeline.to(view,{...next,duration:.24});
    tween=timeline;
+   // GSAP lag smoothing may extend a flight on a software/slow GPU. Do not
+   // let decorative motion delay navigation indefinitely: finish the exact
+   // camera state on a wall-clock deadline, then acknowledge only after the
+   // next actual renderer frame. Cancellation clears the deadline.
+   navigationTimer=window.setTimeout(()=>{
+    navigationTimer=0;
+    if(!pending||tween!==timeline||disposed||lost)return;
+    timeline.kill();tween=undefined;Object.assign(view,next);complete=true;
+    orbitYaw=initialYaw;orbitPitch=initialPitch;request();
+   },2300);
   });
  }
  function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";ambient.intensity=dark?1.03:1.25;key.intensity=dark?1.43:1.7;rim.intensity=dark?.38:.28;
@@ -124,7 +153,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;width=w;height=h;const dpr=Math.min(devicePixelRatio,1.5,Math.sqrt(1300000/w/h));if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setDrawingBufferSize(w,h,dpr);request()}
  let drag:{id:number;x:number;y:number;yaw:number;pitch:number}|undefined,moved=false;
- function down(e:PointerEvent){if(!e.isPrimary||e.button!==0)return;moved=false;if(active!==null||pending)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch};canvas.setPointerCapture(e.pointerId)}
+ function down(e:PointerEvent){if(!e.isPrimary||e.button!==0)return;moved=false;if(active!==null||pending)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)}
  function move(e:PointerEvent){if(!drag||drag.id!==e.pointerId){if(room)canvas.style.cursor=pick(e)?"zoom-in":active!==null?"zoom-out":"grab";return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
   if(!moved){cancel();moved=true}canvas.style.cursor="grabbing";
@@ -159,7 +188,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   for(const fixture of asset.practicals){
    const light=fixture.target?new T.SpotLight(fixture.color,fixture.intensity,fixture.distance,.72,.72,2):new T.PointLight(fixture.color,fixture.intensity,fixture.distance,2);
    light.position.copy(fixture.position);light.castShadow=false;
-   if(light instanceof T.SpotLight&&fixture.target){light.target.position.copy(fixture.target);scene.add(light.target)}
+   if(light instanceof T.SpotLight&&fixture.target){light.target.position.copy(fixture.target);scene.add(light.target);
+    if(fixture.kind==="projector")projector={light,target:fixture.target.clone(),color:fixture.color.clone(),radius:fixture.sweepRadius??.4,period:fixture.periodMs??16000};
+   }
    scene.add(light);practicalLights.push({light,base:fixture.intensity});
   }
   setTheme(currentTheme);

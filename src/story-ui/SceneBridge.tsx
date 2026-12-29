@@ -7,7 +7,8 @@ export function screenPlacement(p:ScreenProjection):CSSProperties|null{
  if(!p.visible)return null;
  const [x,y]=p.topLeft,[rx,ry]=p.topRight,[bx,by]=p.bottomLeft;
  const w=Math.hypot(rx-x,ry-y),h=Math.hypot(bx-x,by-y);
- if(!Number.isFinite(w)||!Number.isFinite(h)||w<235||h<210)return null;
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w<235||h<(p.id==="contact"&&w/h>=3?155:210))return null;
+ if(p.id==="projects"&&(w<580||h<470))return null;
  const width=Math.round(w),height=Math.round(h);
  return{width,height,transform:"matrix("+[(rx-x)/width,(ry-y)/width,(bx-x)/height,(by-y)/height,x,y].join(",")+")"};
 }
@@ -37,11 +38,11 @@ export function SceneBridge({state}:{state:StoryState}){
  },[request,status,state.reducedMotion]);
  const visible=state.chapter!=="overview"&&!state.request&&status!=="loading";
  const placement=visible&&status==="ready"&&projection?.id===state.chapter?screenPlacement(projection):null;
- return <div className="tx-scene-viewport tx-device-viewport">
+ return <div className="tx-scene-viewport tx-device-viewport" data-status={status}>
   {status!=="ready"&&<img className="tx-device-poster" src="/atelier/chapter-1.webp" alt=""/>}
   <canvas ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"?"auto":"none"}}/>
   {visible&&state.chapter!=="overview"&&<div className="tx-device-host" data-mapped={!!placement} style={placement??undefined}>
-   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} onBack={()=>state.goTo("overview")} onSelect={state.goTo}/>
+   <ScreenContent key={state.chapter} id={state.chapter} locale={state.locale} onBack={()=>state.goTo("overview")}/>
   </div>}
  </div>
 }

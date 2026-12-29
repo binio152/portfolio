@@ -1,10 +1,10 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
-import {ArrowLeft,ArrowUpRight,ExternalLink,Mail,Phone,X} from "lucide-react";
+import {ArrowLeft,ArrowUpRight,ExternalLink,Mail,Phone,X,BookOpen,ChartNoAxesCombined,Workflow,Clapperboard,Code2,Terminal,Layers3,Grid2X2,Monitor,Globe2,FolderOpen,ChevronRight,Film,Database} from "lucide-react";
 import {CERTIFICATES,EXPERIENCE_STAGES,PROFILE,SKILL_GROUPS,UI_COPY,formatCertificateDate,t,type CertificateItem,type Lang} from "../data/portfolioData";
 import type {ScreenId} from "../three/screen-types";
 import {local,PROJECTS,storyData} from "./data";
-type Props={id:ScreenId;locale:Lang;onBack:()=>void;onSelect:(id:ScreenId)=>void};
+type Props={id:ScreenId;locale:Lang;onBack:()=>void};
 function CertificateDialog({cert,locale,onClose}:{cert:CertificateItem;locale:Lang;onClose:()=>void}){
  const ref=useRef<HTMLDialogElement>(null),copy=storyData(locale);
  useEffect(()=>{const el=ref.current;el?.showModal();return()=>{if(el?.open)el.close()}},[]);
@@ -14,31 +14,69 @@ function CertificateDialog({cert,locale,onClose}:{cert:CertificateItem;locale:La
   <a href={cert.id==="capcut-video-editing"?cert.imageUrl:cert.verifyUrl} target="_blank" rel="noreferrer">{copy.verify}<ExternalLink size={16}/></a>
  </dialog>,document.body);
 }
-export function ScreenContent({id,locale,onBack,onSelect}:Props){
+
+const stages=[...EXPERIENCE_STAGES].reverse();
+/** Eight original 12×12 sprites. The pixel paths are compact and use no image assets. */
+const projectSprites=[
+  ["............", "............", ".111...111..", ".122111221..", ".122212221..", ".123213231..", ".122212221..", ".123213231..", ".122212221..", ".111111111..", ".....1......", "............"],
+  ["............", "..1111111...", ".31122221...", "..1223321...", ".31222221.3.", "..122221.31.", ".312232.312.", "..1222.312..", ".3122.312...", "..111.21....", "......3.....", "............"],
+  ["............", "..1....1....", ".111111111..", ".133333331..", ".133333331..", ".122222221..", ".121212121..", ".122222221..", ".121232121..", ".122222221..", ".111111111..", "............"],
+  ["............", ".....1......", ".....1..1...", "..1..1..1...", "..1.212.1...", ".212212212..", ".212212212..", "..1.212.1...", "..1..1..1...", ".....1..1...", ".....1......", "............"],
+  ["............", "..111111....", "..1222211...", "..12222121..", "..12222111..", "..12222221..", "..13333331..", "..13232231..", "..13333331..", "..12222221..", "..11111111..", "............"],
+  ["............", "..11111111..", "..12222221..", "..12333321..", "..12222221..", "..12333221..", "..12222221..", "..12333321..", "..11111111..", "...11.1.....", "...1........", "............"],
+  ["............", "..1111111...", ".113131311..", ".133333331..", ".131313131..", "..1111111...", "..1221221...", "..1231221...", "..1231221...", "..1111111...", ".111111111..", "............"],
+  ["............","............",".......11...","....11.11...","....12121...","...121121...","..11121211..",".12.1112.21.",".12..1.2.21.",".12....2.21.","..11....11..","............"],
+  ["............", ".....11.....", "....1221....", "...122221...", "..12222221..", ".1111111111.", ".1222222221.", ".1233333321.", ".1232222321.", ".1233333321.", ".1111111111.", "............"],
+] as const;
+const projectPixelPalette=["#e7f4ff","#b8d3ec","#6ef0cd"] as const;
+function ProjectPixelIcon({index}:{index:number}){
+ const rows=projectSprites[index];if(!rows)return null;
+ return <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+  {projectPixelPalette.map((fill,n)=>{
+   const color=String(n+1),segments:string[]=[];
+   rows.forEach((row,y)=>{for(let x=0;x<row.length;){if(row[x]!==color){x++;continue}const start=x;while(row[x]===color)x++;const w=x-start;segments.push("M"+start+" "+y+"h"+w+"v1h-"+w+"z")}});
+   return <path key={fill} fill={fill} d={segments.join("")}/>;
+  })}
+ </svg>;
+}
+const skillIcons={sheets:ChartNoAxesCombined,automation:Workflow,creative:Clapperboard,engineering:Code2};
+const toolIcons={about:Terminal,experience:Film,skills:ChartNoAxesCombined,projects:Grid2X2,certificates:Layers3,contact:Monitor};
+const toolNames={about:"CRT / PROFILE",experience:"EDITOR / TIMELINE",skills:"SKILL MATRIX",projects:"PIXEL LAB / APPS",certificates:"CERTIFICATE DISPENSER",contact:"BINIO STUDIO"};
+export function ScreenContent({id,locale,onBack}:Props){
  const copy=storyData(locale),l=(vi:string,en:string,ko:string)=>local(locale,vi,en,ko);
- const heading=useRef<HTMLHeadingElement>(null),[certificate,setCertificate]=useState<CertificateItem|null>(null);
+ const heading=useRef<HTMLHeadingElement>(null),[certificate,setCertificate]=useState<CertificateItem|null>(null),[stageIndex,setStageIndex]=useState(0),[skillIndex,setSkillIndex]=useState(0);
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[id]);
- return <section className="tx-device-content" data-screen={id} lang={locale} aria-labelledby="tx-device-title">
-  <header className="tx-device-toolbar"><button type="button" onClick={onBack} aria-label={copy.back}><ArrowLeft size={17}/><span>{copy.back}</span></button><h2 id="tx-device-title" ref={heading} tabIndex={-1}>{copy.labels[id]}</h2><span className="tx-device-indicator" aria-hidden="true"/></header>
+ const stage=stages[stageIndex],skill=SKILL_GROUPS[skillIndex],SkillIcon=skillIcons[skill.id],ToolIcon=toolIcons[id];
+ const topicMax=Math.max(...SKILL_GROUPS.map(group=>(group.itemLabels??group.items).length));
+ return <section className="tx-device-content tx-native-screen" data-screen={id} lang={locale} aria-labelledby="tx-device-title">
+  <header className="tx-device-toolbar">
+   <button type="button" onClick={onBack} aria-label={copy.back}><ArrowLeft size={17}/><span>{copy.back}</span></button>
+   <h2 id="tx-device-title" ref={heading} tabIndex={-1}><ToolIcon aria-hidden="true" size={18}/><span>{copy.labels[id]}</span></h2>
+   <span className="tx-native-mode" aria-hidden="true">{toolNames[id]}</span>
+  </header>
   <div className="tx-device-scroll">
    {id==="about"&&<div className="tx-crt-content">
-    <p className="tx-device-kicker">BINIO STUDIO / PROFILE</p><h3>{t(PROFILE.fullName,locale)}</h3><p>{t(UI_COPY.hero.headline,locale)}</p>
-    <p className="tx-crt-summary">{t(UI_COPY.hero.subheadline,locale)}</p>
-    <div className="tx-profile-facts"><article><span>{l("Học vấn","Education","학력")}</span><h3>{t(PROFILE.education.degree,locale)}</h3><p>{PROFILE.education.school} · {PROFILE.education.period}</p></article><article><span>{l("Định hướng","Focus","관심 분야")}</span><h3>{t(PROFILE.availability,locale)}</h3><p>{t(PROFILE.location,locale)}</p></article></div>
-    <div className="tx-device-tags">{PROFILE.languages.map(v=><span key={v.level}>{t(v.name,locale)} · {v.level}</span>)}</div>
+    <div className="tx-crt-shell"><div className="tx-terminal-command" aria-hidden="true"><span>binio@studio:~$</span> profile<span className="tx-terminal-cursor">▮</span><span className="tx-terminal-file">PROFILE.TXT</span></div>
+     <div className="tx-terminal-profile"><p className="tx-device-kicker">[ {l("HỒ SƠ","PROFILE","프로필")} ]</p><h3>{t(PROFILE.fullName,locale)}</h3><p>{t(UI_COPY.hero.headline,locale)}</p><p className="tx-crt-summary">{t(UI_COPY.hero.subheadline,locale)}</p></div>
+     <dl className="tx-terminal-record"><div><dt>{l("HỌC VẤN","EDUCATION","학력")}</dt><dd>{t(PROFILE.education.degree,locale)}<small>{PROFILE.education.school} · {PROFILE.education.period}</small></dd></div><div><dt>{l("ĐỊNH HƯỚNG","FOCUS","관심 분야")}</dt><dd>{t(PROFILE.availability,locale)}<small>{t(PROFILE.location,locale)}</small></dd></div><div><dt>{l("NGÔN NGỮ","LANGUAGES","언어")}</dt><dd className="tx-terminal-languages">{PROFILE.languages.map(v=><span key={v.level}>{t(v.name,locale)} <b>{v.level}</b></span>)}</dd></div></dl>
+     <div className="tx-terminal-status"><span><i aria-hidden="true"/>{l("Hồ sơ cá nhân","Personal profile","개인 프로필")}</span><span>{PROFILE.languages.length} {l("ngôn ngữ","languages","언어")}</span></div>
+    </div>
    </div>}
    {id==="experience"&&<div className="tx-editor-content">
-    <p className="tx-device-kicker">{t(UI_COPY.journey.sectionTitle,locale)}</p>
-    <div className="tx-editor-timeline">{[...EXPERIENCE_STAGES].reverse().map((stage,index)=><article key={stage.id}><div className="tx-editor-time"><span>0{index+1}</span><time>{stage.period}</time><small>{stage.id==="seoul-study"?l("Đào tạo","Education","교육"):l("Kinh nghiệm","Experience","경력")}</small></div><div className="tx-editor-stage"><h3>{t(stage.role,locale)}</h3><p>{t(stage.organization,locale)}</p><span>{t(stage.location,locale)}</span></div></article>)}</div>
+    <div className="tx-editor-workspace"><div className="tx-editor-preview">
+     <div className="tx-editor-windowbar"><span><Monitor size={14} aria-hidden="true"/>{l("Khung xem","Preview","미리 보기")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
+     <div className="tx-editor-stage"><span className="tx-editor-preview-icon" aria-hidden="true"><Film/></span><p className="tx-device-kicker">{stage.period}</p><h3>{t(stage.role,locale)}</h3><p>{t(stage.organization,locale)}</p><span><Globe2 size={15} aria-hidden="true"/> {t(stage.location,locale)}</span></div>
+    </div><div className="tx-editor-bin"><div className="tx-editor-windowbar"><span><FolderOpen size={14} aria-hidden="true"/>{l("Cột mốc","Chapters","주요 단계")}</span><span>{stages.length}</span></div><ol>{stages.map((v,i)=><li key={v.id}><button type="button" aria-pressed={stageIndex===i} onClick={()=>setStageIndex(i)}><span className="tx-editor-thumb" aria-hidden="true">{i===0?<BookOpen/>:i===1?<Code2/>:<Database/>}</span><span><strong>{t(v.role,locale)}</strong><small>{v.period}</small></span><ChevronRight aria-hidden="true" size={15}/></button></li>)}</ol></div></div>
+    <div className="tx-editor-sequence" style={{"--editor-playhead":((stageIndex+.5)/stages.length*100)+"%"} as CSSProperties}><div className="tx-editor-windowbar"><span><Layers3 size={15} aria-hidden="true"/>{l("Dòng thời gian","Timeline","타임라인")}</span><span>{l("Theo cột mốc","By chapter","단계별")}</span></div><div className="tx-editor-ruler" aria-hidden="true">{stages.map((v,i)=><span key={v.id} data-active={i===stageIndex}>{String(i+1).padStart(2,"0")}</span>)}<i className="tx-editor-playhead"/></div><div className="tx-editor-tracks"><span className="tx-track-label" aria-hidden="true">V1</span>{stages.map((v,i)=><button key={v.id} type="button" aria-label={t(v.role,locale)+" · "+v.period} aria-pressed={stageIndex===i} onClick={()=>setStageIndex(i)}><strong>{t(v.role,locale)}</strong><small>{v.period}</small></button>)}</div></div>
    </div>}
    {id==="skills"&&<div className="tx-skill-board">
-    <p className="tx-device-kicker">{t(UI_COPY.skills.sectionTitle,locale)}</p>
-    <div className="tx-skill-grid">{SKILL_GROUPS.map(group=><article key={group.id}><h3>{t(group.title,locale)}</h3><p>{t(group.subtitle,locale)}</p><p className="tx-skill-description">{t(group.description,locale)}</p><div className="tx-device-tags">{(group.itemLabels??group.items.map(v=>({vi:v,en:v}))).map((v,i)=><span key={i}>{t(v,locale)}</span>)}</div></article>)}</div>
+    <div className="tx-dashboard-head"><p className="tx-device-kicker">{t(UI_COPY.skills.sectionTitle,locale)}</p><div><span>{SKILL_GROUPS.length} {l("nhóm","categories","분야")}</span><span>{l("Theo lĩnh vực","By domain","분야별")}</span></div></div>
+    <div className="tx-dashboard-select" aria-label={l("Nhóm kỹ năng","Skill categories","기술 분야")}>{SKILL_GROUPS.map((group,i)=>{const Icon=skillIcons[group.id],count=(group.itemLabels??group.items).length;return <button key={group.id} type="button" aria-pressed={i===skillIndex} onClick={()=>setSkillIndex(i)}><Icon aria-hidden="true"/><strong>{t(group.title,locale)}</strong><small>{count} {l("chủ đề","topics","주제")}</small><span className="tx-topic-meter" aria-hidden="true">{Array.from({length:topicMax},(_,n)=><i key={n} data-filled={n<count}/>)}</span></button>})}</div>
+    <div className="tx-dashboard-detail"><div className="tx-dashboard-title"><SkillIcon aria-hidden="true"/><div><h3>{t(skill.title,locale)}</h3><span>{t(skill.subtitle,locale)}</span></div></div><p>{t(skill.description,locale)}</p><div className="tx-dashboard-tags"><p>{l("CÔNG CỤ & CHỦ ĐỀ","TOOLS & TOPICS","도구 및 주제")}</p><ul>{(skill.itemLabels??skill.items.map(v=>({vi:v,en:v}))).map((v,i)=><li key={i}>{t(v,locale)}</li>)}</ul></div></div>
    </div>}
-   {id==="projects"&&<div className="tx-project-list"><p className="tx-device-kicker">{l("Dự án cá nhân","Personal projects","개인 프로젝트")}</p>{PROJECTS.map(item=><article key={item.name}><h3>{item.name}</h3><p>{t(item.desc,locale)}</p><a href={item.repo} target="_blank" rel="noreferrer" aria-label={copy.project+" · "+item.name}>{copy.project}<ArrowUpRight size={15}/></a></article>)}</div>}
-   {id==="certificates"&&<div className="tx-certificate-list"><p className="tx-device-kicker">{t(UI_COPY.certificates.sectionTitle,locale)}</p><div>{CERTIFICATES.map(cert=><button key={cert.id} type="button" onClick={()=>setCertificate(cert)}><img src={cert.imageUrl} alt="" loading="lazy"/><span><strong>{cert.title}</strong><small>{cert.issuer}</small></span></button>)}</div></div>}
-   {id==="arcade"&&<div className="tx-arcade-content"><div className="tx-pixel-terminal" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><p className="tx-device-kicker">BINIO STUDIO / CREDITS</p><h3>{l("Một góc sáng tạo","A creative corner","창작 공간")}</h3><p>{l("Khám phá các dự án cá nhân và hành trình học tập tại những màn hình khác.","Explore personal projects and the learning journey on the other displays.","다른 화면에서 개인 프로젝트와 학습 여정을 살펴보세요.")}</p><button onClick={()=>onSelect("projects")}>{copy.labels.projects}<ArrowUpRight size={16}/></button></div>}
-   {id==="contact"&&<div className="tx-contact-screen"><p className="tx-device-kicker">BINIO STUDIO / CONTACT</p><h3>{t(PROFILE.fullName,locale)}</h3><p>{t(PROFILE.availability,locale)}</p><a href={"mailto:"+PROFILE.email}><Mail size={17}/>{PROFILE.email}</a><a href={"tel:"+PROFILE.phone}><Phone size={17}/>{PROFILE.phone}</a><a href={PROFILE.cvUrl} target="_blank" rel="noreferrer">{copy.cv}<ArrowUpRight size={17}/></a></div>}
+   {id==="projects"&&<div className="tx-project-list"><div className="tx-app-catalog-heading"><p className="tx-device-kicker">{l("Ứng dụng cá nhân","Personal apps","개인 앱")}</p><span>{PROJECTS.length} {l("dự án","projects","프로젝트")}<span className="tx-sr-only"> · {l("3 ô dự án tương lai","3 future project slots","향후 프로젝트 슬롯 3개")}</span></span></div><div className="tx-arcade-app-grid">{PROJECTS.map((item,i)=><article key={item.name}><span className="tx-app-icon" data-project={i} aria-hidden="true"><ProjectPixelIcon index={i}/></span><div><h3>{item.name}</h3><p>{t(item.desc,locale)}</p></div></article>)}{[0,1,2].map(i=><article key={"future-"+i} className="tx-project-placeholder" aria-hidden="true"><span className="tx-app-icon" aria-hidden="true"><svg viewBox="0 0 12 12" shapeRendering="crispEdges" focusable="false"><path fill="currentColor" d="M5 2h2v3h3v2H7v3H5V7H2V5h3z"/></svg></span><div><h3>{l("Đang phát triển","Coming soon","개발 중")}</h3><p>{l("Ô dự án trống","Future slot","빈 프로젝트 슬롯")}</p></div></article>)}</div></div>}
+   {id==="certificates"&&<div className="tx-certificate-list"><div className="tx-vending-head"><p className="tx-device-kicker">{t(UI_COPY.certificates.sectionTitle,locale)}</p><div className="tx-vending-status"><span>{l("Chọn một ô để xem","Select a slot to view","슬롯을 선택해 보기")}</span><span><i aria-hidden="true"/>{CERTIFICATES.length} {l("chứng chỉ","certificates","자격증")}</span></div></div><div className="tx-vending-grid">{CERTIFICATES.map((cert,i)=><button key={cert.id} type="button" aria-label={copy.view+" · "+cert.title} onClick={()=>setCertificate(cert)}><span className="tx-slot-code" aria-hidden="true">{String.fromCharCode(65+Math.floor(i/2))}{i%2+1}</span><img src={cert.imageUrl} alt="" loading="lazy"/><span><strong>{cert.title}</strong><small>{cert.issuer}</small></span><span className="tx-slot-action">{copy.view}<ChevronRight size={12} aria-hidden="true"/></span></button>)}</div><div className="tx-vending-slot" aria-hidden="true"><span/></div></div>}
+   {id==="contact"&&<div className="tx-contact-screen"><div className="tx-billboard-brand"><p className="tx-device-kicker"><i aria-hidden="true"/> BINIO STUDIO / CONTACT</p><h3>{t(PROFILE.fullName,locale)}</h3><p>{t(PROFILE.availability,locale)}</p></div><div className="tx-billboard-actions"><a href={"mailto:"+PROFILE.email}><Mail size={17}/>{PROFILE.email}</a><a href={"tel:"+PROFILE.phone}><Phone size={17}/>{PROFILE.phone}</a><a href={PROFILE.cvUrl} target="_blank" rel="noreferrer">{copy.cv}<ArrowUpRight size={17}/></a></div></div>}
   </div>
   {certificate&&<CertificateDialog cert={certificate} locale={locale} onClose={()=>setCertificate(null)}/>}
  </section>;
