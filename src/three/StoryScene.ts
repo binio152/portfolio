@@ -322,11 +322,35 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    if(!mobile&&startHalf>0&&Number.isFinite(startHalf))
     routeFraming={startHalf,progress:0,width:screen?.width??1,height:screen?.height??1,zoom:screen?1:returnPose.zoom,overview:!screen};
    let framingAt=0;
+   // Translational joins on the same aisle retain a matched, bounded eye
+   // speed. A sharp corner or the exterior arc still decelerates safely.
+   // Only the time parameter changes; every geometric segment is unchanged.
+   type Leg={delta:T.Vector3;duration:number;entry:number;exit:number;animation:gsap.core.Tween};
+   const legs:Leg[]=[];
+   let legStart=current.clone(),previous:Leg|undefined;
+   function move(values:Partial<typeof view>&{duration:number}){
+    const end=new T.Vector3(values.px??legStart.x,values.py??legStart.y,values.pz??legStart.z);
+    const delta=end.clone().sub(legStart);legStart=end;
+    timeline.to(view,values);
+    const animation=timeline.getChildren(false,true,false).at(-1) as gsap.core.Tween;
+    const leg:Leg={delta,duration:values.duration,entry:0,exit:0,animation};
+    if(!mobile&&previous){
+     const a=previous.delta.length(),b=delta.length();
+     if(a>.01&&b>.01){
+      const alignment=previous.delta.dot(delta)/(a*b);
+      // Keep near-collinear aisle passages moving. Do not carry fast
+      // velocity around a corner or alter the obstacle-checked path.
+      const carry=T.MathUtils.smoothstep(alignment,.82,.995)*.70*Math.min(a/previous.duration,b/leg.duration);
+      previous.exit=carry*previous.duration/a;leg.entry=carry*leg.duration/b;
+     }
+    }
+    legs.push(leg);previous=leg;
+   }
    if(directRoute){
     if(directRoute.length){
-     timeline.to(view,{...position(directRoute[0]),...target(screen!.center),...up(axis),fit:.48,fw:screen!.width,fh:screen!.height,duration:.64});
-     timeline.to(view,{...next,duration:.46});
-    }else timeline.to(view,{...next,duration:1.10});
+     move({...position(directRoute[0]),...target(screen!.center),...up(axis),fit:.48,fw:screen!.width,fh:screen!.height,duration:.64});
+     move({...next,duration:.46});
+    }else move({...next,duration:1.10});
    }else{
    if(interior){
     // Backing out of About, keep the CRT in sight while moving into the
@@ -334,38 +358,47 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     const crt=returningAbout?room!.screens.get("about"):undefined;
     const exitAim=crt?crt.center.clone():new T.Vector3(home.x,Math.min(home.y,exit.y-.10),home.z);
     exitAim.y=Math.min(exitAim.y,exit.y);
-    timeline.to(view,{...position(exit),...target(exitAim),fit:.34,zoom:1,...up(axis),duration:.40});
+    move({...position(exit),...target(exitAim),fit:.34,zoom:1,...up(axis),duration:.40});
    }
    if(screen?.id==="about"&&exit.z>=frontZ-.001){
     // A front-facing overview needs neither a trip back to the orbit radius
     // nor an extra arc. Retain manual magnification as we move to the aisle.
-    timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fit:0,fw:screen.width,fh:screen.height,duration:.58});
-    timeline.to(view,{...next,duration:.72});
+    move({...position(approach),...target(screen.center),...up(axis),fit:0,fw:screen.width,fh:screen.height,duration:.58});
+    move({...next,duration:.72});
    }else if(returningAbout&&exit.z>=frontZ-.001&&finalPos.z>=frontZ-.001){
     // Both endpoints are outside the front face: return directly to the
     // original grounded overview without a redundant orbit.
-    timeline.to(view,{...next,duration:.72});
+    move({...next,duration:.72});
    }else{
     const radial=exit.clone().sub(home);if(radial.length()<.1)radial.set(0,0,1);
     const fromYaw=Math.atan2(radial.x,radial.z),fromPitch=clamp(Math.atan2(radial.y,Math.hypot(radial.x,radial.z)),minGroundPitch,maxGroundPitch);
     const farFrom=home.clone().add(vectorFor(fromYaw,fromPitch));
-    const alreadyOrbit=screen?.id==="about"&&!interior&&current.distanceToSquared(farFrom)<1e-5&&view.fit<.001&&Math.hypot(view.x-home.x,view.y-home.y,view.z-home.z)<.01;
-    if(!alreadyOrbit)timeline.to(view,{...position(farFrom),...target(home),...up(axis),fit:0,zoom:1,duration:.34});
+    const alreadyOrbit=(!mobile&&settledOverview||screen?.id==="about")&&!interior&&current.distanceToSquared(farFrom)<1e-5&&view.fit<.001&&Math.hypot(view.x-home.x,view.y-home.y,view.z-home.z)<.01;
+    if(!alreadyOrbit)move({...position(farFrom),...target(home),...up(axis),fit:0,zoom:1,duration:.34});
     const toward=approach.clone().sub(home),toYaw=Math.atan2(toward.x,toward.z),toPitch=clamp(Math.atan2(toward.y,Math.hypot(toward.x,toward.z)),minGroundPitch,maxGroundPitch);
     const arc={yaw:fromYaw,pitch:fromPitch};
     timeline.to(arc,{yaw:fromYaw+wrap(toYaw-fromYaw),pitch:toPitch,duration:.48,onUpdate:()=>{
      Object.assign(view,position(home.clone().add(vectorFor(arc.yaw,arc.pitch))));request()
     }});
+    previous=undefined;legStart=home.clone().add(vectorFor(toYaw,toPitch));
     if(screen){
      // Keep the world horizon level until the last authored screen alignment.
      // An overview-origin guide holds actual departure magnification
      // throughout its exterior arc. Start the single scale ease when the
      // camera actually advances toward the destination.
      if(settledOverview)framingAt=timeline.duration();
-     timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
-     timeline.to(view,{...next,duration:.72});
-    }else timeline.to(view,{...next,duration:.36});
+     move({...position(approach),...target(screen.center),...up(axis),fw:screen.width,fh:screen.height,duration:.40});
+     move({...next,duration:.72});
+    }else move({...next,duration:.36});
    }
+   }
+   if(!mobile)for(const leg of legs){
+    if(!leg.entry&&!leg.exit)continue;
+    const {entry,exit}=leg;
+    // Unit cubic Hermite, monotonic with endpoint slopes in [0,.70].
+    // Equal physical tangential speed on either side of a straight join.
+    leg.animation.vars.ease=(t:number)=>t*t*(3-2*t)+entry*t*(1-t)*(1-t)-exit*t*t*(1-t);
+    leg.animation.invalidate();
    }
    // Keep existing movement coordinates, waypoints and wall-clock duration.
    // Direct focus, Back and interrupted focus-to-focus smoothly interpolate
