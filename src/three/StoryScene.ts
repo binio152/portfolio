@@ -1,178 +1,149 @@
-import { inspection } from "./inspection";
+import {inspection} from "./inspection";
 import * as T from "three";
 import gsap from "gsap";
-import { buildAtelier } from "./atelier";
+import {buildAtelier} from "./atelier";
+import {arrivalFacing,facingAt,focusDistance,homeDistance,isFocusIndex,pointAt,walkDuration,type FocusIndex} from "./navigation";
 
-export type Theme = "light" | "dark";
-export interface StoryScene {
-  setProgress(progress: number): void;
-  setTheme(theme: Theme): void;
-  focus(index: number | null): void;
-  resize(): void;
-  dispose(): void;
+export type Theme="light"|"dark";
+export interface StoryScene{
+ setProgress(progress:number):void;
+ setTheme(theme:Theme):void;
+ /** Reports actual arrival. A superseding action or disposal resolves false. */
+ navigate(index:number|null,options?:{reducedMotion?:boolean}):Promise<boolean>;
+ focus(index:number|null):void;
+ resize():void;
+ dispose():void;
 }
 
-/** A single paused timeline. Render only on invalidation, never in a permanent loop. */
-export function createStoryScene(
-  canvas: HTMLCanvasElement,
-  onReady: (ready: boolean) => void,
-  onFocus: (index: number | null) => void = () => {},
-): StoryScene | null {
-  const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
-  if (!context) return null;
-  const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const scene = new T.Scene();
-  const camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 55);
-  const ambient = new T.HemisphereLight(0xfff9ef, 0xcad9ff, 1.65);
-  const key = new T.DirectionalLight(0xffedd7, 2.1);
-  key.position.set(-4, 8, 5);
-  key.castShadow = true;
-  const mapSize = canvas.clientWidth < 540 ? 512 : 1024;
-  key.shadow.mapSize.set(mapSize, mapSize);
-  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.1, far: 22 });
-  key.shadow.normalBias = 0.017;
-  key.shadow.bias = -0.00035;
-  const rim = new T.DirectionalLight(0xaccfff, 1.52);
-  rim.position.set(3, 5, -6);
-  const bulb = new T.PointLight(0xffb54e, 3.6, 4.2);
-  bulb.position.set(1.79, 1.83, -1.14);
-  const shelfLight = new T.PointLight(0xffa346, 6, 5.7);
-  shelfLight.position.set(-3.76, 2.51, 1.38);
-  const galleryLight = new T.PointLight(0x66e1ff, 3.2, 4.6);
-  galleryLight.position.set(3.12, 3.72, -1.81);
-  scene.add(ambient, key, rim, bulb, shelfLight, galleryLight);
-  renderer.shadowMap.autoUpdate = false;
-  let lastProgress = -1;
-  const atelier = buildAtelier(scene);
-  const view = { azimuth: 0.55, elevation: 0.385, x: -0.38, y: 1.48, width: 15.12 };
-  const timeline = gsap
-    .timeline({ paused: true, defaults: { duration: 0.84, ease: "sine.inOut" } })
-    .to(view, { azimuth: 0.17, elevation: 0.56, x: -0.16, y: 1.53, width: 13.56 }, 0.08)
-    .to(view, { azimuth: 0.43, elevation: 0.46, x: -0.03, y: 1.51, width: 14.84 }, 1.08)
-    .to({}, { duration: 0.08 }, 1.92);
-  let current = 0,
-    width = 0,
-    height = 0,
-    raf = 0,
-    inView = false,
-    disposed = false,
-    lost = false;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const aim = new T.Vector3();
-  const inspect = inspection(canvas, camera, request, reduced, onFocus);
-  function render() {
-    raf = 0;
-    if (!inView || document.hidden || disposed || lost || !width || !height) return;
-    const progress = reduced.matches ? Math.round(current * 2) / 2 : current;
-    timeline.progress(progress);
-    if (lastProgress !== progress) {
-      atelier.update(progress);
-      renderer.shadowMap.needsUpdate = true;
-      lastProgress = progress;
-    }
-    const { azimuth, elevation, x, y } = view;
-    // Brief push toward the traveler between the three wide shots.
-    const push = 1 - 0.018 * Math.sin(progress * Math.PI * 2) ** 2;
-    const span = Math.max(view.width, (11.96 * width) / height) * push;
-    const halfHeight = (span * height) / width / 2;
-    Object.assign(camera, { left: -span / 2, right: span / 2, top: halfHeight, bottom: -halfHeight });
-    aim.set(x, y, 0);
-    inspect.adjust(aim, azimuth, elevation);
-    camera.updateProjectionMatrix();
-
-    camera.position.add(aim);
-    camera.lookAt(aim);
-    renderer.render(scene, camera);
-    inspect.project();
-    onReady(true);
+/** One invalidation-driven renderer, one owner of scene navigation. */
+export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,onFocus:(index:number|null)=>void=()=>{}):StoryScene|null{
+ const context=canvas.getContext("webgl2",{alpha:true,antialias:true});
+ if(!context)return null;
+ const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.1,55);
+ // Neutral, broad cel lighting. No point-light stacks, bloom or render passes.
+ const ambient=new T.HemisphereLight(0xedf3fa,0x9aa8b4,1.05);
+ const key=new T.DirectionalLight(0xfff6ed,1.55);key.position.set(-4,8,5);key.castShadow=true;
+ key.shadow.mapSize.set(512,512);
+ Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:22});
+ key.shadow.normalBias=.019;key.shadow.bias=-.00035;
+ const rim=new T.DirectionalLight(0xb5d9e8,.43);rim.position.set(4,5,-5);
+ scene.add(ambient,key,rim);
+ const atelier=buildAtelier(scene);
+ let lastProgress=-1,current=0,width=0,height=0,raf=0,inView=false,disposed=false,lost=false,ready=false;
+ const walk={distance:homeDistance(0)};
+ let yaw=arrivalFacing(null,0),walking=false,direction=1,walkTween:gsap.core.Tween|undefined;
+ type Navigation={index:FocusIndex;target:number;resolve:(arrived:boolean)=>void;walkDone:boolean;cameraDone:boolean};
+ let navigation:Navigation|undefined;
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)"),aim=new T.Vector3();
+ const view={azimuth:.55,elevation:.385,x:-.38,y:1.48,width:15.12};
+ const timeline=gsap.timeline({paused:true,defaults:{duration:.84,ease:"sine.inOut"}})
+ .to(view,{azimuth:.17,elevation:.56,x:-.16,y:1.53,width:13.56},.08)
+ .to(view,{azimuth:.43,elevation:.46,x:-.03,y:1.51,width:14.84},1.08)
+ .to({},{duration:.08},1.92);
+ const inspect=inspection(canvas,camera,request,onFocus,()=>cancelNavigation());
+ function render(){
+  raf=0;if(!inView||document.hidden||disposed||lost||!width||!height)return;
+  const progress=reduced.matches?Math.round(current*2)/2:current;
+  if(lastProgress!==progress){
+   timeline.progress(progress);atelier.update(progress);renderer.shadowMap.needsUpdate=true;lastProgress=progress;
   }
-  function request() {
-    if (!raf && inView && !document.hidden && !disposed && !lost) raf = requestAnimationFrame(render);
-  }
-  function stop() {
-    cancelAnimationFrame(raf);
-    raf = 0;
-  }
-  function resize() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    if (!width || !height) return;
-    const dpr = Math.min(devicePixelRatio, width < 540 ? 1.5 : 1.75, Math.sqrt(1800000 / width / height));
-    renderer.setDrawingBufferSize(width, height, dpr);
-    request();
-  }
-  function setTheme(theme: Theme) {
-    const night = theme === "dark";
-    ambient.color.set(night ? 0x97b0ef : 0xfffaef);
-    ambient.intensity = night ? 1.02 : 1.76;
-    key.intensity = night ? 1.08 : 2.12;
-    rim.intensity = night ? 1.48 : 1.16;
-    shelfLight.intensity = night ? 6 : 1.1;
-    galleryLight.intensity = night ? 4 : 0.9;
-    key.color.set(night ? 0xffc48b : 0xffedd7);
-    bulb.intensity = night ? 7.9 : 2.35;
-    request();
-  }
-  function visibility() {
-    if (document.hidden || !inView) stop();
-    else request();
-  }
-  function onLost(event: Event) {
-    event.preventDefault();
-    inspect.focus(null);
-    lost = true;
-    stop();
-    onReady(false);
-  }
-  function onRestored() {
-    lost = false;
-    lastProgress = -1;
-    resize();
-  }
-  const intersection = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    visibility();
+  atelier.explorer.pose(pointAt(walk.distance),yaw,walk.distance,walking);
+  const push=1-.018*Math.sin(progress*Math.PI*2)**2,span=Math.max(view.width,(11.96*width)/height)*push;
+  const halfHeight=span*height/width/2;
+  Object.assign(camera,{left:-span/2,right:span/2,top:halfHeight,bottom:-halfHeight});
+  aim.set(view.x,view.y,0);inspect.adjust(aim,view.azimuth,view.elevation);camera.updateProjectionMatrix();
+  camera.position.add(aim);camera.lookAt(aim);renderer.render(scene,camera);inspect.project();
+  if(!ready){ready=true;onReady(true)}
+  if(navigation?.walkDone&&navigation.cameraDone)deliverArrival(navigation);
+ }
+ function request(){if(!raf&&inView&&!document.hidden&&!disposed&&!lost)raf=requestAnimationFrame(render)}
+ function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
+ function cancelNavigation(){
+  walkTween?.kill();walkTween=undefined;inspect.cancel();walking=false;
+  if(navigation){const prior=navigation;navigation=undefined;prior.resolve(false)}
+  request();
+ }
+ function deliverArrival(n:Navigation){
+  if(navigation!==n||!n.walkDone||!n.cameraDone)return;
+  navigation=undefined;n.resolve(true);
+ }
+ function finish(n:Navigation){
+  if(navigation!==n||!n.walkDone||!n.cameraDone)return;
+  walk.distance=n.target;walking=false;yaw=arrivalFacing(n.index,current);
+  if(!inView||document.hidden||!width||!height){deliverArrival(n);return}
+  // The detail receipt follows the actual final rendered view, not merely
+  // the tween clock. A later click can still supersede before that draw.
+  request();
+ }
+ function finishImmediately(){
+  if(!navigation)return;
+  const n=navigation;walkTween?.kill();walkTween=undefined;walk.distance=n.target;walking=false;
+  n.walkDone=true;yaw=arrivalFacing(n.index,current);
+  inspect.transition(n.index,0,()=>{n.cameraDone=true;finish(n)});
+ }
+ function navigate(index:number|null,options?:{reducedMotion?:boolean}):Promise<boolean>{
+  if(disposed||lost||!isFocusIndex(index))return Promise.resolve(false);
+  const target=focusDistance(index,current);
+  if(!navigation&&Math.abs(walk.distance-target)<.0001&&inspect.isSettled(index))return Promise.resolve(true);
+  cancelNavigation();
+  return new Promise(resolve=>{
+   const n:Navigation={index,target,resolve,walkDone:false,cameraDone:false};navigation=n;
+   if(reduced.matches||options?.reducedMotion||!inView||document.hidden){finishImmediately();return}
+   direction=Math.sign(target-walk.distance)||1;walking=Math.abs(target-walk.distance)>.025;
+   const duration=walkDuration(walk.distance,target);
+   walkTween=gsap.to(walk,{distance:target,duration,ease:"sine.inOut",onUpdate:()=>{
+    if(walking)yaw=facingAt(walk.distance,direction);request();
+   },onComplete:()=>{walkTween=undefined;n.walkDone=true;walking=false;yaw=arrivalFacing(index,current);finish(n)}});
+   inspect.transition(index,duration,()=>{n.cameraDone=true;finish(n)});
   });
-  const sizes = new ResizeObserver(resize);
-  sizes.observe(canvas);
-  intersection.observe(canvas);
-  canvas.addEventListener("webglcontextlost", onLost);
-  canvas.addEventListener("webglcontextrestored", onRestored);
-  document.addEventListener("visibilitychange", visibility);
-  reduced.addEventListener("change", request);
-  window.addEventListener("resize", resize);
-  resize();
-  return {
-    setProgress(value) {
-      if (!Number.isFinite(value)) return;
-      const next = T.MathUtils.clamp(value, 0, 1);
-      if (next === current) return;
-      const changed = !reduced.matches || Math.round(next * 2) !== Math.round(current * 2);
-      inspect.followScroll();
-      current = next;
-      if (changed) request();
-    },
-    focus: inspect.focus,
-    setTheme,
-    resize,
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      stop();
-      intersection.disconnect();
-      sizes.disconnect();
-      document.removeEventListener("visibilitychange", visibility);
-      reduced.removeEventListener("change", request);
-      window.removeEventListener("resize", resize);
-      canvas.removeEventListener("webglcontextlost", onLost);
-      canvas.removeEventListener("webglcontextrestored", onRestored);
-      inspect.dispose();
-      timeline.kill();
-      atelier.dispose();
-      key.shadow.dispose();
-      renderer.dispose();
-    },
-  };
+ }
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  const dpr=Math.min(devicePixelRatio,w<540?1.25:1.5,Math.sqrt(1300000/w/h));
+  const nextWidth=Math.floor(w*dpr),nextHeight=Math.floor(h*dpr);
+  width=w;height=h;
+  // Avoid clearing the framebuffer on redundant ResizeObserver callbacks.
+  if(canvas.width!==nextWidth||canvas.height!==nextHeight){
+   renderer.setDrawingBufferSize(w,h,dpr);
+   // A resized framebuffer is cleared by WebGL. Draw immediately only when
+   // visible rather than presenting an empty canvas for a scheduled frame.
+   if(inView&&!document.hidden&&!disposed&&!lost){stop();render();return}
+  }
+  request();
+ }
+ function setTheme(theme:Theme){
+  const night=theme==="dark";
+  ambient.color.set(night?0xaec1d8:0xedf3fa);ambient.groundColor.set(night?0x8b97a9:0xb8bab3);
+  ambient.intensity=night?.98:1.16;key.intensity=night?1.38:1.57;rim.intensity=night?.48:.32;
+  key.color.set(night?0xe9edf6:0xfff9f0);request();
+ }
+ function visibility(){if(document.hidden||!inView){finishImmediately();stop()}else request()}
+ function onLost(event:Event){event.preventDefault();lost=true;cancelNavigation();stop();ready=false;onReady(false)}
+ function onRestored(){lost=false;lastProgress=-1;resize()}
+ function motionChanged(){if(reduced.matches)finishImmediately();request()}
+ const intersection=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});
+ const sizes=new ResizeObserver(resize);sizes.observe(canvas);intersection.observe(canvas);
+ canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
+ document.addEventListener("visibilitychange",visibility);reduced.addEventListener("change",motionChanged);window.addEventListener("resize",resize);
+ resize();
+ return{
+  setProgress(value){
+   if(!Number.isFinite(value))return;const next=T.MathUtils.clamp(value,0,1);if(next===current)return;
+   cancelNavigation();inspect.reset();current=next;
+   const progress=reduced.matches?Math.round(next*2)/2:next;
+   const nextDistance=homeDistance(progress);
+   // Scroll owns the pose only when it really changes. No focus tween fights
+   // a later scroll event, and reduced motion remains discrete.
+   walking=!reduced.matches&&((progress>.08&&progress<.42)||(progress>.58&&progress<.92));walk.distance=nextDistance;yaw=arrivalFacing(null,progress);request();
+  },
+  navigate,focus(index){void navigate(index)},setTheme,resize,
+  dispose(){
+   if(disposed)return;disposed=true;cancelNavigation();stop();intersection.disconnect();sizes.disconnect();
+   document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",motionChanged);window.removeEventListener("resize",resize);
+   canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);
+   inspect.dispose();timeline.kill();atelier.dispose();key.shadow.dispose();renderer.dispose();
+  }
+ }
 }

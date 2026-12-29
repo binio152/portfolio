@@ -3,23 +3,23 @@ import * as T from "three";
 import { Parts } from "./Parts";
 import { makeExplorer } from "./explorer";
 
-const ink = 0x243347,
-  blue = 0x426395,
-  mist = 0xa9c8de,
-  ivory = 0xfff1d2;
-const persimmon = 0xf46238,
-  brass = 0xf8b14c,
-  jade = 0x339e91,
-  mint = 0x8cd8b9;
-const wood = 0xd48b59,
-  paper = 0xfffbec,
-  slate = 0x577084,
-  felt = 0x245569;
+const ink = 0x303c51,
+  blue = 0x526d9a,
+  mist = 0xa7bbcc,
+  ivory = 0xe8e4d8;
+const persimmon = 0xc56855,
+  brass = 0xd9b378,
+  jade = 0x408c89,
+  mint = 0x92d2c3;
+const wood = 0xb38c71,
+  paper = 0xf0eee5,
+  slate = 0x60748a,
+  felt = 0x39576c;
 function bench(b: Parts) {
   b.box(ink, [0, -0.46, 0], [7.65, 0.36, 4.75], 0.17);
   b.box(brass, [0, -0.31, 0], [7.85, 0.055, 4.92], 0.025);
   b.box(wood, [0, -0.16, 0], [8, 0.29, 5], 0.14);
-  b.box(0xf4bc82, [0, 0, 0], [8.01, 0.12, 5.01], 0.06);
+  b.box(0xc9a485, [0, 0, 0], [8.01, 0.12, 5.01], 0.06);
   b.box(felt, [0, 0.088, 0.16], [7.48, 0.06, 4.04], 0.03);
   for (const side of [-1, 1]) {
     for (const z of [-1.65, 1.96]) b.drum(brass, [3.54 * side, 0.12, z], 0.045, 0.01);
@@ -329,7 +329,13 @@ function workflow(b: Parts) {
 
 export function buildAtelier(scene: T.Scene) {
   const b = new Parts();
-  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 });
+  // A small nearest-sampled ramp produces restrained cel shading with no
+  // glossy PBR or post-processing cost.
+  const ramp = new T.DataTexture(new Uint8Array([95, 151, 206, 255]), 4, 1, T.RedFormat);
+  ramp.minFilter = ramp.magFilter = T.NearestFilter;
+  ramp.generateMipmaps = false;
+  ramp.needsUpdate = true;
+  const material = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   const room = buildRoom(scene, material);
   bench(b);
   b.finish(scene, material);
@@ -396,10 +402,10 @@ export function buildAtelier(scene: T.Scene) {
   }
   const step = T.MathUtils.smoothstep;
   return {
+    explorer,
     update(t: number) {
       const a = step(t, 0.08, 0.42),
         z = step(t, 0.58, 0.92);
-      explorer(a, z);
       room.update(t);
       computer.position.x = -0.06 + a * 0.33 - z * 0.44;
       computer.position.z = 0.12 - 0.76 * a + 0.89 * z;
@@ -423,7 +429,9 @@ export function buildAtelier(scene: T.Scene) {
         if (obj instanceof T.Mesh) obj.geometry.dispose();
       });
       room.dispose();
+      explorer.dispose();
       material.dispose();
+      ramp.dispose();
     },
   };
 }

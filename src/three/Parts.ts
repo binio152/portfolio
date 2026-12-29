@@ -22,16 +22,16 @@ export class Parts {
     this.add(r ? new RoundedBoxGeometry(...size, 1, r) : new T.BoxGeometry(...size), c, p, rot);
   }
   drum(c: number, p: Point, r: number, h: number, bottom = r, rot?: Point) {
-    this.add(new T.CylinderGeometry(r, bottom, h, 24), c, p, rot);
+    this.add(new T.CylinderGeometry(r, bottom, h, 16), c, p, rot);
   }
   bead(c: number, p: Point, r: number) {
-    this.add(new T.SphereGeometry(r, 12, 8), c, p);
+    this.add(new T.SphereGeometry(r, 10, 6), c, p);
   }
   pipe(c: number, points: Point[], radius: number) {
     const line = new T.CurvePath<T.Vector3>();
     for (let i = 1; i < points.length; i++)
       line.add(new T.LineCurve3(new T.Vector3(...points[i - 1]), new T.Vector3(...points[i])));
-    this.add(new T.TubeGeometry(line, points.length * 5, radius, 8), c, [0, 0, 0]);
+    this.add(new T.TubeGeometry(line, points.length * 3, radius, 6), c, [0, 0, 0]);
   }
   finish(parent: T.Object3D, mat: T.Material, p: Point = [0, 0, 0], yaw = 0) {
     const mesh = new T.Mesh(mergeGeometries(this.parts)!, mat);

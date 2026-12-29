@@ -1,13 +1,13 @@
 import * as T from "three";
 import { Parts } from "./Parts";
 
-const walnut = 0xac6741,
-  oak = 0xe4a669,
-  cream = 0xffecd0,
-  green = 0x36847e;
-const navy = 0x274255,
-  metal = 0xf5b655,
-  terracotta = 0xd25634;
+const walnut = 0x796054,
+  oak = 0xb49176,
+  cream = 0xeae5db,
+  green = 0x43857c;
+const navy = 0x34445d,
+  metal = 0xd4b17b,
+  terracotta = 0xaa6250;
 
 function library(b: Parts) {
   // Wall-mounted bookshelf, its long axis runs along the left wall.
@@ -53,7 +53,7 @@ function library(b: Parts) {
 
 function windowView(b: Parts) {
   b.box(0x96c4d1, [-1.87, 2.1, -3.198], [6.26, 4.07, 0.082]);
-  b.drum(0xffc45a, [-0.12, 3.06, -3.12], 0.51, 0.06, 0.51, [Math.PI / 2, 0, 0]);
+  b.drum(0xedc794, [-0.12, 3.06, -3.12], 0.51, 0.06, 0.51, [Math.PI / 2, 0, 0]);
   for (const [x, y] of [
     [-3.96, 3.32],
     [-1.71, 2.91],
@@ -104,15 +104,15 @@ function gallery(b: Parts) {
 }
 
 function plant(b: Parts) {
-  b.drum(terracotta, [4.32, -0.86, 2.83], 0.447, 0.779, 0.327);
-  b.drum(oak, [4.32, -0.495, 2.83], 0.49, 0.145);
-  b.drum(walnut, [4.32, -0.418, 2.83], 0.412, 0.025);
+  b.drum(terracotta, [4.55, -0.86, -2.52], 0.447, 0.779, 0.327);
+  b.drum(oak, [4.55, -0.495, -2.52], 0.49, 0.145);
+  b.drum(walnut, [4.55, -0.418, -2.52], 0.412, 0.025);
   for (let i = 0; i < 9; i++) {
     const yaw = i * 2.4,
       pitch = 0.21 + i * 0.103,
       h = 1.36 - i * 0.067;
-    const x = 4.32 + Math.sin(yaw) * Math.sin(pitch) * h * 0.49;
-    const z = 2.83 + Math.cos(yaw) * Math.sin(pitch) * h * 0.49;
+    const x = 4.55 + Math.sin(yaw) * Math.sin(pitch) * h * 0.49;
+    const z = -2.52 + Math.cos(yaw) * Math.sin(pitch) * h * 0.49;
     const y = -0.409 + Math.cos(pitch) * h * 0.49;
     const rot = new T.Euler().setFromQuaternion(
       new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, "YXZ")),
@@ -126,20 +126,20 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
   b.box(navy, [-0.24, -1.55, 0.23], [10.76, 0.483, 7.6], 0.18);
   for (let i = 0; i < 13; i++)
     b.box(
-      i % 3 === 1 ? 0xdfac7c : 0xeabb87,
+      i % 3 === 1 ? 0xbfa28a : 0xceae92,
       [-0.24, -1.3, -3.22 + i * 0.579],
       [10.65, 0.118, 0.573],
       0.021,
     );
-  b.box(0xb4d1c6, [-5.485, 1.674, 0.136], [0.236, 5.85, 7.335], 0.071);
-  b.box(0xffe7c1, [-0.24, 1.674, -3.372], [10.72, 5.85, 0.24], 0.064);
+  b.box(0x9fbdb7, [-5.485, 1.674, 0.136], [0.236, 5.85, 7.335], 0.071);
+  b.box(0xc8cdd4, [-0.24, 1.674, -3.372], [10.72, 5.85, 0.24], 0.064);
   b.box(oak, [-0.24, 4.61, -3.372], [10.75, 0.132, 0.29], 0.046);
   b.box(oak, [-5.485, 4.61, 0.142], [0.29, 0.132, 7.37], 0.046);
   for (const x of [-3.49, 3.49])
     for (const z of [-2.07, 2.07]) b.box(walnut, [x, -0.912, z], [0.41, 0.708, 0.396], 0.055);
-  b.box(0x97523d, [0, -1.216, 3.0], [7.49, 0.045, 1.71], 0.02);
-  b.box(0xf1c291, [0, -1.188, 3.0], [7.29, 0.028, 1.51]);
-  b.box(0xc2613f, [0, -1.17, 3.0], [7.14, 0.017, 1.37]);
+  b.box(0x38485e, [0, -1.216, 3.0], [7.49, 0.045, 1.71], 0.02);
+  b.box(0xb4b2a5, [0, -1.188, 3.0], [7.29, 0.028, 1.51]);
+  b.box(0x63748b, [0, -1.17, 3.0], [7.14, 0.017, 1.37]);
   for (const x of [-3.32, 3.32])
     for (let i = 0; i < 3; i++)
       b.box(cream, [x, -1.154, 2.58 + i * 0.42], [0.219, 0.02, 0.219], 0, [0, 0.785, 0]);
@@ -150,7 +150,7 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
   plant(b);
   b.finish(scene, material);
   // A clock winds forward and backward with the visitor's scroll position.
-  const brass = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.44 });
+
   b.drum(navy, [-0.93, 4.49, -2.94], 0.663, 0.306, 0.663, [Math.PI / 2, 0, 0]);
   b.drum(metal, [-0.93, 4.49, -2.77], 0.608, 0.087, 0.608, [Math.PI / 2, 0, 0]);
   b.drum(cream, [-0.93, 4.49, -2.705], 0.525, 0.06, 0.525, [Math.PI / 2, 0, 0]);
@@ -164,16 +164,16 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
       [0, 0, -a],
     );
   }
-  b.finish(scene, brass);
+  b.finish(scene, material);
   b.box(navy, [0, 0.18, 0], [0.046, 0.391, 0.042]);
   b.box(terracotta, [-0.098, 0.085, 0.038], [0.057, 0.321, 0.045], 0, [0, 0, 0.78]);
   b.bead(metal, [0, 0, 0.06], 0.069);
   const hands = b.finish(scene, material, [-0.93, 4.49, -2.626]);
   const glow = new T.MeshBasicMaterial({ vertexColors: true });
-  for (const y of [1.13, 2.15, 4.24]) b.box(0x85edea, [3.03, y, -2.632], [3.25, 0.035, 0.045]);
-  for (const y of [1.18, 2.36, 3.52]) b.box(0xffc66f, [-4.6, y, 0.83], [0.035, 0.036, 2.94]);
-  b.box(0xffb960, [-0.24, -1.52, 4.031], [9.98, 0.042, 0.02]);
-  b.drum(0xffdd8e, [1.869, 2.059, -1.27], 0.161, 0.097, 0.161, [0, 0, -0.55]);
+  for (const y of [1.13, 2.15, 4.24]) b.box(0x82d4d8, [3.03, y, -2.632], [3.25, 0.035, 0.045]);
+  for (const y of [1.18, 2.36, 3.52]) b.box(0xd6b78a, [-4.6, y, 0.83], [0.035, 0.036, 2.94]);
+  b.box(0xd6b78a, [-0.24, -1.52, 4.031], [9.98, 0.042, 0.02]);
+  b.drum(0xe8caa0, [1.869, 2.059, -1.27], 0.161, 0.097, 0.161, [0, 0, -0.55]);
   const accents = b.finish(scene, glow);
   accents.castShadow = false;
   // Keep the walls from blocking the studio key light.
@@ -183,7 +183,6 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
       hands.rotation.z = -t * Math.PI * 2 - 0.52;
     },
     dispose() {
-      brass.dispose();
       glow.dispose();
     },
   };
