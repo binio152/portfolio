@@ -76,14 +76,27 @@ const toolNames={about:"CRT / PROFILE",experience:"EDITOR / TIMELINE",skills:"SK
 export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,onEntry}:Props){
  const copy=storyData(locale),l=(vi:string,en:string,ko:string)=>local(locale,vi,en,ko);
  const heading=useRef<HTMLHeadingElement>(null),[stageIndex,setStageIndex]=useState(0),[skillIndex,setSkillIndex]=useState(0);
- const editorImage=useRef<HTMLImageElement>(null),editorDetails=useRef<HTMLDivElement>(null),previousStage=useRef(stageIndex);
- // Both panes acknowledge the same committed selection. Never remount or
- // animate their geometry; a new selection cancels any prior fade.
+ const editorDetails=useRef<HTMLDivElement>(null),previousStage=useRef(stageIndex);
+ const [decodedPreviews,setDecodedPreviews]=useState<ReadonlySet<number>>(()=>new Set()),[previewIndex,setPreviewIndex]=useState(0);
+ // Keep the last decoded image visible until the selected image is decoded.
+ // Preload only these three existing local assets on the Experience screen;
+ // rapid selection cannot replace the preview with a late obsolete image.
+ useLayoutEffect(()=>{
+  if(id==="experience"&&decodedPreviews.has(stageIndex))setPreviewIndex(stageIndex);
+ },[id,stageIndex,decodedPreviews]);
+ const previewLoaded=(element:HTMLImageElement,index:number)=>{
+  void element.decode().catch(()=>undefined).then(()=>{
+   if(!element.isConnected||!element.complete||!element.naturalWidth)return;
+   setDecodedPreviews(previous=>previous.has(index)?previous:new Set(previous).add(index));
+  });
+ };
+ // Fade only the information pane. The preview image changes directly,
+ // without opacity flicker when chapters are selected quickly.
  useLayoutEffect(()=>{
   const changed=previousStage.current!==stageIndex;
   previousStage.current=stageIndex;
   if(!changed||id!=="experience"||!mapped||reducedMotion||document.hidden)return;
-  const animations=[editorImage.current,editorDetails.current].flatMap(element=>
+  const animations=[editorDetails.current].flatMap(element=>
    element?.animate?[element.animate([{opacity:.78},{opacity:1}],{duration:180,easing:"cubic-bezier(.2,.7,.2,1)"})]:[]);
   const cancel=()=>animations.forEach(animation=>animation.cancel());
   const visibility=()=>{if(document.hidden)cancel()};
@@ -98,7 +111,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
   if(id!=="about")return;
   if(!mapped||reducedMotion){setTerminalReady(true);return}
   if(terminalReady)return;
-  const timer=window.setTimeout(()=>setTerminalReady(true),1520);
+  const timer=window.setTimeout(()=>setTerminalReady(true),1324);
   return()=>window.clearTimeout(timer);
  },[id,mapped,reducedMotion,terminalReady]);
  const [skillVisible,setSkillVisible]=useState(true);
@@ -134,7 +147,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
     <div className="tx-editor-workspace"><div className="tx-editor-preview">
      <div className="tx-editor-windowbar"><span><Monitor size={14} aria-hidden="true"/>{l("Khung xem","Preview","미리 보기")}</span><span>0{stageIndex+1} / 0{stages.length}</span></div>
      <div className="tx-editor-stage tx-editor-image-stage">
-      <div className="tx-editor-preview-frame"><img ref={editorImage} className="tx-editor-scene-art" src={stageArt(stage.id)} alt="" decoding="async"/></div>
+      <div className="tx-editor-preview-frame">{stages.map((v,i)=><img key={v.id} className="tx-editor-scene-art" data-preview-active={i===previewIndex} src={stageArt(v.id)} alt="" aria-hidden="true" decoding="async" onLoad={e=>previewLoaded(e.currentTarget,i)}/>)}</div>
       <div className="tx-editor-transport" aria-hidden="true" style={{"--preview-position":((stageIndex+.5)/stages.length*100)+"%"} as CSSProperties}>
        <span className="tx-editor-transport-play"><svg viewBox="0 0 20 20" focusable="false"><path fill="currentColor" d="M7 4.5 16 10 7 15.5Z"/></svg></span>
        <span className="tx-editor-transport-rail"><i/><b/></span>

@@ -95,10 +95,10 @@ export function scheduleStudioCue(ctx: BaseAudioContext, output: AudioNode,
     case 'navigate':     N(.192,.31,280,1650,.55,.035);break;
     // Entry wakes are original short device textures, not music.
     // Terminal has a quiet CRT wake, followed by 14 physical keystrokes
-    // at precisely the CSS character boundaries (200 + 80*n milliseconds).
+    // at precisely the CSS character boundaries (200 + 66*n milliseconds).
     case 'about-entry':
       N(.16,.13,200,610,.75,.012);N(.045,.15,850,390,1.1,.003,.10);
-      for(let i=0;i<14;i++){const d=.20+.08*(i+1);N(.029,.22-(i%3)*.025,1650+(i%4)*120,760+(i%3)*95,1.15,.001,d);N(.018,.11,390,250,.9,.001,d)}
+      for(let i=0;i<14;i++){const d=.20+.066*(i+1);N(.029,.22-(i%3)*.025,1650+(i%4)*120,760+(i%3)*95,1.15,.001,d);N(.018,.11,390,250,.9,.001,d)}
       break;
     case 'experience-entry': N(.16,.17,310,950,.8,.014);N(.032,.20,1500,700,1.2,.002,.18);break;
     case 'skills-entry': N(.18,.12,420,1560,.9,.015);N(.042,.17,1900,850,1.35,.003,.21);break;

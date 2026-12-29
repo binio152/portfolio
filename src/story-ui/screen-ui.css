@@ -318,7 +318,7 @@
 @media(prefers-reduced-motion:reduce){.tx-juice-standby,.tx-juice-standby:after{animation:none}}
 /* A simulated display command only: no shell, terminal input or execution. */
 .tx-terminal-typed{display:inline-block;white-space:nowrap}
-.tx-crt-shell[data-terminal-phase=typing] .tx-terminal-typed{width:0;overflow:hidden;animation:tx-profile-type 1120ms steps(14,end) 200ms both}
+.tx-crt-shell[data-terminal-phase=typing] .tx-terminal-typed{width:0;overflow:hidden;animation:tx-profile-type 924ms steps(14,end) 200ms both}
 @keyframes tx-profile-type{to{width:14ch}}
 .tx-crt-shell[data-terminal-phase=ready][data-terminal-animated=true]>:not(.tx-terminal-command){animation:tx-profile-reveal 280ms ease-out both}
 @keyframes tx-profile-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
@@ -633,6 +633,8 @@
 }
 .tx-editor-preview-frame{min-height:0;display:grid;place-items:center;border:1px solid #566783;padding:clamp(3px,.45cqw,6px);background:#101621}
 .tx-native-screen[data-screen=experience] .tx-editor-preview-frame .tx-editor-scene-art{width:100%;height:100%;min-height:0;object-fit:contain}
+.tx-native-screen[data-screen=experience] .tx-editor-preview-frame .tx-editor-scene-art{grid-area:1/1;visibility:hidden}
+.tx-native-screen[data-screen=experience] .tx-editor-preview-frame .tx-editor-scene-art[data-preview-active=true]{visibility:visible}
 .tx-editor-transport{
  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
  min-width:0;gap:clamp(8px,1.4cqw,18px);min-height:clamp(30px,6cqh,42px);
