@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Parts } from "./Parts";
-import type {FloorPoint} from "./navigation";
+import {groundHeight,type FloorPoint} from "./navigation";
 
 // Original miniature traveler. Matte hair, a blue jacket and canvas satchel;
 // the low-poly assemblies remain merged into six articulated meshes.
@@ -46,8 +46,7 @@ export function makeExplorer(parent:T.Object3D,material:T.Material){
  return{
   pose(point:FloorPoint,yaw:number,distance:number,walking:boolean){
    const stride=walking?Math.sin(distance*10.2):0;
-   const rug=point.z>2.24&&point.z<3.75?T.MathUtils.clamp((3.77-Math.abs(point.x))/.23,0,1):0;
-   const ground=-1.224+0.084*rug;
+   const ground=groundHeight(point);
    root.position.set(point.x,ground,point.z);root.rotation.y=yaw;
    shadow.position.set(point.x,ground+.002,point.z);outer.position.set(point.x,ground-.001,point.z);
    torso.position.y=walking?.043*Math.abs(stride):0;

@@ -34,3 +34,23 @@ export function walkDuration(from:number,to:number){
  return clamp(.62+Math.abs(to-from)*.145,.65,2.18);
 }
 export function isFocusIndex(value:number|null):value is FocusIndex{return value===null||value===0||value===1||value===2}
+
+
+// Floor clicks snap to the nearest safe corridor location, not to arbitrary
+// empty-looking pixels. Segment distances also let an interrupted walker
+// reverse immediately without crossing a piece of furniture.
+export function projectFloorPoint(point:FloorPoint,tolerance=.42):number|null{
+ if(!Number.isFinite(point.x)||!Number.isFinite(point.z))return null;
+ let best=Infinity,distance=0;
+ for(let i=0;i<lengths.length;i++){
+  const a=routeNodes[i],b=routeNodes[i+1],dx=b.x-a.x,dz=b.z-a.z;
+  const t=clamp(((point.x-a.x)*dx+(point.z-a.z)*dz)/(lengths[i]*lengths[i]),0,1);
+  const gap=Math.hypot(point.x-a.x-dx*t,point.z-a.z-dz*t);
+  if(gap<best){best=gap;distance=cumulative[i]+lengths[i]*t}
+ }
+ return best<=tolerance?distance:null;
+}
+export function groundHeight(point:FloorPoint){
+ const rug=point.z>2.24&&point.z<3.75?clamp((3.77-Math.abs(point.x))/.23,0,1):0;
+ return -1.224+.084*rug;
+}

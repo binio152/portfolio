@@ -1,9 +1,9 @@
 import * as T from "three";
 import { Parts } from "./Parts";
 
-const walnut = 0x796054,
-  oak = 0xb49176,
-  cream = 0xeae5db,
+const walnut = 0x7e7770,
+  oak = 0xb2a89a,
+  cream = 0xf1eee7,
   green = 0x43857c;
 const navy = 0x34445d,
   metal = 0xd4b17b,
@@ -126,13 +126,13 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
   b.box(navy, [-0.24, -1.55, 0.23], [10.76, 0.483, 7.6], 0.18);
   for (let i = 0; i < 13; i++)
     b.box(
-      i % 3 === 1 ? 0xbfa28a : 0xceae92,
+      i % 3 === 1 ? 0xb6afa3 : 0xc7bfb0,
       [-0.24, -1.3, -3.22 + i * 0.579],
       [10.65, 0.118, 0.573],
       0.021,
     );
-  b.box(0x9fbdb7, [-5.485, 1.674, 0.136], [0.236, 5.85, 7.335], 0.071);
-  b.box(0xc8cdd4, [-0.24, 1.674, -3.372], [10.72, 5.85, 0.24], 0.064);
+  b.box(0xa7bfbc, [-5.485, 1.674, 0.136], [0.236, 5.85, 7.335], 0.071);
+  b.box(0xd3d7dd, [-0.24, 1.674, -3.372], [10.72, 5.85, 0.24], 0.064);
   b.box(oak, [-0.24, 4.61, -3.372], [10.75, 0.132, 0.29], 0.046);
   b.box(oak, [-5.485, 4.61, 0.142], [0.29, 0.132, 7.37], 0.046);
   for (const x of [-3.49, 3.49])
@@ -144,6 +144,23 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
     for (let i = 0; i < 3; i++)
       b.box(cream, [x, -1.154, 2.58 + i * 0.42], [0.219, 0.02, 0.219], 0, [0, 0.785, 0]);
   const shell = b.finish(scene, material);
+  // The cutaway still has a real exterior when the camera orbits behind it.
+  // Shallow framing and panes add orientation without signage or another mesh.
+  // Exterior cladding prevents interior props from casting a silhouette
+  // through the cutaway walls; the inside/floor keep their contact shadows.
+  b.box(0xd3d7dd,[-.24,1.674,-3.506],[10.72,5.85,.016]);
+  b.box(0xa7bfbc,[-5.614,1.674,.136],[.018,5.85,7.335]);
+  b.box(0x647586,[-1.86,2.10,-3.508],[6.34,4.15,.04]);
+  for(const x of [-3.95,-1.86,.23])b.box(0x8faab7,[x,2.10,-3.536],[1.86,3.80,.023]);
+  for(const y of [.17,2.10,4.04])b.box(navy,[-1.86,y,-3.55],[6.25,.075,.028]);
+  b.box(navy,[3.02,1.12,-3.51],[1.48,1.68,.04]);
+  b.box(0x718294,[3.02,1.12,-3.545],[1.35,1.52,.022]);
+  for(const x of [-4.65,4.65])b.box(oak,[x,4.5,-3.515],[.12,.12,.055]);
+  for(const z of [-2.42,.1,2.58])b.box(oak,[-5.616,1.65,z],[.035,4.85,.07]);
+  b.box(navy,[-5.626,.22,.1],[.035,.07,6.72]);
+  b.box(oak,[-5.626,4.42,.1],[.055,.085,6.72]);
+  const exterior=b.finish(scene,material);
+  exterior.castShadow=exterior.receiveShadow=false;
   library(b);
   windowView(b);
   gallery(b);
@@ -171,8 +188,8 @@ export function buildRoom(scene: T.Scene, material: T.Material) {
   const hands = b.finish(scene, material, [-0.93, 4.49, -2.626]);
   const glow = new T.MeshBasicMaterial({ vertexColors: true });
   for (const y of [1.13, 2.15, 4.24]) b.box(0x82d4d8, [3.03, y, -2.632], [3.25, 0.035, 0.045]);
-  for (const y of [1.18, 2.36, 3.52]) b.box(0xd6b78a, [-4.6, y, 0.83], [0.035, 0.036, 2.94]);
-  b.box(0xd6b78a, [-0.24, -1.52, 4.031], [9.98, 0.042, 0.02]);
+  for (const y of [1.18, 2.36, 3.52]) b.box(0xbcc6ca, [-4.6, y, 0.83], [0.035, 0.036, 2.94]);
+  b.box(0xbcc6ca, [-0.24, -1.52, 4.031], [9.98, 0.042, 0.02]);
   b.drum(0xe8caa0, [1.869, 2.059, -1.27], 0.161, 0.097, 0.161, [0, 0, -0.55]);
   const accents = b.finish(scene, glow);
   accents.castShadow = false;

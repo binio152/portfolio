@@ -2,6 +2,7 @@ import { buildRoom } from "./room";
 import * as T from "three";
 import { Parts } from "./Parts";
 import { makeExplorer } from "./explorer";
+import { applyStudioFinish } from "./material-finish";
 
 const ink = 0x303c51,
   blue = 0x526d9a,
@@ -11,94 +12,92 @@ const persimmon = 0xc56855,
   brass = 0xd9b378,
   jade = 0x408c89,
   mint = 0x92d2c3;
-const wood = 0xb38c71,
+const wood = 0xaaa297,
   paper = 0xf0eee5,
-  slate = 0x60748a,
-  felt = 0x39576c;
+  slate = 0x60748a;
 function bench(b: Parts) {
-  b.box(ink, [0, -0.46, 0], [7.65, 0.36, 4.75], 0.17);
-  b.box(brass, [0, -0.31, 0], [7.85, 0.055, 4.92], 0.025);
-  b.box(wood, [0, -0.16, 0], [8, 0.29, 5], 0.14);
-  b.box(0xc9a485, [0, 0, 0], [8.01, 0.12, 5.01], 0.06);
-  b.box(felt, [0, 0.088, 0.16], [7.48, 0.06, 4.04], 0.03);
-  for (const side of [-1, 1]) {
-    for (const z of [-1.65, 1.96]) b.drum(brass, [3.54 * side, 0.12, z], 0.045, 0.01);
-    for (let i = 0; i < 6; i++) b.box(slate, [side * (2.52 + i * 0.13), -0.45, 2.378], [0.057, 0.12, 0.02]);
-  }
-  // A counterweighted enamel drafting lamp.
-  const x = 3.08,
-    z = -1.27;
-  b.drum(ink, [x, 0.2, z], 0.48, 0.16, 0.52);
-  b.drum(persimmon, [x, 0.31, z], 0.43, 0.08, 0.46);
-  b.drum(brass, [x, 0.47, z], 0.12, 0.26);
-  for (const t of [-0.085, 0.085]) {
-    b.pipe(
-      ink,
-      [
-        [x + t, 0.5, z],
-        [3.5 + t, 1.95, z],
-      ],
-      0.052,
-    );
-    b.pipe(
-      ink,
-      [
-        [3.5, 1.95 + t, z],
-        [2.36, 2.85 + t, z],
-      ],
-      0.052,
-    );
-  }
-  for (const [u, v] of [
-    [3.5, 1.95],
-    [2.36, 2.85],
-    [x, 0.56],
-  ]) {
-    b.drum(persimmon, [u, v, z], 0.16, 0.25, 0.16, [Math.PI / 2, 0, 0]);
-    b.drum(brass, [u, v, z + 0.145], 0.075, 0.055, 0.075, [Math.PI / 2, 0, 0]);
-  }
-  b.drum(persimmon, [2.21, 2.6, z], 0.22, 0.45, 0.24, [0, 0, -0.55]);
-  b.drum(persimmon, [2.04, 2.32, z], 0.26, 0.39, 0.58, [0, 0, -0.55]);
-  b.drum(brass, [1.936, 2.15, z], 0.58, 0.04, 0.59, [0, 0, -0.55]);
-  b.drum(ivory, [1.92, 2.127, z], 0.53, 0.02, 0.53, [0, 0, -0.55]);
-  b.bead(0xffedaf, [1.87, 2.06, z], 0.15);
-  // Ceramic coffee cup and saucer.
-  b.drum(ink, [3.02, 0.15, -0.05], 0.47, 0.045);
-  b.drum(ivory, [3.02, 0.44, -0.05], 0.345, 0.53, 0.29);
-  b.drum(0x512910, [3.02, 0.71, -0.05], 0.303, 0.012);
-  b.pipe(
-    ivory,
-    [
-      [3.32, 0.59, -0.05],
-      [3.52, 0.59, -0.05],
-      [3.56, 0.4, -0.05],
-      [3.3, 0.32, -0.05],
-    ],
-    0.056,
-  );
+  // Clean matte worktop, graphite frame and one restrained cyan accent.
+  b.box(ink, [0, -0.42, 0], [7.6, 0.32, 4.72], 0.12);
+  b.box(wood, [0, -0.16, 0], [8, 0.29, 5], 0.11);
+  b.box(0xccc6b9, [0, 0, 0], [8.01, 0.12, 5.01], 0.055);
+  b.box(0x364558, [.20, .087, .39], [5.21, .058, 2.65], .055);
+  b.box(0x79cdd1, [0, -.24, 2.37], [7.15, .035, .025], .012);
+
+  // Slim adjustable task lamp, warm neutral rather than a dominant prop.
+  const x=3.12,z=-1.21;
+  b.drum(ink,[x,.17,z],.29,.1,.32);
+  b.drum(slate,[x,.26,z],.07,.17);
+  b.pipe(ink,[[x,.32,z],[x+.07,1.13,z],[x-.46,1.64,z]],.044);
+  b.drum(slate,[x+.07,1.13,z],.09,.14,.09,[Math.PI/2,0,0]);
+  b.drum(ink,[x-.5,1.56,z],.14,.29,.35,[0,0,-.46]);
+  b.drum(ivory,[x-.565,1.43,z],.29,.025,.29,[0,0,-.46]);
+
+  // One small ceramic mug set away from the keyboard and mouse.
+  b.drum(ivory,[3.05,.33,.50],.215,.39,.18);
+  b.drum(0x765945,[3.05,.54,.50],.185,.014);
+  b.pipe(ivory,[[3.245,.43,.50],[3.36,.43,.50],[3.37,.27,.50],[3.235,.24,.50]],.035);
 }
 
-function laptop(b: Parts) {
-  b.box(ink, [0, 0.06, 0], [3.05, 0.12, 1.89], 0.06);
-  b.box(mist, [0, 0.135, 0], [3.07, 0.1, 1.9], 0.05);
-  b.box(slate, [0, 0.19, -0.24], [2.78, 0.03, 0.93]);
-  for (let row = 0; row < 5; row++)
-    for (let col = 0; col < 14; col++) {
-      if (row === 4 && col >= 5 && col <= 8) continue;
-      b.box(
-        row === 0 && col === 0 ? persimmon : ink,
-        [(col - 6.5) * 0.195, 0.22, row * 0.18 - 0.6],
-        [0.168, 0.045, 0.146],
-      );
-    }
-  b.box(ink, [0, 0.22, 0.12], [0.94, 0.045, 0.146]);
-  b.box(slate, [0, 0.19, 0.56], [1, 0.013, 0.54]);
-  b.box(0xbdd3dc, [0, 0.2, 0.56], [0.96, 0.012, 0.506]);
-  b.box(ink, [0, 1.13, -1], [3.09, 1.94, 0.16], 0.08);
-  b.box(0x14293a, [0, 1.13, -0.91], [2.86, 1.68, 0.025]);
-  b.bead(mist, [0, 2.04, -0.9], 0.022);
-  for (let i = 0; i < 3; i++) b.bead([persimmon, brass, mint][i], [-1.26 + i * 0.13, 1.83, -0.89], 0.042);
-  b.box(slate, [0, 1.69, -0.89], [2.82, 0.016, 0.015]);
+function workstation(b: Parts) {
+  // Primary desktop display: an original, generic editor preview and timeline.
+  const x=.45,z=-1.03,front=z+.119;
+  b.box(ink,[x,.07,z],[1.12,.095,.61],.047);
+  b.box(slate,[x,.38,z],[.17,.68,.13],.026);
+  b.box(ink,[x,1.39,z],[3.47,2.0,.18],.065);
+  b.box(0x192434,[x,1.39,z+.101],[3.27,1.79,.026],.023);
+  b.box(0x526579,[x,2.205,front],[3.20,.10,.014]);
+  // Quiet header dots, media bins, image preview and narrow inspector.
+  for(let i=0;i<3;i++) b.bead([persimmon,brass,mint][i],[x-1.45+i*.115,2.205,front+.017],.031);
+  b.box(0x2c3b4b,[x-1.15,1.69,front],[.70,.84,.015]);
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+    b.box([blue,jade,slate][(i+j)%3],[x-1.32+j*.32,1.97-i*.255,front+.011],[.25,.18,.015]);
+  }
+  b.box(0x253b56,[x+.15,1.69,front],[1.78,.92,.015]);
+  b.box(0x6b8c9b,[x+.15,1.67,front+.014],[1.68,.78,.012]);
+  b.box(0x394b65,[x-.34,1.54,front+.024],[.56,.25,.018],0,[0,0,.58]);
+  b.box(0x526d83,[x+.41,1.53,front+.025],[.68,.27,.018],0,[0,0,-.35]);
+  b.drum(ivory,[x+.55,1.88,front+.022],.11,.015,.11,[Math.PI/2,0,0]);
+  b.box(0x2c3b4b,[x+1.27,1.69,front],[.38,.84,.015]);
+  for(let i=0;i<5;i++)b.box(i===0?mint:mist,[x+1.27,1.99-i*.135,front+.014],[.27,.037,.013]);
+  // Timeline tracks are compact shapes, not a real software brand or project.
+  b.box(0x28374a,[x,.805,front],[3.17,.64,.014]);
+  for(let row=0;row<3;row++){
+    const y=1.011-row*.197;
+    b.box(0x536577,[x-1.38,y,front+.013],[.24,.145,.014]);
+    b.box(0x3d4d60,[x+.10,y,front+.012],[2.67,.145,.012]);
+    for(const [pos,w,c] of [[-.85,.70,blue],[-.03,.88,jade],[.99,.65,slate]] as const)
+      b.box(row===2?mist:c,[x+pos+(row===1?.08:0),y,front+.024],[w-.10*row,.115,.014]);
+  }
+  b.box(mint,[x+.15,.81,front+.039],[.018,.59,.018]);
+  b.box(0x7bc5ce,[x, .43,z+.104],[2.85,.027,.03]);
+
+  // Low-profile keyboard, compact mouse, thin screen stand.
+  b.box(ink,[x,.052,.60],[2.58,.105,.87],.064);
+  b.box(0x536478,[x,.116,.60],[2.47,.038,.77],.026);
+  for(let row=0;row<4;row++)for(let col=0;col<12;col++){
+    if(row===3&&col>=4&&col<=7)continue;
+    b.box(row===0&&col===0?mint:0x344657,[x+(col-5.5)*.192,.151,.34+row*.17],[.16,.041,.142]);
+  }
+  b.box(0x344657,[x,.151,.85],[.72,.041,.142]);
+  b.box(0x6ec4ca,[x,.061,1.039],[2.24,.025,.025]);
+  b.box(ink,[2.10,.075,.60],[.45,.15,.68],.13);
+  b.box(0x7fc4c9,[2.10,.155,.49],[.045,.035,.15]);
+
+  // A closed notebook and pen give the workspace a personal touch.
+  b.box(blue,[-2.48,.064,.67],[1.05,.128,.77],.035);
+  b.box(paper,[-2.48,.084,.67],[.99,.042,.71]);
+  b.box(blue,[-2.48,.143,.67],[1.05,.04,.77],.022);
+  b.box(brass,[-2.12,.166,.66],[.045,.032,.55]);
+}
+
+function secondaryFrame(b:Parts){
+  b.box(ink,[0,.06,-.99],[1.27,.11,.70],.048);
+  b.box(slate,[0,.33,-1],[.18,.61,.13],.025);
+  b.box(ink,[0,1.13,-1],[3.09,1.94,.16],.06);
+  b.box(0x172638,[0,1.13,-.91],[2.86,1.68,.025],.015);
+  b.bead(mist,[0,2.04,-.90],.022);
+  for(let i=0;i<3;i++)b.bead([persimmon,brass,mint][i],[-1.26+i*.13,1.83,-.89],.042);
+  b.box(slate,[0,1.69,-.89],[2.82,.016,.015]);
 }
 
 function circuit(b: Parts) {
@@ -124,83 +123,6 @@ function circuit(b: Parts) {
     }
 }
 
-function skyline(b: Parts) {
-  for (const [x, z, h, w] of [
-    [-3.3, -1.54, 1.53, 0.56],
-    [-2.72, -1.72, 2.07, 0.48],
-    [-3.06, -0.99, 1.12, 0.68],
-    [-1.72, -1.92, 1.59, 0.5],
-    [-1.25, -1.82, 1.07, 0.46],
-  ]) {
-    b.box(mist, [x, h / 2, z], [w, h, 0.48], 0.035);
-    b.box(slate, [x, h, z], [w * 0.78, 0.09, 0.39]);
-    for (let j = 0; j < Math.floor(h / 0.24); j++) {
-      b.box(blue, [x, 0.15 + j * 0.228, z + 0.241], [w * 0.76, 0.09, 0.013]);
-      b.box(j % 3 === 0 ? brass : blue, [x + w / 2, 0.15 + j * 0.228, z], [0.01, 0.09, 0.34]);
-    }
-  }
-  const x = -2.28,
-    z = -1.18;
-  b.drum(ivory, [x, 1.24, z], 0.098, 2.48, 0.205);
-  b.drum(persimmon, [x, 2.44, z], 0.34, 0.18, 0.12);
-  b.drum(ivory, [x, 2.59, z], 0.34, 0.15);
-  b.drum(blue, [x, 2.76, z], 0.33, 0.2);
-  b.drum(ivory, [x, 2.91, z], 0.23, 0.12, 0.36);
-  b.drum(brass, [x, 3.02, z], 0.185, 0.1);
-  b.drum(ivory, [x, 3.42, z], 0.025, 0.78, 0.1);
-  b.drum(persimmon, [x, 3.75, z], 0.035, 0.26);
-  b.bead(persimmon, [x, 3.92, z], 0.057);
-}
-
-function book(b: Parts, color: number, w: number, h: number) {
-  b.box(paper, [0, h / 2, 0], [w - 0.08, h - 0.06, 1.1], 0.025);
-  for (const y of [0.024, h - 0.024]) b.box(color, [0, y, 0], [w, 0.048, 1.17], 0.022);
-  b.box(color, [0, h / 2, 0.55], [w, h, 0.14], 0.066);
-  for (const x of [-1, 1]) b.box(brass, [x * (w / 2 - 0.18), h / 2, 0.622], [0.045, h * 0.93, 0.013]);
-  b.box(ivory, [-0.15, h / 2, 0.623], [0.61, 0.072, 0.014]);
-  b.box(brass, [0, h, 0], [0.56, 0.014, 0.52]);
-  b.box(color, [0, h + 0.01, 0], [0.47, 0.014, 0.43]);
-}
-
-function stationery(b: Parts, report: boolean) {
-  b.box(report ? jade : persimmon, [0, 0.06, 0], [1.58, 0.12, 1.99], 0.055);
-  b.box(ivory, [0, 0.14, 0], [1.49, 0.09, 1.88], 0.025);
-  b.box(ink, [0, 0.22, -0.86], [0.71, 0.075, 0.19], 0.035);
-  b.box(brass, [0, 0.26, -0.89], [0.44, 0.045, 0.12]);
-  if (report) {
-    b.box(blue, [-0.24, 0.2, -0.57], [0.74, 0.016, 0.13]);
-    for (let i = 0; i < 5; i++) {
-      const h = [0.19, 0.42, 0.26, 0.48, 0.61][i];
-      b.box(i === 4 ? persimmon : jade, [-0.47 + 0.225 * i, 0.204, 0.22 - h / 2], [0.16, 0.023, h]);
-    }
-    for (let i = 0; i < 3; i++) b.box(slate, [0, 0.2, 0.4 + i * 0.145], [1.14, 0.02, 0.045]);
-  } else {
-    for (let i = 0; i < 8; i++) b.box(mist, [0, 0.19, -0.59 + i * 0.184], [1.19, 0.01, 0.017]);
-    for (const [x, z] of [
-      [-0.4, -0.45],
-      [0.38, -0.2],
-      [-0.38, 0.51],
-      [0.38, 0.51],
-    ]) {
-      b.pipe(
-        blue,
-        [
-          [x, 0.21, z],
-          [x / 2, 0.21, z],
-          [x / 2, 0.21, 0.04],
-        ],
-        0.02,
-      );
-      b.drum(persimmon, [x, 0.211, z], 0.072, 0.02);
-    }
-    b.box(ink, [0, 0.21, 0.04], [0.56, 0.037, 0.42]);
-    b.box(jade, [0, 0.238, 0.04], [0.37, 0.02, 0.26]);
-  }
-  b.drum(brass, [0.91, 0.059, 0], 0.054, 1.48, 0.054, [Math.PI / 2, 0, 0]);
-  b.drum(ink, [0.91, 0.059, 0.82], 0, 0.17, 0.055, [Math.PI / 2, 0, 0]);
-  b.drum(persimmon, [0.91, 0.059, -0.8], 0.058, 0.12, 0.058, [Math.PI / 2, 0, 0]);
-}
-
 function dashboard(b: Parts) {
   for (let i = 0; i < 4; i++) {
     b.box(slate, [0.6, 0.51 + 0.272 * i, -0.875], [1.34, 0.013, 0.014]);
@@ -209,133 +131,26 @@ function dashboard(b: Parts) {
   }
 }
 
-function flows(b: Parts) {
-  // Two input rails feed the first stack, then the storage cylinder.
-  for (let j = 0; j < 2; j++) {
-    const x = -3.33 + j * 0.81;
-    b.pipe(
-      brass,
-      [
-        [x, 0.065, -1.15],
-        [x, 0.065, -0.37],
-        [-2.95, 0.065, -0.37],
-        [-2.95, 0.065, 0.46],
-      ],
-      0.047,
-    );
-    for (let i = 0; i < 3; i++) {
-      const h = 0.17 + i * 0.225;
-      b.box(i === 2 ? jade : ink, [x, h, -1.17], [0.704, 0.204, 0.78], 0.04);
-      b.box(i === 2 ? ivory : brass, [x - 0.17, h, -0.772], [0.21, 0.05, 0.025]);
-      b.bead(mint, [x + 0.195, h, -0.773], 0.046);
-    }
-    b.box(mint, [x, 0.749, -1.17], [0.455, 0.026, 0.086]);
+function reportScreen(b:Parts){
+  // A compact reporting pane; no oversized workflow infographic.
+  b.box(slate,[-.71,1.14,-.874],[1.11,.85,.025],.025);
+  for(let i=0;i<4;i++)b.box(i===0?mint:mist,[-.70,1.42-i*.18,-.849],[.82,.055,.018]);
+  for(let i=0;i<4;i++){
+    const h=[.24,.48,.36,.61][i];
+    b.box(i===3?mint:jade,[.08+i*.29,.68+h/2,-.849],[.19,h,.019],.013);
   }
-  b.pipe(
-    brass,
-    [
-      [2.57, 0.062, 0.85],
-      [2.57, 0.062, 0.25],
-      [2.06, 0.062, 0.25],
-      [2.06, 0.062, -0.65],
-      [1.36, 0.062, -0.65],
-    ],
-    0.05,
-  );
-  for (let i = 0; i < 3; i++) b.drum(ivory, [2.06, 0.076, 0.15 - i * 0.306], 0.081, 0.06);
-
-  for (let i = 0; i < 3; i++) {
-    const x = -2.95 + i * 0.92,
-      z = 0.57 + i * 0.52;
-    b.box(mist, [x, 0.08, z], [0.77, 0.16, 0.77], 0.08);
-    b.box(ink, [x, 0.173, z], [0.63, 0.05, 0.63], 0.024);
-    if (i < 2)
-      b.pipe(
-        brass,
-        [
-          [x, 0.075, z],
-          [x + 0.55, 0.075, z],
-          [x + 0.55, 0.075, z + 0.52],
-          [x + 0.92, 0.075, z + 0.52],
-        ],
-        0.054,
-      );
-  }
-  b.pipe(
-    brass,
-    [
-      [-1.11, 0.075, 1.61],
-      [1.72, 0.075, 1.61],
-      [1.72, 0.075, 0.66],
-      [2.48, 0.075, 0.66],
-    ],
-    0.06,
-  );
-  for (let i = 0; i < 3; i++) {
-    b.drum(ink, [1.72, 0.08, 1.61 - i * 0.46], 0.13, 0.14);
-    b.drum(mint, [1.72, 0.16, 1.61 - i * 0.46], 0.074, 0.03);
-  }
-  for (let i = 0; i < 3; i++) {
-    b.drum(i === 2 ? mint : jade, [2.57, 0.17 + i * 0.307, 0.84], 0.48, 0.25);
-    b.drum(ink, [2.57, 0.304 + i * 0.307, 0.84], 0.4, 0.066);
-    b.bead(ivory, [2.57, 0.165 + i * 0.307, 1.319], 0.042);
-  }
-}
-
-function office(b: Parts) {
-  // Staggered southern skyline and an offset observation deck.
-  for (let i = 0; i < 5; i++) {
-    const x = -3.24 + i * 0.69,
-      h = [1.22, 1.85, 1.46, 2.2, 1.17][i];
-    b.box(mist, [x, h / 2, -1.7], [0.6, h, 0.49], 0.04);
-    for (let u = -1; u <= 1; u++) b.box(blue, [x + 0.155 * u, h / 2, -1.45], [0.07, h - 0.2, 0.015]);
-  }
-  b.drum(mist, [-2.4, 1.54, -1.04], 0.255, 3.08, 0.39);
-  for (let i = 0; i < 14; i++) b.drum(blue, [-2.4, 0.12 + i * 0.21, -1.04], 0.391 - i * 0.009, 0.054);
-  b.drum(brass, [-2.69, 2.39, -1.04], 0.405, 0.104);
-  for (let i = 0; i < 3; i++) {
-    const x = -3.22 + i * 0.44,
-      h = 1.56 - i * 0.117;
-    b.box([blue, jade, persimmon][i], [x, h / 2, 0.15], [0.4, h, 1.08], 0.044);
-    b.box(paper, [x, h * 0.68, 0.696], [0.27, 0.39, 0.018]);
-    b.drum(ink, [x, 0.24, 0.71], 0.097, 0.03, 0.097, [Math.PI / 2, 0, 0]);
-  }
-  for (let i = 0; i < 3; i++) {
-    b.box([jade, mist, ivory][i], [-2.49, 0.06 + i * 0.107, 1.435 - i * 0.05], [1.75, 0.105, 1.05], 0.04);
-    b.box(brass, [-3 + i * 0.55, 0.096 + i * 0.107, 1.99 - i * 0.05], [0.45, 0.044, 0.18]);
-  }
-}
-
-function workflow(b: Parts) {
-  b.box(paper, [-0.88, 1, -0.86], [0.64, 0.84, 0.035], 0.017);
-  for (let i = 0; i < 4; i++)
-    b.box(i === 0 ? blue : slate, [-0.88, 1.25 - i * 0.15, -0.834], [0.44, 0.061, 0.022]);
-  b.box(brass, [0, 1, -0.868], [1.38, 0.05, 0.018]);
-  b.box(persimmon, [0, 1, -0.81], [0.46, 0.46, 0.05], 0.025, [0, 0, 0.785]);
-  for (const a of [0, Math.PI / 2]) b.box(paper, [0, 1, -0.768], [0.068, 0.35, 0.025], 0, [0, 0, a]);
-  for (const a of [Math.PI / 4, -Math.PI / 4])
-    b.box(paper, [0, 1, -0.766], [0.042, 0.236, 0.025], 0, [0, 0, a]);
-  b.drum(jade, [0.89, 1, -0.82], 0.393, 0.061, 0.393, [Math.PI / 2, 0, 0]);
-  b.pipe(
-    paper,
-    [
-      [0.66, 1, -0.76],
-      [0.834, 0.86, -0.76],
-      [1.12, 1.2, -0.76],
-    ],
-    0.045,
-  );
+  b.box(slate,[.51,.65,-.862],[1.29,.047,.014]);
 }
 
 export function buildAtelier(scene: T.Scene) {
   const b = new Parts();
-  // A small nearest-sampled ramp produces restrained cel shading with no
-  // glossy PBR or post-processing cost.
-  const ramp = new T.DataTexture(new Uint8Array([95, 151, 206, 255]), 4, 1, T.RedFormat);
-  ramp.minFilter = ramp.magFilter = T.NearestFilter;
+  // Soft stepped matte ramp plus a baked-look static contact mask.
+  const ramp = new T.DataTexture(new Uint8Array([126, 154, 184, 214, 239, 255]), 6, 1, T.RedFormat);
+  ramp.minFilter = ramp.magFilter = T.LinearFilter;
   ramp.generateMipmaps = false;
   ramp.needsUpdate = true;
   const material = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
+  const disposeFinish=applyStudioFinish(material);
   const room = buildRoom(scene, material);
   bench(b);
   b.finish(scene, material);
@@ -343,86 +158,33 @@ export function buildAtelier(scene: T.Scene) {
   desk.position.y = 0.12;
   scene.add(desk);
   const explorer = makeExplorer(scene, material);
-  laptop(b);
-  const computer = b.finish(desk, material, [0, 0, 0.05]);
-  const study = new T.Group(),
-    data = new T.Group(),
-    work = new T.Group();
-  desk.add(study, data, work);
+  workstation(b);
+  b.finish(desk,material);
+  secondaryFrame(b);
+  const secondary=b.finish(desk,material,[-2.47,.025,-.20],.13);
+  secondary.scale.setScalar(.62);
   circuit(b);
-  const pcb = b.finish(computer, material);
-  skyline(b);
-  b.finish(study, material);
-  let base = 0;
-  for (const [color, width, height, angle] of [
-    [blue, 1.83, 0.36, 0.05],
-    [persimmon, 1.66, 0.27, -0.11],
-    [jade, 1.49, 0.32, 0.1],
-  ]) {
-    book(b, color, width, height);
-    b.finish(study, material, [-2.58, base, 0.85], angle);
-    base += height;
-  }
-  stationery(b, false);
-  b.finish(study, material, [2.23, 0, 1.04], -0.13);
+  const pcb=b.finish(secondary,material);
   dashboard(b);
-  const chart = b.finish(computer, material);
-  const bars = [0.35, 0.68, 0.46, 0.82, 1.02].map((h, i) => {
-    b.box(i === 4 ? brass : jade, [0, h / 2, 0], [0.19, h, 0.024]);
-    return b.finish(chart, material, [0.088 + i * 0.248, 0.51, -0.836]);
+  const chart=b.finish(secondary,material);
+  const bars=[.35,.68,.46,.82,1.02].map((h,i)=>{
+    b.box(i===4?brass:jade,[0,h/2,0],[.19,h,.024]);
+    return b.finish(chart,material,[.088+i*.248,.51,-.836]);
   });
-  flows(b);
-  b.finish(data, material);
-  const blocks = [3, 2, 1].map((n, i) => {
-    for (let j = 0; j < n; j++)
-      b.box([jade, blue, persimmon][i], [0, 0.24 + j * 0.5, 0], [0.57, 0.47, 0.57], 0.066);
-    return b.finish(data, material, [-2.95 + i * 0.92, 0.2, 0.57 + i * 0.52]);
-  });
-  workflow(b);
-  const flow = b.finish(computer, material);
-  office(b);
-  b.finish(work, material);
-  stationery(b, true);
-  const report = b.finish(work, material, [2.07, 0, 1.03], 0.13);
-
-  b.bead(ivory, [0, 0, 0], 0.094);
-  const packet = b.finish(data, material);
-  const route = new T.CurvePath<T.Vector3>();
-  const nodes = [
-    [-1.11, 1.61],
-    [1.72, 1.61],
-    [1.72, 0.66],
-    [2.48, 0.66],
-  ].map(([x, z]) => new T.Vector3(x, 0.185, z));
-  nodes.slice(1).forEach((node, i) => route.add(new T.LineCurve3(nodes[i], node)));
-
-  function reveal(object: T.Object3D, amount: number) {
-    object.visible = amount > 0.001;
-    object.scale.y = Math.max(0.001, amount);
+  reportScreen(b);
+  const report=b.finish(secondary,material);
+  const step=T.MathUtils.smoothstep;
+  function reveal(object:T.Object3D,amount:number){
+    object.visible=amount>.001;object.scale.y=Math.max(.001,amount);
   }
-  const step = T.MathUtils.smoothstep;
-  return {
+  return{
     explorer,
-    update(t: number) {
-      const a = step(t, 0.08, 0.42),
-        z = step(t, 0.58, 0.92);
+    update(t:number){
       room.update(t);
-      computer.position.x = -0.06 + a * 0.33 - z * 0.44;
-      computer.position.z = 0.12 - 0.76 * a + 0.89 * z;
-      computer.rotation.y = -0.11 + 0.23 * a + 0.14 * z;
-      reveal(study, 1 - step(t, 0.06, 0.255));
-      reveal(data, step(t, 0.24, 0.39) - step(t, 0.58, 0.755));
-      reveal(work, step(t, 0.745, 0.935));
-      report.position.y = (1 - z) * 0.58;
-      report.rotation.y = 0.13 + (1 - z) * 0.44;
-      route.getPoint(step(t, 0.36, 0.64), packet.position);
-      pcb.visible = t < 0.235;
-      chart.visible = t >= 0.235 && t < 0.755;
-      flow.visible = t >= 0.755;
-      bars.forEach((bar, i) =>
-        reveal(bar, step(t, 0.235 + i * 0.031, 0.352 + i * 0.031) * (1 - step(t, 0.585, 0.752))),
-      );
-      blocks.forEach((block, i) => reveal(block, step(t, 0.25 + i * 0.031, 0.39 + i * 0.031)));
+      pcb.visible=t<.235;
+      chart.visible=t>=.235&&t<.755;
+      report.visible=t>=.755;
+      bars.forEach((bar,i)=>reveal(bar,step(t,.235+i*.031,.352+i*.031)*(1-step(t,.585,.752))));
     },
     dispose() {
       scene.traverse((obj) => {
@@ -430,6 +192,7 @@ export function buildAtelier(scene: T.Scene) {
       });
       room.dispose();
       explorer.dispose();
+      disposeFinish();
       material.dispose();
       ramp.dispose();
     },
