@@ -40,10 +40,12 @@ function tintGroundTexture(texture:T.DataTexture,dark:boolean){
  }
  texture.needsUpdate=true;
 }
-const initialYaw=.585,initialPitch=.515,initialZoom=.83,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
+const initialYaw=.585,initialPitch=.515,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
+ // Desktop opens 1.2× farther out; touch retains its readable initial framing.
+ const initialZoom=mobile ? .83 : .83/1.2;
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -75,6 +77,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  const home=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3(),spinProjection=new T.Vector3();
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
  let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
+ type OverviewPose={yaw:number;pitch:number;zoom:number};
+ let overviewReturn:OverviewPose|undefined;
  const view={px:0,py:0,pz:20,x:0,y:0,z:0,ux:0,uy:1,uz:0,fit:0,fw:1,fh:1,zoom:initialZoom};
  let zoomTarget=view.zoom,zoomLast=0,orbitTargetYaw=orbitYaw,orbitTargetPitch=orbitPitch,orbitLast=0;
  function orbiting(){return orbitLast!==0}
@@ -111,7 +115,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function clearSpin(){if(spinTimer){clearTimeout(spinTimer);spinTimer=0}}
  function request(dirty=true){if(dirty)projectionDirty=true;clearSpin();if(!raf&&room&&inView&&!document.hidden&&!lost&&!disposed)raf=requestAnimationFrame(render)}
  function clearProjection(){if(projectionKey){projectionKey="";onProjection(null)}}
- function settle(ok:boolean){if(navigationTimer){clearTimeout(navigationTimer);navigationTimer=0}const done=pending;pending=undefined;complete=false;if(ok)committed=active;else active=committed;done?.(ok)}
+ function settle(ok:boolean){if(navigationTimer){clearTimeout(navigationTimer);navigationTimer=0}const done=pending;pending=undefined;complete=false;if(ok){committed=active;if(active===null)overviewReturn=undefined}else active=committed;done?.(ok)}
  function cancel(){tween?.kill();tween=undefined;stopZoom();stopOrbit();clearHover();clearProjection();settle(false)}
  function pointVisible(point:T.Vector3,epsilon=.15){
   spinProjection.copy(point).project(camera);
@@ -218,15 +222,22 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
   const returningAbout=id===null&&(active==="about"||committed==="about");
+  // Capture the actual currently displayed overview once, before stopping
+  // damping/gestures. A focus→focus or interrupted return must retain the
+  // original overview rather than replacing it with an in-flight device pose.
+  if(screen&&!overviewReturn&&active===null&&committed===null&&!pending)
+   overviewReturn={yaw:orbitYaw,pitch:orbitPitch,zoom:view.zoom};
+  const returnPose=overviewReturn??{yaw:initialYaw,pitch:initialPitch,zoom:initialZoom};
+  const restoreOrbit=()=>{orbitYaw=returnPose.yaw;orbitPitch=returnPose.pitch;orbitTargetYaw=orbitYaw;orbitTargetPitch=orbitPitch};
   releaseDrag();releaseTouches();cancel();active=id;
   view.py=Math.max(view.py,room.bounds.min.y+.25);view.y=Math.min(view.y,view.py);
-  const finalPos=screen?.view??home.clone().add(vectorFor(initialYaw,initialPitch));
+  const finalPos=screen?.view??home.clone().add(vectorFor(returnPose.yaw,returnPose.pitch));
   const finalAim=screen?.center??home,finalUp=screen?.up??axis;
-  const next={...position(finalPos),...target(finalAim),...up(finalUp),fit:screen?1:0,fw:screen?.width??1,fh:screen?.height??1,zoom:screen?1:initialZoom};
+  const next={...position(finalPos),...target(finalAim),...up(finalUp),fit:screen?1:0,fw:screen?.width??1,fh:screen?.height??1,zoom:screen?1:returnPose.zoom};
   return new Promise(resolve=>{
    pending=resolve;
-   if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request();return}
-   const timeline=gsap.timeline({paused:true,defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;orbitYaw=initialYaw;orbitPitch=initialPitch;request()}});
+   if(options?.reducedMotion||reduced.matches||!inView||document.hidden){Object.assign(view,next);complete=true;restoreOrbit();request();return}
+   const timeline=gsap.timeline({paused:true,defaults:{ease:"sine.inOut",onUpdate:()=>request()},onComplete:()=>{tween=undefined;complete=true;restoreOrbit();request()}});
    // The room's open front faces +Z. Straight-line segments staying in
    // front of its outer bounds cannot cut a side/rear wall. Approach the
    // inward-facing CRT through its authored aisle, only orbit when needed.
@@ -256,7 +267,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     // nor an extra arc. Retain manual magnification as we move to the aisle.
     timeline.to(view,{...position(approach),...target(screen.center),...up(axis),fit:0,fw:screen.width,fh:screen.height,duration:.58});
     timeline.to(view,{...next,duration:.72});
-   }else if(returningAbout&&exit.z>=frontZ-.001){
+   }else if(returningAbout&&exit.z>=frontZ-.001&&finalPos.z>=frontZ-.001){
     // Both endpoints are outside the front face: return directly to the
     // original grounded overview without a redundant orbit.
     timeline.to(view,{...next,duration:.72});
@@ -285,7 +296,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     navigationTimer=0;
     if(!pending||tween!==timeline||disposed||lost)return;
     timeline.kill();tween=undefined;Object.assign(view,next);complete=true;
-    orbitYaw=initialYaw;orbitPitch=initialPitch;request();
+    restoreOrbit();request();
    },3400);
   });
  }

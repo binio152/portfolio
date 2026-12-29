@@ -63,7 +63,7 @@ export function SceneBridge({state}:{state:StoryState}){
   {status!=="ready"&&<img className="tx-device-poster" src="/atelier/chapter-1.webp" alt=""/>}
   <canvas key={retryKey} ref={canvas} aria-hidden="true" style={{opacity:status==="ready"?1:0,pointerEvents:status==="ready"&&state.started?"auto":"none"}}/>
   {(!state.started||status==="loading")&&<section className="tx-studio-gate" aria-labelledby="tx-gate-title">
-   <div className="tx-gate-card"><span className="tx-gate-mark" aria-hidden="true"><Box size={40} strokeWidth={1.5}/></span><h2 id="tx-gate-title">BINIO STUDIO</h2>
+   <div className="tx-gate-card"><span className="tx-gate-mark" aria-hidden="true"><Box size={40} strokeWidth={1.5}/></span><h2 id="tx-gate-title">BINH’S PORTFOLIO</h2>
     <p className="tx-gate-status" role="status" aria-live="polite">{status==="loading"?phaseText:status==="ready"?l("Không gian đã sẵn sàng.","Your space is ready.","공간이 준비되었습니다."):l("Chế độ xem nhẹ đã sẵn sàng.","Lightweight view is ready.","간단한 보기 모드가 준비되었습니다.")}</p>
     <div className="tx-gate-action">{status==="loading"?<div className="tx-gate-progress" data-mode={progressMode} role="progressbar" aria-label={phaseText} aria-valuemin={pct===null?undefined:0} aria-valuemax={pct===null?undefined:100} aria-valuenow={pct??undefined}>
       <div className="tx-gate-track" aria-hidden="true"><span className="tx-gate-fill" style={pct===null?undefined:{width:pct+"%"}}/></div>
