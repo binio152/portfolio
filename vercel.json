@@ -28,6 +28,14 @@
     {
       "source": "/skills-isometric-demo/",
       "destination": "/skills-isometric-demo.html"
+    },
+    {
+      "source": "/skills-original-demo",
+      "destination": "/skills-original-demo.html"
+    },
+    {
+      "source": "/skills-original-demo/",
+      "destination": "/skills-original-demo.html"
     }
   ]
 }

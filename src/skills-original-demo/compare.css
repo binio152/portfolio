@@ -1,0 +1,6 @@
+.original-switch{display:inline-flex;border:1px solid var(--border-subtle);border-radius:10px;padding:3px;background:var(--bg-surface);margin:0 0 18px;gap:3px}
+.original-switch button{min-height:44px;padding:0 18px;border-radius:7px;font-size:14px;font-weight:650;color:var(--text-secondary)}
+.original-switch button[aria-pressed=true]{background:var(--accent-signal);color:var(--accent-on-signal)}
+.compare-grid[data-polished=false] .compare-art{background:radial-gradient(ellipse at 72% 74%,#9482ff26,transparent 55%),radial-gradient(ellipse at 25% 18%,#7ac8ff21,transparent 62%),var(--glass)}
+.compare-grid[data-polished=true] .compare-art{background:color-mix(in srgb,var(--accent-signal) 3%,var(--bg-surface));}
+.compare-grid[data-polished=true] .art-paper{filter:none}
