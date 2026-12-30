@@ -635,3 +635,10 @@ html[data-theme] #main-content #top .tool-stage { padding-bottom: 36px; }
   }
   html[data-theme] #main-content #top .hero-actions a svg { width: 16px; height: 16px; }
 }
+
+/* One full-width, theme-aware divider at each ordinary portfolio boundary.
+   The footer already supplies the final border, so avoid doubling it. */
+html[data-theme] #main-content > section:is(#top, #journey, #skills) {
+  border-bottom: 1px solid var(--border-subtle);
+}
+html[data-theme] .footer-surface { border-top: 1px solid var(--border-subtle); }
