@@ -748,3 +748,12 @@ html[data-theme] #main-content #top .hero-description-desktop { display: block; 
     padding-bottom: 12px;
   }
 }
+
+/* The compact phone hero keeps the identity, details and tools; the full
+   introduction and secondary links remain on desktop and in navigation/footer. */
+@media (max-width: 639px) {
+  html[data-theme] #main-content #top .hero-description,
+  html[data-theme] #main-content #top .hero-actions {
+    display: none;
+  }
+}
