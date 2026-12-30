@@ -1,9 +1,10 @@
 import * as T from "three";
 import type {RoomAsset} from "./room-asset";
+import {rebalanceGuideFigures} from "./guide-figures";
 
 /** Rendering-only replacements for the two machine sidewalks and the existing
- * pole's two lamps. No authored screen, guide hitbox, figure or camera frame
- * is moved. Both sidewalks use the actual right-side stone material. */
+ * pole's two lamps. No authored screen or guide hitbox is moved; the four
+ * original decorative figures rebalance independently. Both sidewalks use the actual right-side stone material. */
 export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:number){
  const root=new T.Group();root.name="BINIO continuous machine sidewalks and guide practicals";scene.add(root);
  const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();
@@ -55,6 +56,31 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
   const support=find(name);if(support)support.position.x+=guideOffset;
  }
  asset.root.updateMatrixWorld(true);
+ // Retire the original three small metal lamp housings and short beam.
+ // Authored pole/base and sign clamps remain untouched. Filter only indexed
+ // triangles fully inside the measured old component boxes; preserve all
+ // vertices/materials and any central trunk that crosses those boxes.
+ function discardHardware(name:string,boxes:readonly (readonly [number,number,number,number,number,number])[]){
+  const mesh=find(name);if(!(mesh instanceof T.Mesh))return;
+  const geo=mesh.geometry,pos=geo.getAttribute("position"),idx=geo.index;if(!idx)return;
+  const kept:number[]=[],epsilon=.002;
+  for(let i=0;i<idx.count;i+=3){
+   const triangle=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
+   const inside=boxes.some(([x0,x1,y0,y1,z0,z1])=>triangle.every(v=>pos.getX(v)>=x0-epsilon&&pos.getX(v)<=x1+epsilon&&pos.getY(v)>=y0-epsilon&&pos.getY(v)<=y1+epsilon&&pos.getZ(v)>=z0-epsilon&&pos.getZ(v)<=z1+epsilon));
+   if(!inside)kept.push(...triangle);
+  }
+  if(kept.length>0&&kept.length<idx.count)geo.setIndex(kept);
+ }
+ discardHardware("BINIO Tall Guide Pole And Mounts",[
+  [-5.938,-5.862,4.816,4.980,3.082,3.158],[-6.035,-5.765,4.644,4.825,2.980,3.260],
+  [-5.468,-5.392,4.736,4.980,3.082,3.158],[-5.565,-5.295,4.552,4.747,2.980,3.260],
+  [-4.998,-4.922,4.816,4.980,3.082,3.158],[-5.095,-4.825,4.644,4.825,2.980,3.260],
+ ]);
+ discardHardware("BINIO Tall Guide Metal Trim",[
+  [-5.99,-4.87,4.916,5.036,3.010,3.230],[-6.015,-5.785,4.547,4.576,2.995,3.245],
+  [-5.545,-5.315,4.455,4.484,2.995,3.245],[-5.075,-4.845,4.547,4.576,2.995,3.245],
+ ]);
+ rebalanceGuideFigures(asset.root);
  const shade=new T.MeshStandardMaterial({color:0x293843,metalness:.5,roughness:.48});
  const trim=new T.MeshStandardMaterial({color:0x768691,metalness:.62,roughness:.44});
  const bulb=new T.MeshStandardMaterial({color:0xfff0f1,emissive:0xffabc1,emissiveIntensity:.86,roughness:.46});
@@ -66,12 +92,17 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  const figureLedge=new T.Mesh(figureLedgeGeo,shade);figureLedge.name="Guide figure support ledge";
  figureLedge.position.set(-6.10,4.325,3.385);root.add(figureLedge);
 
+ // A single visible, full-width mounting beam centered on the 5 signs.
+ const beamGeo=new T.BoxGeometry(2.94,.10,.15),hangerGeo=new T.CylinderGeometry(.037,.037,.12,12);
+ geometries.add(beamGeo);geometries.add(hangerGeo);
+ const beam=new T.Mesh(beamGeo,shade);beam.name="Full-width guide lamp crossbar";beam.position.set(-6.06,4.995,3.10);root.add(beam);
  const dome=new T.SphereGeometry(.275,24,10,0,Math.PI*2,0,Math.PI/2);
  const lens=new T.SphereGeometry(.261,24,10,0,Math.PI*2,Math.PI/2,Math.PI/2);
  const ring=new T.CylinderGeometry(.278,.278,.035,24);
  for(const g of [dome,lens,ring])geometries.add(g);
  const lamps:T.SpotLight[]=[];
- for(const x of [-5.90+guideOffset,-4.96+guideOffset]){
+ for(const x of [-6.06-1.17,-6.06+1.17]){
+  const hanger=new T.Mesh(hangerGeo,trim);hanger.position.set(x,4.94,3.055);root.add(hanger);
   for(const [geo,mat,y] of [[dome,shade,4.66],[ring,trim,4.65],[lens,bulb,4.64]] as const){
    const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,3.055);root.add(mesh);
   }

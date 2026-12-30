@@ -30,7 +30,7 @@ function makeGroundTexture(){
  }
  const tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
 }
-const initialYaw=.585,initialPitch=.515,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
+const initialYaw=.585,initialPitch=.515,settledPitch=.405,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
@@ -64,14 +64,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
  // and constant overview frustum remain the exact destination.
  let introPlayed=interactive,introAt=0;
- const introDuration=2500;
- function finishIntro(){if(!introAt)return;introAt=0;orbitYaw=orbitTargetYaw=initialYaw;orbitPitch=orbitTargetPitch=initialPitch;applyOrbit();canvas.style.cursor="grab";projectionDirty=true}
+ const introDuration=2500,settleDuration=650;
+ function finishIntro(){if(!introAt)return;introAt=0;orbitYaw=orbitTargetYaw=initialYaw;orbitPitch=orbitTargetPitch=settledPitch;applyOrbit();canvas.style.cursor="grab";projectionDirty=true}
  function advanceIntro(now:number){
   if(!introAt)return;
-  const t=clamp((now-introAt)/introDuration,0,1);
-  if(t>=1){finishIntro();return}
-  const ease=.5-.5*Math.cos(Math.PI*t);
-  orbitYaw=initialYaw-Math.PI*(1-ease);applyOrbit();
+  const elapsed=now-introAt;
+  if(elapsed>=introDuration+settleDuration){finishIntro();return}
+  const t=clamp(elapsed/introDuration,0,1),ease=.5-.5*Math.cos(Math.PI*t);
+  orbitYaw=initialYaw-Math.PI*(1-ease);
+  // First arrive at the approved old angle; only then lower the viewing
+  // pitch at unchanged yaw/radius and fixed reference frustum.
+  const lower=clamp((elapsed-introDuration)/settleDuration,0,1),lowerEase=.5-.5*Math.cos(Math.PI*lower);
+  orbitPitch=T.MathUtils.lerp(initialPitch,settledPitch,lowerEase);applyOrbit();
  }
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
@@ -91,7 +95,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   for(const corner of corners){relative.copy(corner).sub(home);half=Math.max(half,Math.abs(relative.dot(right)),Math.abs(relative.dot(up))*aspect)}
   referenceAspect=aspect;referenceHalf=half;return half;
  }
- let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=initialPitch,projectionKey="";
+ let exteriorDistance=20,orbitYaw=initialYaw,orbitPitch=settledPitch,projectionKey="";
  type OverviewPose={yaw:number;pitch:number;zoom:number};
  let overviewReturn:OverviewPose|undefined;
  // Navigation framing follows one continuous scale envelope,
@@ -294,7 +298,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // original overview rather than replacing it with an in-flight device pose.
   if(screen&&!overviewReturn&&active===null&&committed===null&&!pending)
    overviewReturn={yaw:orbitYaw,pitch:orbitPitch,zoom:view.zoom};
-  const returnPose=overviewReturn??{yaw:initialYaw,pitch:initialPitch,zoom:initialZoom};
+  const returnPose=overviewReturn??{yaw:initialYaw,pitch:settledPitch,zoom:initialZoom};
   const restoreOrbit=()=>{orbitYaw=returnPose.yaw;orbitPitch=returnPose.pitch;orbitTargetYaw=orbitYaw;orbitTargetPitch=orbitPitch};
   releaseDrag();releaseTouches();cancel();active=id;
   view.py=Math.max(view.py,room.bounds.min.y+.25);view.y=Math.min(view.y,view.py);
@@ -677,7 +681,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    });
   idleDevices=createIdleDevices(asset,scene,mobile);
   setTheme(currentTheme);
-  Object.assign(view,position(home.clone().add(vectorFor(initialYaw,initialPitch))),target(home));
+  Object.assign(view,position(home.clone().add(vectorFor(initialYaw,settledPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
   const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
   Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;options.onLoadProgress?.({phase:"frame"});resize();request();
