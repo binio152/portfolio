@@ -597,3 +597,22 @@ html[data-theme] #main-content #top .tool-status {
 }
 html[data-theme] #main-content #top .tool-status > div { width: 100%; min-width: 0; }
 html[data-theme] #main-content #top .tool-status > span { white-space: nowrap; }
+
+/* Unify Hero with the established reading hierarchy, without changing
+   headline content, theme, button sizes or the other sections. */
+html[data-theme] #main-content {
+  --portfolio-heading-size: clamp(1.875rem, 3.05vw, 2.65rem);
+  --portfolio-role-size: clamp(1.0625rem, 1.42vw, 1.35rem);
+}
+html[data-theme] #main-content :is(#top .hero-name, #journey-title) {
+  font-size: var(--portfolio-heading-size);
+}
+html[data-theme] #main-content :is(#top .hero-description, .journey-steps strong) {
+  font-size: var(--portfolio-role-size);
+}
+@media (max-width: 639px) {
+  html[data-theme] #main-content {
+    --portfolio-heading-size: clamp(1.5rem, 6.5vw, 1.85rem);
+    --portfolio-role-size: 1.05rem;
+  }
+}
