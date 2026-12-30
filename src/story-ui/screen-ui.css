@@ -402,37 +402,10 @@
 .tx-device-story>.tx-floating-controls>.tx-web-return:focus-visible{outline:2px solid #91e8e3;outline-offset:2px}
 
 
-/* Full-viewport night atmosphere behind the transparent WebGL canvas. The
-   fixed-world ground still anchors the room; black corners retain depth. */
-/* The approved red/cyan atmosphere remains fixed throughout the
-   scene, including device focus, camera travel and returning overview.
-   Device content has its own opaque screen styling; no overlay needed. */
+/* Quiet nighttime stage; the pink/cyan pools are now attached to the
+   world-space practicals rather than screen-space halves of the viewport. */
 .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
- background:
-  radial-gradient(ellipse 91% 107% at 50% 48%,transparent 53%,#0005 87%,#000 100%),
-  radial-gradient(ellipse 84% 103% at 13% 42%,#ff416ce2 0%,#bb305cb3 42%,transparent 96%),
-  radial-gradient(ellipse 84% 103% at 87% 42%,#32f0e2e0 0%,#21aba5ad 42%,transparent 96%),#000;
-}
-
-/* On tall touch layouts the same left/right center heights create a
-   vertical split. Offset two broad, overlapping pools diagonally so the
-   approved red/cyan light blends across the whole phone, without fading
-   on focus or changing the desktop stage. */
-@media (max-width:800px) and (orientation:portrait){
- .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
-  background:
-   radial-gradient(ellipse 112% 101% at 50% 48%,transparent 54%,#0004 88%,#000b 100%),
-   radial-gradient(ellipse 109% 73% at 12% 25%,#ff416cd8 0%,#b5315aa8 43%,transparent 100%),
-   radial-gradient(ellipse 110% 75% at 88% 67%,#32f0e2dc 0%,#20a5a0af 43%,transparent 100%),#10151d;
- }
-}
-@media (orientation:landscape) and (max-width:800px),(orientation:landscape) and (pointer:coarse) and (max-width:1100px) and (max-height:600px){
- .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
-  background:
-   radial-gradient(ellipse 98% 110% at 50% 48%,transparent 53%,#0005 87%,#000 100%),
-   radial-gradient(ellipse 90% 109% at 13% 27%,#ff416ce2 0%,#bb305cb3 42%,transparent 99%),
-   radial-gradient(ellipse 90% 109% at 87% 63%,#32f0e2e0 0%,#21aba5ad 42%,transparent 99%),#000;
- }
+ background:radial-gradient(ellipse 88% 93% at 50% 56%,#111c27 0%,#090f17 47%,#020408 90%,#000 100%);
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.

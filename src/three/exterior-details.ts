@@ -1,0 +1,103 @@
+import * as T from "three";
+import type {RoomAsset} from "./room-asset";
+
+/** Rendering-only replacements for the two machine sidewalks and the existing
+ * pole's two lamps. No authored screen, guide hitbox, figure or camera frame
+ * is moved. Both sidewalks use the actual right-side stone material. */
+export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:number){
+ const root=new T.Group();root.name="BINIO continuous machine sidewalks and guide practicals";scene.add(root);
+ const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();
+ const hide=(name:string)=>{
+  const node=asset.root.getObjectByName(name);if(!node)return;
+  node.visible=false;node.traverse(o=>{
+   if(o instanceof T.Mesh){
+    const i=asset.pickMeshes.indexOf(o);if(i>=0)asset.pickMeshes.splice(i,1);
+    const j=asset.rotorOccluders.indexOf(o);if(j>=0)asset.rotorOccluders.splice(j,1);
+   }
+  });
+ };
+ const source=asset.root.getObjectByName("MachinesExteriorPaving");
+ if(source instanceof T.Mesh){
+  const paving=Array.isArray(source.material)?source.material[0]:source.material;
+  for(const name of ["MachinesExteriorPaving","LeftPrizeCabinet_pad","LeftPrizeCabinet_paver","LeftArcadePair_slate","LeftArcadePair_paving"])hide(name);
+  // The left machines originally sit on a 0.25m pad. Lift only their
+  // decorative bodies by the difference to the existing right platform.
+  // No named content plane, screen guide or authored camera is adjusted.
+  for(const o of asset.root.children)if((o.name.startsWith("LeftPrizeCabinet_")&&!/_(pad|paver)$/.test(o.name))||(o.name.startsWith("LeftArcadePair_")&&!/_(slate|paving)$/.test(o.name)))o.position.y+=.077;
+  asset.root.updateMatrixWorld(true);
+  const left=4.58,right=5.62,z0=-3.43,z1=2.70,rows=13,cols=2;
+  const stepX=(right-left)/cols,stepZ=(z1-z0)/rows;
+  const baseGeo=new T.BoxGeometry(right-left,.12,z1-z0);geometries.add(baseGeo);
+  const bed=new T.MeshStandardMaterial({color:0x515c60,roughness:.96});materials.add(bed);
+  for(const sign of [-1,1]){
+   const base=new T.Mesh(baseGeo,bed);base.position.set(sign*(left+right)/2,.205,(z0+z1)/2);base.receiveShadow=true;root.add(base);
+  }
+  const tileGeo=new T.BoxGeometry(stepX-.018,.074,stepZ-.018);geometries.add(tileGeo);
+  // Same normalized stone sampling as the authored 0.4 x 0.47 tiles.
+  const uv=tileGeo.getAttribute("uv");for(let i=0;i<uv.count;i++)uv.setXY(i,2.6984+uv.getX(i)*.24,-.0784+uv.getY(i)*.226);
+  const tiles=new T.InstancedMesh(tileGeo,paving,rows*cols*2);tiles.name="Continuous matched stone pavers";
+  const matrix=new T.Matrix4();let index=0;
+  for(const sign of [-1,1])for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+   matrix.makeTranslation(sign*(left+(c+.5)*stepX),.290,z0+(r+.5)*stepZ);tiles.setMatrixAt(index++,matrix);
+  }
+  tiles.receiveShadow=true;tiles.instanceMatrix.needsUpdate=true;root.add(tiles);
+ }
+ // Larger round studio-style hanging shades, behind the existing figures.
+ // Keep the authored metal pole and attachment hardware; only mask the tiny
+ // original diffuser faces. The side/underside shells are self-contained.
+ hide("BINIO Tall Guide Diffusers");
+ const shade=new T.MeshStandardMaterial({color:0x293843,metalness:.5,roughness:.48});
+ const trim=new T.MeshStandardMaterial({color:0x768691,metalness:.62,roughness:.44});
+ const bulb=new T.MeshStandardMaterial({color:0xfff0f1,emissive:0xffabc1,emissiveIntensity:.86,roughness:.46});
+ materials.add(shade);materials.add(trim);materials.add(bulb);
+ const dome=new T.SphereGeometry(.275,24,10,0,Math.PI*2,0,Math.PI/2);
+ const lens=new T.SphereGeometry(.261,24,10,0,Math.PI*2,Math.PI/2,Math.PI/2);
+ const ring=new T.CylinderGeometry(.278,.278,.035,24);
+ for(const g of [dome,lens,ring])geometries.add(g);
+ const lamps:T.SpotLight[]=[];
+ for(const x of [-5.90,-4.96]){
+  for(const [geo,mat,y] of [[dome,shade,4.66],[ring,trim,4.65],[lens,bulb,4.64]] as const){
+   const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,3.055);root.add(mesh);
+  }
+  const light=new T.SpotLight(0xf58cb2,0,7.0,.81,.90,2);
+  light.name="Guide shade · soft pink practical";light.position.set(x,4.43,3.055);
+  light.target.position.set(x-.16,.15,3.6);root.add(light,light.target);lamps.push(light);
+ }
+ // Object-anchored light sources: the right cabinets share a single cyan
+ // practical and the left three cabinets share one gentler accent. No
+ // camera-dependent switching; pools stay at their actual source positions.
+ const fixtureLights=[
+  {light:new T.PointLight(0x70d6d4,0,4.2,2),position:new T.Vector3(5.5,1.66,-1.63),night:13,day:2},
+  {light:new T.PointLight(0xd0a5b3,0,3.6,2),position:new T.Vector3(-5.35,1.72,-1.2),night:9,day:1.5},
+ ];
+ for(const fixture of fixtureLights){fixture.light.position.copy(fixture.position);root.add(fixture.light)}
+ // One 64px feather texture reused by six low-cost static world-space quads.
+ // Ground is an unlit stage, so these represent soft bounced pools without
+ // another shadow pass or expensive real-time GI. Depth testing allows the
+ // opaque machines/sidewalks to occlude the stage correctly.
+ const n=64,bytes=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const r=Math.hypot((x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2)),i=(y*n+x)*4;
+  bytes[i]=bytes[i+1]=bytes[i+2]=255;bytes[i+3]=Math.round(255*(1-T.MathUtils.smoothstep(r,.08,.98)));
+ }
+ const texture=new T.DataTexture(bytes,n,n,T.RGBAFormat);texture.colorSpace=T.SRGBColorSpace;texture.magFilter=texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
+ const poolGeo=new T.PlaneGeometry(1,1);geometries.add(poolGeo);
+ const pools:{mat:T.MeshBasicMaterial;opacity:number}[]=[];
+ function pool(x:number,z:number,w:number,h:number,color:number,opacity:number,y=groundY+.002){
+  const mat=new T.MeshBasicMaterial({map:texture,color,transparent:true,depthWrite:false,opacity:0,toneMapped:false});materials.add(mat);
+  const mesh=new T.Mesh(poolGeo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);mesh.renderOrder=-1.5;root.add(mesh);pools.push({mat,opacity});
+ }
+ // Wide soft areas, strongest near the lamps/cabinets. Background remains
+ // charcoal-blue; avoid bright solid halves or a camera-locked wash.
+ pool(-5.43,3.22,12.2,10.2,0xa85282,.54);
+ pool(5.7,-1.65,13,12.4,0x347689,.48);
+ pool(-5.62,-1.35,7.4,8,0x966b69,.19);
+ // Small reflected pools at cabinet feet, on top of the new paving.
+ pool(5.72,-1.63,2.1,2.75,0xabe2e3,.35,.329);
+ pool(-5.70,-1.18,2.3,3.1,0xe9c8a9,.30,.329);
+ pool(1.4,-2.5,9,6.4,0x334f6a,.20);
+ return{
+  setTheme(dark:boolean){bulb.emissiveIntensity=dark?1.8:.72;for(const l of lamps)l.intensity=dark?72:8;for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
+  dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},
+ };
+}

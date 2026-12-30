@@ -1,14 +1,16 @@
 import * as T from "three";
 import gsap from "gsap";
 import {MobileRenderBudget,mobileRenderProfile} from "./mobile-quality";
-import {refineGuideLabels} from "./guide-labels";
+import {refineGuideLabels,type GuideLocale} from "./guide-labels";
 import {createIdleDevices} from "./idle-devices";
 import {createStreetLamp} from "./StreetLamp";
+import {refineExteriorDetails} from "./exterior-details";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
 export type Theme="light"|"dark";
 export interface StoryScene {
  setTheme(theme:Theme):void;
+ setLocale(locale:GuideLocale):void;
  setInteractive(enabled:boolean):void;
  navigate(id:ScreenId|null,options?:{reducedMotion?:boolean;source?:SceneSelectionSource|"navigate"}):Promise<boolean>;
  resize():void;
@@ -29,20 +31,9 @@ function makeGroundTexture(){
  }
  const tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
 }
-/** Soft fixed red/cyan floor spill; same 64px texture/alpha and no extra pass. */
-function tintGroundTexture(texture:T.DataTexture,dark:boolean){
- const bytes=texture.image.data as Uint8Array,n=texture.image.width;
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const k=T.MathUtils.smoothstep(x/(n-1),.12,.88),i=(y*n+x)*4;
-  bytes[i]=dark?Math.round(T.MathUtils.lerp(255,111,k)):255;
-  bytes[i+1]=dark?Math.round(T.MathUtils.lerp(120,250,k)):255;
-  bytes[i+2]=dark?Math.round(T.MathUtils.lerp(151,244,k)):255;
- }
- texture.needsUpdate=true;
-}
 const initialYaw=.585,initialPitch=.515,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
- onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
+ onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;locale?:GuideLocale;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
  // Open 20% larger than V6.17 on both desktop and touch.
  const initialZoom=mobile ? .83*1.2 : .83;
@@ -61,6 +52,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  ground.renderOrder=-2;contactShadow.renderOrder=-1;contactShadow.receiveShadow=true;
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
  const practicalLights:{light:T.PointLight|T.SpotLight;base:number}[]=[];let currentTheme:Theme="light";
+ let currentLocale=options.locale??"en",drawGuide:ReturnType<typeof refineGuideLabels>;
  const screenEmissions=new Map<T.MeshStandardMaterial,{base:number;night:number}>();
  let deskWash:{light:T.SpotLight;dayColor:T.Color;base:number;distance:number}|undefined;
  const roofWashes:{light:T.PointLight|T.SpotLight;base:number;distance:number;night:number;nightDistance:number}[]=[];
@@ -69,6 +61,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let projector:{light:T.SpotLight;target:T.Vector3;color:T.Color;radius:number;period:number}|undefined;const violet=new T.Color("#b58bff");
  let idleDevices:ReturnType<typeof createIdleDevices>|undefined;
  let streetLamp:ReturnType<typeof createStreetLamp>|undefined,leftStreetLamp:ReturnType<typeof createStreetLamp>|undefined;
+ let exterior:ReturnType<typeof refineExteriorDetails>|undefined;
  let interactive=options.initiallyInteractive!==false;
  // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
  // and constant overview frustum remain the exact destination.
@@ -435,11 +428,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);leftStreetLamp?.setTheme(dark);
   // Cool readable night fill plus the authored warm practicals and cyan /
   // lilac device accents. Day maintains previous lighting parameters.
-  ambient.intensity=dark?1.23:1.25;ambient.color.setHex(dark?0xe4e6ec:0xedf3fa);ambient.groundColor.setHex(dark?0x9b9ca6:0xb7b9b5);
-  key.intensity=dark?2.57:1.7;key.color.setHex(dark?0xff7391:0xfffaf3);
-  rim.intensity=dark?2.27:.28;rim.color.setHex(dark?0x65eee4:0xc4dcf0);
-  tintGroundTexture(groundTexture,dark);groundMaterial.color.setHex(dark?0x766f7a:0x2b3a45);groundMaterial.opacity=dark?.96:.83;shadowMaterial.opacity=dark?.32:.28;
-  if(room){ground.scale.set(size.x*(dark?1.89:1.55),size.z*(dark?2.15:1.82),1);}
+  ambient.intensity=dark?1.03:1.25;ambient.color.setHex(dark?0xb9c8df:0xedf3fa);ambient.groundColor.setHex(dark?0x8991a1:0xb7b9b5);
+  key.intensity=dark?.72:1.7;key.color.setHex(dark?0xd5dce5:0xfffaf3);
+  rim.intensity=dark?.32:.28;rim.color.setHex(dark?0x92adc7:0xc4dcf0);
+  groundMaterial.color.setHex(dark?0x243545:0x2b3a45);groundMaterial.opacity=dark?.83:.83;shadowMaterial.opacity=dark?.37:.28;
+  exterior?.setTheme(dark);
+  if(room){ground.scale.set(size.x*(dark?2.36:1.55),size.z*(dark?2.52:1.82),1);}
   // Authored screen maps are self-lit in the night scene. Tune their
   // existing emission without postprocessing or extra light/shadow passes.
   // Shared display materials are deduplicated and day restores base exactly.
@@ -450,16 +444,16 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   for(const {light,base,distance,night,nightDistance} of roofWashes){
    light.intensity=base*(dark?night:.78);light.distance=dark?nightDistance:distance;
   }
-  if(billboardWash)billboardWash.intensity=dark?10.5:0;
+  if(billboardWash)billboardWash.intensity=dark?19:0;
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
-   light.intensity=base*(dark?2.25:.78);light.target.updateMatrixWorld();
+   light.intensity=base*(dark?3.45:.78);light.target.updateMatrixWorld();
   }
-  // Static split gaming color: cyan/lilac desk strips with a local soft violet wash.
+  // Interior warm white practical: RGB strips are restrained accents only.
   if(deskWash){const {light,dayColor,base,distance}=deskWash;
-   if(dark)light.color.setHex(0xb9b2ff);else light.color.copy(dayColor);
-   light.intensity=base*(dark?1.85:.78);light.distance=dark?3.8:distance;
+   if(dark)light.color.setHex(0xfff0d9);else light.color.copy(dayColor);
+   light.intensity=base*(dark?3.55:.78);light.distance=dark?4.6:distance;
   }
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
@@ -599,7 +593,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();exterior?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  // Keep a finite 15s inactivity timeout, but do not abort a slow transfer
  // that is actively receiving bytes. The absolute asset budget stays 55s.
  const loadStarted=performance.now();let lastLoaded=0;
@@ -611,14 +605,17 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   options.onLoadProgress?.(progress);
  }).then(asset=>{
   clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);streetLamp=createStreetLamp();leftStreetLamp=createStreetLamp("left");scene.add(streetLamp.root,leftStreetLamp.root);spinBase=asset.roofRotor?.rotation.y??0;
-  refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());
+  drawGuide=refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());drawGuide?.(currentLocale);
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);
   const floor=asset.bounds.min.y-.018;ground.position.set(home.x,floor,home.z);contactShadow.position.set(home.x,floor+.004,home.z);
   ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
+  exterior=refineExteriorDetails(asset,scene,floor);
   const shelfAnchor=asset.root.getObjectByName("light_interior_shelf")?.getWorldPosition(new T.Vector3());
   const deskAnchor=asset.root.getObjectByName("light_interior")?.getWorldPosition(new T.Vector3());
   const crtAnchor=asset.root.getObjectByName("screen_about")?.getWorldPosition(new T.Vector3());
   for(const fixture of asset.practicals){
+   // Replaced by the two shade-anchored practicals; no redundant global red light.
+   if(fixture.kind==="guide")continue;
    const light=fixture.target?new T.SpotLight(fixture.color,fixture.intensity,fixture.distance,.72,.72,2):new T.PointLight(fixture.color,fixture.intensity,fixture.distance,2);
    light.position.copy(fixture.position);light.castShadow=false;
    if(light instanceof T.SpotLight&&fixture.target){light.target.position.copy(fixture.target);scene.add(light.target);
@@ -627,12 +624,14 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     }
     if(deskAnchor&&fixture.position.distanceToSquared(deskAnchor)<1e-6)
      deskWash={light,dayColor:fixture.color.clone(),base:fixture.intensity,distance:fixture.distance};
-    if(fixture.kind==="projector")projector={light,target:fixture.target.clone(),color:fixture.color.clone(),radius:fixture.sweepRadius??.4,period:fixture.periodMs??16000};
+    if(fixture.kind==="projector"){light.color.setHex(0xe994ae);light.angle=.88;light.penumbra=.90;}
    }
    scene.add(light);practicalLights.push({light,base:fixture.intensity});
-   if(fixture.kind==="roof"||fixture.kind==="projector")
+   if(fixture.kind==="roof"||fixture.kind==="projector"){
+    if(fixture.kind==="roof")light.color.setHex(0xb0a7e9);
     roofWashes.push({light,base:fixture.intensity,distance:fixture.distance,
-     night:fixture.kind==="roof"?1.75:2.05,nightDistance:fixture.kind==="roof"?3.1:3.6});
+     night:fixture.kind==="roof"?1.0:2.5,nightDistance:fixture.kind==="roof"?2.15:3.5});
+   }
   }
   // Existing artist-authored billboard fixture is a small static LED
   // reflection down onto its own roof cabinet, not a room-filling light.
@@ -640,7 +639,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(billboardAnchor){
    const p=billboardAnchor.getWorldPosition(new T.Vector3());
    if([p.x,p.y,p.z].every(Number.isFinite)){
-    billboardWash=new T.SpotLight(0x8de1eb,0,3.2,.59,.8,2);
+    billboardWash=new T.SpotLight(0x96e0e0,0,4.4,.68,.90,2);
     billboardWash.name="billboardRoofBounce";billboardWash.castShadow=false;
     billboardWash.position.copy(p);billboardWash.target.position.copy(p).add(new T.Vector3(0,-1.5,.65));
     scene.add(billboardWash,billboardWash.target);
@@ -654,7 +653,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    const isolate=(m:T.Material)=>m instanceof T.MeshStandardMaterial&&m.emissiveMap?m.clone():m;
    o.material=Array.isArray(o.material)?o.material.map(isolate):isolate(o.material);
   }});
-  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",2.2],["screen_arcade",2.2],["screen_certificates",1.8],["screen_contact",1.28]] as const){
+  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",2.2],["screen_arcade",2.9],["screen_certificates",2.55],["screen_contact",1.85]] as const){
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){for(const material of Array.isArray(o.material)?o.material:[o.material]){
     if(material instanceof T.MeshStandardMaterial&&material.emissiveMap&&Number.isFinite(material.emissiveIntensity)){
      const prior=screenEmissions.get(material);if(prior)prior.night=Math.max(prior.night,night);else screenEmissions.set(material,{base:material.emissiveIntensity,night});
@@ -673,6 +672,11 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
       screenEmissions.set(material,{base:material.emissiveIntensity,night});
    }});
+  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",2.8],["ByteJuiceV2DisplayLight",1.8],["LeftPrizeCabinet_lamp",2.0],["BinioStudioBrandLights",1.7]] as const)
+   asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material])
+    if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
+     screenEmissions.set(material,{base:material.emissiveIntensity,night});
+   });
   idleDevices=createIdleDevices(asset,scene,mobile);
   setTheme(currentTheme);
   Object.assign(view,position(home.clone().add(vectorFor(initialYaw,initialPitch))),target(home));
@@ -689,5 +693,6 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    request();
   }else{finishIntro();releaseDrag();stopZoom(true);stopOrbit(true);stop()}
  }
- resize();return{setTheme,setInteractive,navigate,resize,dispose}
+ function setLocale(locale:GuideLocale){currentLocale=locale;drawGuide?.(locale);request()}
+ resize();return{setTheme,setLocale,setInteractive,navigate,resize,dispose}
 }

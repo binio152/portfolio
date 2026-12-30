@@ -8,26 +8,14 @@ export function createStreetLamp(side:"right"|"left"="right"){
  const slate=new T.MeshStandardMaterial({color:0x35424b,metalness:.65,roughness:.46});
  const graphite=new T.MeshStandardMaterial({color:0x1f2830,metalness:.28,roughness:.72});
  const nickel=new T.MeshStandardMaterial({color:0x879395,metalness:.72,roughness:.39});
- const paving=new T.MeshStandardMaterial({color:0x8b9192,metalness:0,roughness:.91});
  const cream=new T.MeshStandardMaterial({color:0xffe9c9,emissive:0xffdda0,emissiveIntensity:.78,roughness:.52});
- const materials=[slate,graphite,nickel,paving,cream],geometries=new Set<T.BufferGeometry>();
+ const materials=[slate,graphite,nickel,cream],geometries=new Set<T.BufferGeometry>();
  function mesh(geometry:T.BufferGeometry,material:T.Material,x:number,y:number,z:number){
   geometries.add(geometry);const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;root.add(m);return m;
  }
  const poleX=4.98,poleZ=-3.17;
- // Continue the machines' existing sidewalk pad toward the back corner.
- // Pole/footing stay beyond the arcade, with no object in either screen path.
- if(side==="left"){
-  // The prize pad already reaches z=-3.21; add only the missing
-  // rear strip, rather than overlapping two sets of paving faces.
-  mesh(new T.BoxGeometry(.94,.15,.28),graphite,4.99,.08,-3.35);
-  const extensionPaver=new T.BoxGeometry(.452,.095,.264);
-  for(const x of [4.754,5.226])mesh(extensionPaver,paving,x,.20,-3.35);
- }else{
-  mesh(new T.BoxGeometry(.94,.15,.69),graphite,4.99,.08,-3.145);
-  const paver=new T.BoxGeometry(.452,.095,.334);
-  for(const x of [4.754,5.226])for(const z of [-3.32,-2.97])mesh(paver,paving,x,.20,z);
- }
+ // The continuous matched sidewalk is now owned by exterior-details.
+ // Keep the same pole, bracket, lamp and footprint geometry.
  function cylinder(top:number,bottom:number,height:number,material:T.Material,x:number,y:number,z:number){
   return mesh(new T.CylinderGeometry(top,bottom,height,12,1),material,x,y,z);
  }
@@ -48,7 +36,7 @@ export function createStreetLamp(side:"right"|"left"="right"){
  for(const piece of [housing,lip,diffuser])piece.rotation.y=.70;
  // The shade is just above/forward of the two authored display planes at
  // x≈5.14 and 5.39, z≈-2.25 and -1.47. The broad soft cone covers both.
- const light=new T.SpotLight(0xffe3be,30,7.2,.86,.82,2);
+ const light=new T.SpotLight(0xffe8c9,30,8.5,.99,.92,2);
  light.name="Shared arcade and vending street practical";
  light.position.set(hx,4.98,hz);light.target.position.set(5.17,1.38,-1.83);light.castShadow=false;
  root.add(light,light.target);
@@ -61,5 +49,5 @@ export function createStreetLamp(side:"right"|"left"="right"){
   light.target.position.z=-1.12;
  }
  let disposed=false;
- return {root,light,setTheme(dark:boolean){light.intensity=dark?98:34;cream.emissiveIntensity=dark?2.4:.72},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
+ return {root,light,setTheme(dark:boolean){light.intensity=dark?115:34;cream.emissiveIntensity=dark?2.4:.72},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
 }
