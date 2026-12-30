@@ -6,6 +6,14 @@
       "destination": "/test.html"
     },
     {
+      "source": "/3d",
+      "destination": "/test.html"
+    },
+    {
+      "source": "/3d/",
+      "destination": "/test.html"
+    },
+    {
       "source": "/portfolio",
       "destination": "/index.html"
     },
