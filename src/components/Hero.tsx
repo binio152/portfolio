@@ -49,6 +49,9 @@ export function Hero({ lang, theme }: HeroProps) {
   );
 
   const headline = t(UI_COPY.hero.headline, lang);
+  const description = t(UI_COPY.hero.subheadline, lang);
+  const descriptionParts = lang === "vi" ? description.split(/(Hàn Quốc|công việc)/g) : [description];
+  const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Tiếng Hàn TOPIK 5 · Tiếng Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
 
   return (
     <section
@@ -81,7 +84,7 @@ export function Hero({ lang, theme }: HeroProps) {
             data-hero-reveal
             className="hero-description"
           >
-            {t(UI_COPY.hero.subheadline, lang)}
+            {descriptionParts.map((part, i) => i % 2 === 1 ? <span key={i} className="hero-keep-together">{part}</span> : part)}
           </p>
 
           {/* Primary Actions */}
@@ -123,11 +126,7 @@ export function Hero({ lang, theme }: HeroProps) {
                   {lang === "ko" ? "외국어" : lang === "vi" ? "Ngoại ngữ" : "Languages"}
                 </p>
                 <p className="hero-detail-text">
-                  {lang === "ko"
-                    ? "한국어 TOPIK 5 · 영어 B1"
-                    : lang === "vi"
-                      ? "Tiếng Hàn TOPIK 5 · Tiếng Anh B1"
-                      : "Korean TOPIK 5 · English B1"}
+                  <span className="hero-keep-together">{languageParts[0]}</span>{" · "}<span className="hero-keep-together">{languageParts[1]}</span>
                 </p>
               </div>
             </div>

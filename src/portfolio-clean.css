@@ -557,3 +557,42 @@ html[data-theme] #main-content .tool-status > div > div { height: 5.6px; }
 @media (max-width: 639px) {
   html[data-theme] #main-content .workflow-toolbar { min-block-size: 4.125rem; }
 }
+
+/* Desktop: keep the approved hero typography and section width.
+   Give the written content a little more room and reduce only the tool panel. */
+@media (min-width: 64rem) {
+  html[data-theme] #main-content #top .hero-layout {
+    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  }
+  html[data-theme] #main-content #top .hero-layout > div:last-child {
+    width: 96%;
+    justify-self: center;
+  }
+  html[data-theme] #main-content #top .hero-description {
+    max-inline-size: 60ch;
+    text-wrap: balance;
+  }
+  html[data-theme] #main-content #top .hero-keep-together { white-space: nowrap; }
+  @container (min-width: 30rem) {
+    html[data-theme] #main-content #top .hero-details {
+      grid-template-columns: minmax(0, 1.03fr) minmax(0, 1.28fr) minmax(0, 1fr);
+    }
+  }
+  html[data-theme] #main-content #top .workflow-toolbar { min-block-size: 4.85rem; }
+  html[data-theme] #main-content #top .workflow-toolbar > div > span:last-child { font-size: 1.215rem; }
+  html[data-theme] #main-content #top .workflow-toolbar .window-dots {
+    width: .918rem;
+    height: .918rem;
+    box-shadow: 1.4175rem 0 #ffbd3d, 2.835rem 0 #30c85d;
+    margin-right: 3.51rem;
+  }
+}
+/* Center the compact status strip and fix track position across all labels. */
+html[data-theme] #main-content #top .tool-status {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 54%);
+  justify-content: center;
+  align-items: center;
+}
+html[data-theme] #main-content #top .tool-status > div { width: 100%; min-width: 0; }
+html[data-theme] #main-content #top .tool-status > span { white-space: nowrap; }
