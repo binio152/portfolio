@@ -2,7 +2,8 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import {
-  ArrowDown, ArrowUpRight,
+  ArrowDown,
+  ArrowUpRight,
   GraduationCap,
   Languages,
   MapPin,
@@ -48,8 +49,6 @@ export function Hero({ lang, theme }: HeroProps) {
   );
 
   const headline = t(UI_COPY.hero.headline, lang);
-  const highlight = {vi:"lập báo cáo.", en:"reporting.", ko:"보고."}[lang];
-  const highlightAt = headline.lastIndexOf(highlight);
 
   return (
     <section
@@ -62,7 +61,7 @@ export function Hero({ lang, theme }: HeroProps) {
         <div className="hero-copy min-w-0">
           <div
             data-hero-reveal
-            className="inline-flex max-w-full rounded-full border border-[var(--border-subtle)] text-xs leading-relaxed"
+            className="hero-availability inline-flex max-w-full rounded-full border border-[var(--border-subtle)] text-xs leading-relaxed"
           >
             <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--text-secondary)]">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent-live)]" aria-hidden="true" />
@@ -76,7 +75,7 @@ export function Hero({ lang, theme }: HeroProps) {
           >
             {t(PROFILE.fullName, lang)}
           </h1>
-          <p data-hero-reveal className="hero-headline">{highlightAt < 0 ? headline : <>{headline.slice(0, highlightAt)}<span className="ink">{highlight}</span>{headline.slice(highlightAt + highlight.length)}</>}</p>
+          <p data-hero-reveal className="hero-headline">{headline}</p>
 
           <p
             data-hero-reveal
@@ -92,11 +91,11 @@ export function Hero({ lang, theme }: HeroProps) {
               className="primary-action"
             >
               <span>{t(UI_COPY.hero.ctaPrimary, lang)}</span>
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              <ArrowDown size={17} aria-hidden="true" />
             </a>
             <a className="contact-action" href={`mailto:${PROFILE.email}`}>
               {lang === "vi" ? "Liên hệ" : lang === "ko" ? "연락하기" : "Contact"}
-              <ArrowUpRight size={18} aria-hidden="true" />
+              <ArrowUpRight size={17} aria-hidden="true" />
             </a>
           </div>
 
@@ -112,7 +111,6 @@ export function Hero({ lang, theme }: HeroProps) {
                   {lang === "ko" ? "학력" : lang === "vi" ? "Học vấn" : "Education"}
                 </p>
                 <p className="hero-detail-text">
-                  <span className="block">{PROFILE.education.school}</span>
                   <span className="block">{t(PROFILE.education.degree, lang)} ({PROFILE.education.period})</span>
                 </p>
               </div>

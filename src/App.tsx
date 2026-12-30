@@ -10,6 +10,7 @@ import { SkillsSection } from "./components/SkillsSection";
 import { CertificatesSection } from "./components/CertificatesSection";
 import { Footer } from "./components/Footer";
 import "./traditional-polish.css";
+import "./portfolio-clean.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -43,7 +44,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101119" : "#f7f7fa");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101119" : "#ffffff");
     window.localStorage.setItem("portfolio-theme", theme);
   }, [theme]);
 

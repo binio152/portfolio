@@ -33,8 +33,7 @@ export function JourneySection({ lang }: { lang: Lang }) {
     <section id="journey" className="screen-section" aria-labelledby="journey-title">
       <div className="page-shell journey-layout">
         <h2 id="journey-title" className="section-title">
-          {t(UI_COPY.journey.sectionTitle, lang).split(/(Đào tạo|Education|교육)/).map((part,i) =>
-            <span key={i} className={i === 1 ? "ink" : undefined}>{part}</span>)}
+          {t(UI_COPY.journey.sectionTitle, lang)}
         </h2>
         <ol className="journey-steps">
           {EXPERIENCE_STAGES.map((stage, index) => (

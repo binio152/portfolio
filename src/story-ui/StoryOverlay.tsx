@@ -109,7 +109,7 @@ export function StoryOverlay(props:StoryOverlayProps){
  return <section className="tx-story tx-device-story" data-started={started} data-overview={chapter==="overview"} data-atmosphere={(request?.chapter??chapter)==="overview"} data-page-hidden={pageHidden} data-mode={theme} data-pending={!!request} lang={locale} aria-label="BINIO STUDIO">
   <h1 className="tx-sr-only">BINIO STUDIO</h1>
   <header className="tx-bar tx-floating-controls">
-   {chapter==="overview"&&!request&&<a className="tx-web-return" href="/portfolio/" aria-label={local(locale,"Về portfolio thường","Return to standard portfolio","일반 포트폴리오로 돌아가기")}><ArrowLeft size={15} aria-hidden="true"/><span>{local(locale,"Web thường","Portfolio","일반 웹")}</span></a>}
+   {chapter==="overview"&&!request&&<a className="tx-web-return" href="/" aria-label={local(locale,"Về portfolio thường","Return to standard portfolio","일반 포트폴리오로 돌아가기")}><ArrowLeft size={15} aria-hidden="true"/><span>{local(locale,"Web thường","Portfolio","일반 웹")}</span></a>}
    <select aria-label={copy.localeLabel} value={locale} onChange={e=>{const next=e.target.value as Lang;setLanguage(next);props.onLocaleChange?.(next)}}><option value="vi">VI</option><option value="en">EN</option><option value="ko">KO</option></select>
    <button type="button" aria-label={muted?copy.unmute:copy.mute} title={muted?copy.unmute:copy.mute} aria-pressed={muted} onClick={e=>toggleMute(e.nativeEvent.isTrusted)}>{muted?<VolumeX size={19}/>:<Volume2 size={19}/>}</button>
   </header>

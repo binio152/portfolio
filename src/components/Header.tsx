@@ -38,6 +38,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
 
   const menuButton = useRef<HTMLButtonElement>(null);
   const navLinks = [
+    { href: "#top", label: lang === "vi" ? "Trang chủ" : lang === "ko" ? "홈" : "Home" },
     { href: "#journey", label: t(UI_COPY.nav.journey, lang) },
     { href: "#skills", label: t(UI_COPY.nav.skills, lang) },
     { href: "#certificates", label: t(UI_COPY.nav.certificates, lang) },

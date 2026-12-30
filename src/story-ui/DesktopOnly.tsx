@@ -26,7 +26,7 @@ export function DesktopOnly(){
       <h2 id="tx-desktop-title">{c.title}</h2>
       <p>{c.text}</p>
       <div className="tx-device-actions">
-        <a className="tx-device-back" href="/portfolio/"><ArrowLeft size={18}/>{c.back}</a>
+        <a className="tx-device-back" href="/"><ArrowLeft size={18}/>{c.back}</a>
         <a className="tx-cv" href={PROFILE.cvUrl} target="_blank" rel="noreferrer">{c.cv}<ArrowUpRight size={17}/></a>
       </div>
     </section>

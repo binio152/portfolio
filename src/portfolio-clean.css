@@ -1,0 +1,308 @@
+/* Clean trial: one neutral page canvas, no section-scale ribbon or wash.
+   Individual cards, illustrations and the Studio CTA retain their own styles. */
+html[data-theme="light"] { --bg-canvas: #ffffff; }
+html[data-theme="dark"] { --bg-canvas: #101119; }
+
+html[data-theme] #main-content #top.hero-section,
+html[data-theme] #main-content #journey,
+html[data-theme] #main-content #skills.skills-panels,
+html[data-theme] #main-content #certificates {
+  background: var(--bg-canvas);
+  background-image: none;
+}
+html[data-theme] #main-content #top.hero-section::before {
+  content: none;
+  background: none;
+  mask-image: none;
+}
+html[data-theme] .site-header,
+html[data-theme] .footer-surface {
+  background: var(--bg-canvas);
+  background-image: none;
+}
+
+/* Section selection is a quiet pill, not an ornamental underline.
+   Preserve the existing sticky header logic, keyboard focus and CTA. */
+html[data-theme] .site-header :is(.primary-nav, #mobile-navigation) .section-link {
+  padding-inline: clamp(.55rem, .7vw, .8rem);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: transparent;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color .16s ease, color .16s ease;
+}
+html[data-theme] .site-header :is(.primary-nav, #mobile-navigation) .section-link:hover {
+  background: color-mix(in srgb, var(--accent-signal) 6%, var(--bg-canvas));
+  color: var(--text-primary);
+  text-decoration: none;
+}
+html[data-theme] .site-header :is(.primary-nav, #mobile-navigation) .section-link[aria-current] {
+  background: color-mix(in srgb, var(--accent-signal) 12%, var(--bg-canvas));
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+/* One restrained brand moment in the hero identity. The occupation line
+   stays neutral, and the supporting actions no longer compete with 3D. */
+html[data-theme] #main-content .hero-name {
+  color: var(--accent-signal);
+}
+html[data-theme] #main-content .hero-headline {
+  color: var(--text-primary);
+}
+html[data-theme] #main-content .hero-actions :is(.primary-action, .contact-action),
+html[data-theme] #main-content .workflow-toggle {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+html[data-theme] #main-content .hero-actions :is(.primary-action, .contact-action):hover,
+html[data-theme] #main-content .workflow-toggle:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+
+/* Availability is an informational status label, not a competing action. */
+html[data-theme] #main-content .hero-copy > .hero-availability {
+  display: inline-flex;
+  max-width: 100%;
+  padding: .25rem .58rem;
+  border: 1px solid color-mix(in srgb, var(--accent-live) 32%, var(--border-subtle));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-live) 5%, var(--bg-canvas));
+  color: var(--text-secondary);
+  box-shadow: none;
+  cursor: default;
+  font-size: clamp(.74rem, .85vw, .88rem);
+  font-weight: 600;
+  line-height: 1.5;
+}
+html[data-theme] #main-content .hero-copy > .hero-availability > span {
+  padding: 0;
+  background: none;
+  color: inherit;
+  gap: .42rem;
+}
+html[data-theme] #main-content .hero-availability > span > span:first-child {
+  width: .42rem;
+  height: .42rem;
+}
+
+
+/* Shared reading hierarchy. Names remain the strongest heading, while body
+   text and actual skill labels stay readable at mobile and desktop widths. */
+html[data-theme] #main-content .hero-name {
+  font-size: clamp(2rem, 10.6cqw, 3.7rem);
+  line-height: 1.14;
+}
+html[data-theme] #main-content .hero-headline {
+  font-size: clamp(1.25rem, 4.65cqw, 1.75rem);
+  line-height: 1.4;
+}
+#main-content #journey-title,
+#main-content #skills-title,
+#main-content #certificates .section-title {
+  font-size: clamp(1.875rem, 3.05vw, 2.65rem);
+  line-height: 1.2;
+}
+#main-content .journey-steps strong,
+#main-content .skills-panel-title {
+  font-size: clamp(1.0625rem, 1.42vw, 1.35rem);
+  line-height: 1.4;
+}
+#main-content .chapter-stack h3 {
+  font-size: clamp(1.125rem, 1.55vw, 1.5rem);
+  line-height: 1.35;
+}
+#main-content .chapter-stack p,
+#main-content .skills-panel-content,
+#main-content .skills-panels-intro .gallery-intro {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+#main-content .journey-facts strong { font-size: 1rem; line-height: 1.4; }
+#main-content .journey-steps button { font-size: clamp(.875rem, 1.05vw, 1rem); }
+#main-content .journey-steps button span:first-child {
+  font-size: clamp(.8125rem, .9vw, .9375rem);
+  line-height: 1.5;
+}
+#main-content .skills-panel-summary {
+  font-size: clamp(.875rem, 1.15vw, 1rem);
+  line-height: 1.5;
+}
+#main-content .skills-panel-content li {
+  font-size: .875rem;
+  padding: .32rem .7rem;
+  line-height: 1.5;
+}
+#main-content .credential h3 {
+  font-size: clamp(1.075rem, 1.32vw, 1.25rem);
+  line-height: 1.35;
+}
+#main-content .credential h3 + p {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+#main-content .credential h3 + p + p {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+#main-content .credential .font-mono-tech { font-size: .875rem; }
+@media (max-width: 63.99rem) {
+  html[data-theme] #main-content .hero-name {
+    font-size: clamp(2rem, 8.8vw, 3rem);
+  }
+  html[data-theme] #main-content .hero-headline {
+    font-size: clamp(1.15rem, 4.6vw, 1.35rem);
+  }
+}
+@media (min-width: 64rem) {
+  html[data-theme] .site-header .primary-nav .section-link {
+    font-size: clamp(.875rem, 1vw, .95rem);
+  }
+}
+
+
+/* The only emphatic action remains the Studio entrance. Keep the existing
+   animated edge; enlarge the click target without changing other nav items. */
+:root[data-theme] .site-header .studio-entry {
+  height: 46px;
+  min-height: 46px;
+  border-radius: .5rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: none;
+  padding-inline: .65rem;
+  font-size: .8rem;
+}
+:root[data-theme] .site-header .studio-entry::after {
+  inset: 2px;
+  border-radius: calc(.5rem - 2px);
+}
+:root[data-theme="dark"] .site-header .studio-entry {
+  background: #5772b5;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .site-header .studio-entry::after {
+  background: linear-gradient(112deg, #7044cc 0%, #3869b5 55%, #0d7491 100%);
+}
+:root[data-theme="dark"] .site-header .studio-entry:hover::after {
+  background: linear-gradient(112deg, #784bdd 0%, #3e6fc1 55%, #117f9b 100%);
+}
+:root[data-theme="light"] .site-header .studio-entry {
+  background: #17152c;
+  box-shadow: none;
+}
+:root[data-theme="light"] .site-header .studio-entry::after {
+  background: linear-gradient(112deg, #17152c 0%, #17182b 55%, #101e30 100%);
+}
+:root[data-theme="light"] .site-header .studio-entry:hover::after {
+  background: linear-gradient(112deg, #211b3c 0%, #1c2342 55%, #142a42 100%);
+}
+html[data-theme] #main-content .hero-copy > .hero-availability {
+  font-size: clamp(.8rem, .9vw, .9rem);
+}
+@media (min-width: 64rem) {
+  :root[data-theme] { --site-header-height: calc(4.5rem + 1px); }
+  :root[data-theme] .site-header .studio-entry {
+    height: 48px;
+    min-height: 48px;
+    padding-inline: clamp(.8rem, 1.35vw, 1.25rem);
+    font-size: .94rem;
+  }
+  :root[data-theme] .site-header .studio-entry svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 370px) {
+  :root[data-theme] .site-header .studio-entry {
+    padding-inline: .42rem;
+    font-size: .76rem;
+  }
+}
+
+
+/* Align secondary header controls to the enlarged 3D entrance, keeping the
+   primary CTA distinct through its color and height. */
+html[data-theme] .site-header .header-tools {
+  align-items: center;
+}
+html[data-theme] .site-header :is(.header-control, .header-cv, .header-brand),
+html[data-theme] .site-header :is(.primary-nav, #mobile-navigation) .section-link,
+html[data-theme] .site-header #mobile-navigation .mobile-cv-link {
+  min-height: 46px;
+}
+html[data-theme] .site-header .header-control {
+  border-radius: .5rem;
+  font-size: .875rem;
+}
+html[data-theme] .site-header .header-cv {
+  font-size: .875rem;
+}
+@media (min-width: 64rem) {
+  html[data-theme] .site-header :is(.header-control, .header-cv, .header-brand),
+  html[data-theme] .site-header .primary-nav .section-link {
+    min-height: 48px;
+  }
+  html[data-theme] .site-header .header-cv {
+    padding-inline: .9rem;
+    font-size: .94rem;
+  }
+  html[data-theme] .site-header .primary-nav .section-link {
+    font-size: clamp(.9rem, 1.04vw, .95rem);
+  }
+  html[data-theme] .site-header .header-tools select {
+    min-width: 56px;
+    font-size: .9rem;
+  }
+}
+@media (max-width: 370px) {
+  html[data-theme] .site-header .header-tools select {
+    font-size: .78rem;
+    min-width: 44px;
+  }
+}
+@media (min-width: 64rem) {
+  html[data-theme] .site-header button.header-control {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Home adds a fourth nav item; avoid tight spacing at compact desktops. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  html[data-theme] .site-header .primary-nav { gap: .3rem; }
+  html[data-theme] .site-header .primary-nav .section-link { padding-inline: .5rem; }
+  html[data-theme] .site-header .header-tools { gap: .3rem; }
+}
+html[data-theme="dark"] #main-content .hero-actions :is(.primary-action, .contact-action) {
+  background: color-mix(in srgb, var(--bg-surface-2) 70%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--text-secondary) 30%, var(--border-strong));
+}
+html[data-theme="dark"] #main-content .hero-actions :is(.primary-action, .contact-action):hover {
+  background: var(--bg-surface-2);
+  border-color: color-mix(in srgb, var(--text-secondary) 55%, var(--border-strong));
+}
+
+/* The tools show work; their output strip should not compete with 3D. */
+html[data-theme] #main-content .tool-status {
+  color: var(--text-secondary);
+}
+html[data-theme] #main-content .tool-status span::before {
+  background: var(--accent-signal);
+  opacity: .55;
+}
+html[data-theme] #main-content .tool-status > div {
+  background: var(--border-strong);
+}
+html[data-theme] #main-content .tool-status > div > div {
+  background: color-mix(in srgb, var(--accent-signal) 48%, var(--text-muted));
+}

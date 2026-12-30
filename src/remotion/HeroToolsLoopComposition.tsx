@@ -114,7 +114,7 @@ export const HeroToolsLoopComposition: React.FC<HeroToolsLoopProps> = ({lang}) =
           const lift = active === i ? Math.sin(Math.PI * (frame % 30) / 30) : 0;
           return (
             <div key={name} className="tool-tile" title={t(role,lang)}
-              style={{transform: "translateY(" + (-9 * lift) + "px)"}}>
+              style={{transform: "translateY(" + (-4.5 * lift) + "px)"}}>
               <Img src={staticFile(icon)} alt="" />
               {name}
             </div>
