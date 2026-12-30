@@ -22,10 +22,9 @@ export function App() {
     const saved = window.localStorage.getItem("portfolio-lang");
     return saved === "en" || saved === "ko" ? saved : "vi";
   });
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = window.localStorage.getItem("portfolio-theme");
-    return saved === "light" ? "light" : "dark";
-  });
+  // Always open the ordinary portfolio in dark mode; the toggle applies
+  // to this page session only, without affecting any other application's settings.
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -45,7 +44,6 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101119" : "#ffffff");
-    window.localStorage.setItem("portfolio-theme", theme);
   }, [theme]);
 
   useEffect(() => {
