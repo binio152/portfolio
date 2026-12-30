@@ -70,6 +70,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let idleDevices:ReturnType<typeof createIdleDevices>|undefined;
  let streetLamp:ReturnType<typeof createStreetLamp>|undefined,leftStreetLamp:ReturnType<typeof createStreetLamp>|undefined;
  let interactive=options.initiallyInteractive!==false;
+ // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
+ // and constant overview frustum remain the exact destination.
+ let introPlayed=interactive,introAt=0;
+ const introDuration=2500;
+ function finishIntro(){if(!introAt)return;introAt=0;orbitYaw=orbitTargetYaw=initialYaw;orbitPitch=orbitTargetPitch=initialPitch;applyOrbit();canvas.style.cursor="grab";projectionDirty=true}
+ function advanceIntro(now:number){
+  if(!introAt)return;
+  const t=clamp((now-introAt)/introDuration,0,1);
+  if(t>=1){finishIntro();return}
+  const ease=.5-.5*Math.cos(Math.PI*t);
+  orbitYaw=initialYaw+Math.PI*(1-ease);applyOrbit();
+ }
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
  let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
@@ -150,7 +162,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
   idleDevices?.updateVisibility(camera,pointVisible);
  }
- function canSpin(){return interactive&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()&&!document.hidden&&inView&&!lost&&!disposed}
+ function canSpin(){return interactive&&!introAt&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()&&!document.hidden&&inView&&!lost&&!disposed}
  function updateSpin(){
   if(!canSpin()){
    spinLast=0;clearSpin();idleDevices?.pause();
@@ -191,7 +203,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function render(){
   raf=0;if(!room||!inView||document.hidden||lost||disposed||!width||!height)return;
   const now=performance.now();
-  const moving=!!(tween||zooming()||orbiting());
+  const moving=!!(introAt||tween||zooming()||orbiting());
   // On touch hardware keep a bounded 30 fps interaction budget, without
   // delaying first/static/settled frames or slowing time-based animation.
   if(quality&&moving&&movingFrameAt&&now-movingFrameAt<28){request(false);return}
@@ -203,7 +215,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // elapsed time. GSAP's global lag smoothing cannot stretch this camera
   // flight and then force a late jump to its watchdog deadline.
   if(tween)tween.totalTime(Math.min(tween.duration(),(now-navigationStarted)/1000));
-  advanceZoom(now);advanceOrbit(now);
+  advanceIntro(now);advanceZoom(now);advanceOrbit(now);
   // All authored end poses are above ground and level/downward. Enforce the
   // same horizon during cancelled/intermediate flights so a moving aim never
   // points above the eye or reveals the underside of the grounding plane.
@@ -237,16 +249,16 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    Math.max(framing.width/2,framing.height*aspect/2)*1.10/framing.zoom):0;
   const half=framing?Math.exp(T.MathUtils.lerp(Math.log(framing.startHalf),Math.log(framedEnd),framing.progress)):fitHalf/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
-  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching())updateEffects();
+  if(projectionDirty&&!introAt&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching())updateEffects();
   updateSpin();renderer.render(scene,camera);
   if(quality&&moving&&quality.observe(now,performance.now()-now)){qualityDirty=true;request(false)}
   // End poses return to the normal mobile pixel cap while the cheaper
   // adaptive budget is remembered for the next flight/gesture.
-  if(quality&&usingMovingBudget&&!tween&&!zooming()&&!orbiting())request(false);
-  if(projectionDirty&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()){projectionDirty=false;publishProjection()}
+  if(quality&&usingMovingBudget&&!introAt&&!tween&&!zooming()&&!orbiting())request(false);
+  if(projectionDirty&&!introAt&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()){projectionDirty=false;publishProjection()}
   if(!ready){ready=true;onReady(true)}
   if(complete)settle(true);
-  if(zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},mobile?Math.max(83,room.roofRotor&&rotorVisible?42:projectorDelay):room.roofRotor&&rotorVisible?42:projectorDelay);
+  if(introAt||zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},mobile?Math.max(83,room.roofRotor&&rotorVisible?42:projectorDelay):room.roofRotor&&rotorVisible?42:projectorDelay);
  }
  /** Direct clicks are already nearest-visible mesh hits. Still check the
   * camera eye's actual swept segments: an orthographic pick ray does not
@@ -280,6 +292,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  }
  function navigate(id:ScreenId|null,options?:{reducedMotion?:boolean;source?:SceneSelectionSource|"navigate"}):Promise<boolean>{
   if(!interactive||!room||disposed||lost||(id!==null&&!isScreenId(id)))return Promise.resolve(false);
+  if(introAt)finishIntro();
   const screen=id===null?null:room.screens.get(id);if(id!==null&&!screen)return Promise.resolve(false);
   const returningAbout=id===null&&(active==="about"||committed==="about");
   const directPick=screen&&options?.source==="device"&&active===null&&committed===null&&!pending&&view.fit<.001;
@@ -480,7 +493,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   pinch={distance:distanceBetweenTouches(),zoom:view.zoom};
  }
  function touchDown(e:PointerEvent){
-  if(!interactive||!room||pending||disposed||lost)return;
+  if(!interactive||introAt||!room||pending||disposed||lost)return;
   clearHover();clearSpin();spinLast=0;
   if(!touching()){
    touchMoved=false;pinch=undefined;touchClickUntil=performance.now()+900;
@@ -527,7 +540,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let hoverRaf=0,hoverPoint:{clientX:number;clientY:number}|undefined;
  function clearHover(){if(hoverRaf)cancelAnimationFrame(hoverRaf);hoverRaf=0;hoverPoint=undefined}
  function hover(e:PointerEvent){
-  if(!room||tween||orbiting()||zooming()||pending||lost||disposed||!inView||document.hidden)return;
+  if(!room||introAt||tween||orbiting()||zooming()||pending||lost||disposed||!inView||document.hidden)return;
   hoverPoint={clientX:e.clientX,clientY:e.clientY};if(hoverRaf)return;
   // Coalesce expensive mesh picking once per displayed frame, without
   // requesting another 3D render merely to update the pointer cursor.
@@ -536,7 +549,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function releaseDrag(){if(!drag)return;const id=drag.id;drag=undefined;moved=true;try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{/* already released */}}
  function down(e:PointerEvent){
   if(e.pointerType==="touch"){touchDown(e);return}
-  if(!interactive||!e.isPrimary||e.button!==0)return;moved=false;clearHover();if(active!==null||pending)return;
+  if(introAt){moved=true;return}if(!interactive||!e.isPrimary||e.button!==0)return;moved=false;clearHover();if(active!==null||pending)return;
   stopOrbit();orbitYaw=wrap(orbitYaw);orbitTargetYaw=orbitYaw;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:orbitYaw,pitch:orbitPitch,w:Math.max(width,1),h:Math.max(height,1)};clearSpin();spinLast=0;canvas.setPointerCapture(e.pointerId)
  }
@@ -562,9 +575,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // compatibility click, but never block a real mouse on hybrid hardware.
   const pointerType=(e as PointerEvent).pointerType,fromTouch=(e as MouseEvent&{sourceCapabilities?:{firesTouchEvents?:boolean}}).sourceCapabilities?.firesTouchEvents;
   if(pointerType==="touch"||fromTouch||(!pointerType&&performance.now()<touchClickUntil))return;
-  if(!interactive||moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
+  if(!interactive||introAt||moved||!room)return;const selection=pick(e);if(selection)onFocus(selection.id,selection.source,e.isTrusted);else if(active!==null)onFocus(null,"back",e.isTrusted)}
  function wheel(e:WheelEvent){
-  if(!interactive||!room||active!==null||pending)return;
+  if(!interactive||introAt||!room||active!==null||pending)return;
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(height,1):1);
   const impulse=-delta*.0015,pendingDirection=zooming()?Math.sign(zoomTarget-view.zoom):0;
   // A reversed desktop wheel should immediately head the requested way,
@@ -575,12 +588,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(reduced.matches){view.zoom=zoom;stopZoom()}else{zoomTarget=zoom;if(!zooming())zoomLast=performance.now()}
   request();
  }
- function escape(e:KeyboardEvent){if(interactive&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
+ function escape(e:KeyboardEvent){if(interactive&&!introAt&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
  function stop(){releaseTouches();if(raf)cancelAnimationFrame(raf);raf=0;clearHover();clearSpin();spinLast=0;idleDevices?.pause()}
- function visibility(){if(document.hidden||!inView){if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stopOrbit(true);stop()}else request()}
+ function visibility(){if(document.hidden||!inView){finishIntro();if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stopOrbit(true);stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
  function onRestored(){lost=false;renderer.shadowMap.needsUpdate=true;resize();request()}
- function motionChanged(){if(reduced.matches){clearSpin();spinLast=0;stopZoom(true);stopOrbit(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
+ function motionChanged(){if(reduced.matches){finishIntro();clearSpin();spinLast=0;stopZoom(true);stopOrbit(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
  const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});observer.observe(canvas);
  const sizes=new ResizeObserver(resize);sizes.observe(canvas);
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
@@ -667,6 +680,14 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
   Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;options.onLoadProgress?.({phase:"frame"});resize();request();
  }).catch(()=>{if(!disposed){dispose();onReady(false)}});
- function setInteractive(enabled:boolean){if(interactive===enabled)return;interactive=enabled;if(enabled)request();else{releaseDrag();stopZoom(true);stopOrbit(true);stop()}}
+ function setInteractive(enabled:boolean){
+  if(interactive===enabled)return;interactive=enabled;
+  if(enabled){
+   if(!introPlayed&&room){introPlayed=true;if(!reduced.matches&&inView&&!document.hidden){
+    stopOrbit();stopZoom();orbitYaw=initialYaw+Math.PI;orbitPitch=initialPitch;applyOrbit();introAt=performance.now();canvas.style.cursor="default";
+   }}
+   request();
+  }else{finishIntro();releaseDrag();stopZoom(true);stopOrbit(true);stop()}
+ }
  resize();return{setTheme,setInteractive,navigate,resize,dispose}
 }
