@@ -328,9 +328,10 @@
 .tx-device-story[data-started=false] .tx-screen-nav,.tx-device-story[data-started=false] .tx-reset{display:none!important}
 /* Entry styling shares the actual V5 cyan / red-pink palette, but does not
    change the authored 3D scene. Only one progress surface, no fake count. */
-.tx-studio-gate{--gate-cyan:#70eee9;--gate-pink:#ff7894;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#08090d;color:#f1f3f4;padding:20px}
-.tx-gate-card{display:grid;justify-items:center;gap:16px;box-sizing:border-box;width:min(480px,94%);text-align:center;padding:clamp(20px,4vw,48px);border:1px solid #343a45;background:#101219;box-shadow:-4px 0 #ff789432,4px 0 #70eee932,0 16px 45px #0008}
-.tx-gate-mark{width:72px;height:72px;display:grid;place-items:center;border:2px solid var(--gate-cyan);color:var(--gate-cyan);position:relative;box-shadow:4px 4px 0 var(--gate-pink)}
+.tx-studio-gate{--gate-cyan:#70eee9;--gate-pink:#ff7894;--gate-control-width:clamp(180px,54vw,214px);--gate-mark-size:min(var(--gate-control-width),max(72px,calc(100dvh - 340px)));position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#101219;color:#f1f3f4;padding:20px;overflow:auto}
+.tx-gate-card{display:grid;justify-items:center;gap:16px;box-sizing:border-box;width:min(480px,94%);text-align:center;padding:clamp(20px,4vw,48px);border:0;background:transparent;box-shadow:none}
+.tx-gate-mark{width:var(--gate-mark-size);height:var(--gate-mark-size);box-sizing:border-box;display:grid;place-items:center;border:2px solid var(--gate-cyan);color:var(--gate-cyan);position:relative;box-shadow:4px 4px 0 var(--gate-pink)}
+.tx-gate-mark>svg{width:clamp(38px,calc(var(--gate-mark-size)*.55),112px);height:auto}
 .tx-gate-mark:after{content:"";position:absolute;width:11px;height:11px;border:2px solid var(--gate-pink);right:-7px;top:-7px;background:#101219}
 .tx-gate-kicker{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#aebbc8}
 .tx-gate-card h2{font:900 clamp(17px,5.6vw,35px)/1.08 ui-monospace,monospace;letter-spacing:.035em;white-space:nowrap;text-shadow:-2px 0 var(--gate-pink),2px 0 var(--gate-cyan)}
@@ -346,7 +347,7 @@
 .tx-gate-progress[data-mode=processing] .tx-gate-fill{opacity:.68}
 .tx-gate-value{min-width:4ch;text-align:right}
 @keyframes tx-gate-scan{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
-.tx-studio-gate .tx-gate-start{min-height:48px;padding:0 22px;background:var(--gate-cyan);color:#0c151a;border:2px solid var(--gate-cyan);font-size:15px;font-weight:800;box-shadow:4px 4px 0 var(--gate-pink)}
+.tx-studio-gate .tx-gate-start{width:var(--gate-control-width);min-height:48px;padding:0 10px;background:var(--gate-cyan);color:#0c151a;border:2px solid var(--gate-cyan);font-size:15px;font-weight:800;box-shadow:4px 4px 0 var(--gate-pink)}
 .tx-studio-gate .tx-gate-start:hover{background:#101219;color:var(--gate-cyan)}
 .tx-studio-gate :focus-visible{outline:3px solid var(--gate-pink);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.tx-gate-progress[data-mode=waiting] .tx-gate-fill{animation:none;transform:none}}
@@ -539,7 +540,7 @@
 /* Original gate accent: the existing tiny square follows the frame only
    during actual loading; no fake progress and no extra DOM/timers. */
 @media(prefers-reduced-motion:no-preference){.tx-device-viewport[data-status=loading] .tx-gate-mark:after{animation:tx-gate-square-loop 2.8s linear infinite}}
-@keyframes tx-gate-square-loop{0%,100%{transform:translate(0,0)}25%{transform:translate(0,72px)}50%{transform:translate(-72px,72px)}75%{transform:translate(-72px,0)}}
+@keyframes tx-gate-square-loop{0%,100%{transform:translate(0,0)}25%{transform:translate(0,var(--gate-mark-size))}50%{transform:translate(calc(-1*var(--gate-mark-size)),var(--gate-mark-size))}75%{transform:translate(calc(-1*var(--gate-mark-size)),0)}}
 
 /* One stationary visual player. Only its current record label, title and real
    skill tags change; playback-like movement is not used in the focused view. */

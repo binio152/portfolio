@@ -7,8 +7,9 @@ import type {RoomAsset} from "./room-asset";
 export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:number){
  const root=new T.Group();root.name="BINIO continuous machine sidewalks and guide practicals";scene.add(root);
  const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();
+ const find=(name:string)=>asset.root.getObjectByName(name)??asset.root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));
  const hide=(name:string)=>{
-  const node=asset.root.getObjectByName(name);if(!node)return;
+  const node=find(name);if(!node)return;
   node.visible=false;node.traverse(o=>{
    if(o instanceof T.Mesh){
     const i=asset.pickMeshes.indexOf(o);if(i>=0)asset.pickMeshes.splice(i,1);
@@ -46,16 +47,31 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  // Keep the authored metal pole and attachment hardware; only mask the tiny
  // original diffuser faces. The side/underside shells are self-contained.
  hide("BINIO Tall Guide Diffusers");
+ // All five sign faces span about -7.53..-4.59, midpoint -6.06.
+ // Shift the structural pole/mount/base and lamps together from -5.43.
+ // Existing sign plates and semantic hit planes stay at their current positions.
+ const guideOffset=-.63;
+ for(const name of ["BINIO Tall Guide Pole And Mounts","BINIO Tall Guide Metal Trim","BINIO Tall Guide Diffusers"]){
+  const support=find(name);if(support)support.position.x+=guideOffset;
+ }
+ asset.root.updateMatrixWorld(true);
  const shade=new T.MeshStandardMaterial({color:0x293843,metalness:.5,roughness:.48});
  const trim=new T.MeshStandardMaterial({color:0x768691,metalness:.62,roughness:.44});
  const bulb=new T.MeshStandardMaterial({color:0xfff0f1,emissive:0xffabc1,emissiveIntensity:.86,roughness:.46});
  materials.add(shade);materials.add(trim);materials.add(bulb);
+ // Small continuous support above the first guide plate, exactly at the
+ // two original top figures' foot height (4.366). Both stand on the bar
+ // instead of floating; shade mounts and plate face remain unobstructed.
+ const figureLedgeGeo=new T.BoxGeometry(2.52,.082,.17);geometries.add(figureLedgeGeo);
+ const figureLedge=new T.Mesh(figureLedgeGeo,shade);figureLedge.name="Guide figure support ledge";
+ figureLedge.position.set(-6.10,4.325,3.385);root.add(figureLedge);
+
  const dome=new T.SphereGeometry(.275,24,10,0,Math.PI*2,0,Math.PI/2);
  const lens=new T.SphereGeometry(.261,24,10,0,Math.PI*2,Math.PI/2,Math.PI/2);
  const ring=new T.CylinderGeometry(.278,.278,.035,24);
  for(const g of [dome,lens,ring])geometries.add(g);
  const lamps:T.SpotLight[]=[];
- for(const x of [-5.90,-4.96]){
+ for(const x of [-5.90+guideOffset,-4.96+guideOffset]){
   for(const [geo,mat,y] of [[dome,shade,4.66],[ring,trim,4.65],[lens,bulb,4.64]] as const){
    const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,3.055);root.add(mesh);
   }
@@ -67,7 +83,7 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  // practical and the left three cabinets share one gentler accent. No
  // camera-dependent switching; pools stay at their actual source positions.
  const fixtureLights=[
-  {light:new T.PointLight(0x70d6d4,0,4.2,2),position:new T.Vector3(5.5,1.66,-1.63),night:13,day:2},
+  {light:new T.PointLight(0x70d6d4,0,4.2,2),position:new T.Vector3(5.72,.58,-1.63),night:6,day:1},
   {light:new T.PointLight(0xd0a5b3,0,3.6,2),position:new T.Vector3(-5.35,1.72,-1.2),night:9,day:1.5},
  ];
  for(const fixture of fixtureLights){fixture.light.position.copy(fixture.position);root.add(fixture.light)}
@@ -89,13 +105,17 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  }
  // Wide soft areas, strongest near the lamps/cabinets. Background remains
  // charcoal-blue; avoid bright solid halves or a camera-locked wash.
- pool(-5.43,3.22,12.2,10.2,0xa85282,.54);
- pool(5.7,-1.65,13,12.4,0x347689,.48);
- pool(-5.62,-1.35,7.4,8,0x966b69,.19);
+ pool(-5.43+guideOffset,3.22,12.2*1.5,10.2*1.5,0xa85282,.54);
+ pool(5.7,-1.65,13*1.5,12.4*1.5,0x347689,.48);
+ pool(-5.62,-1.35,7.4*1.5,8*1.5,0x966b69,.19);
  // Small reflected pools at cabinet feet, on top of the new paving.
  pool(5.72,-1.63,2.1,2.75,0xabe2e3,.35,.329);
  pool(-5.70,-1.18,2.3,3.1,0xe9c8a9,.30,.329);
- pool(1.4,-2.5,9,6.4,0x334f6a,.20);
+ pool(1.4,-2.5,9*1.5,6.4*1.5,0x334f6a,.20);
+ // Street lamps light the actual slabs and cabinets; their subtler
+ // warm-neutral bounced pools extend outward into the surrounding stage.
+ pool(6.75,-1.98,11.4,12,0xc4ad92,.12);
+ pool(-6.75,-1.98,11.4,12,0xc4ad92,.12);
  return{
   setTheme(dark:boolean){bulb.emissiveIntensity=dark?1.8:.72;for(const l of lamps)l.intensity=dark?72:8;for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
   dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},

@@ -1,7 +1,7 @@
 import * as T from "three";
 import gsap from "gsap";
 import {MobileRenderBudget,mobileRenderProfile} from "./mobile-quality";
-import {refineGuideLabels,type GuideLocale} from "./guide-labels";
+import {refineGuideLabels} from "./guide-labels";
 import {createIdleDevices} from "./idle-devices";
 import {createStreetLamp} from "./StreetLamp";
 import {refineExteriorDetails} from "./exterior-details";
@@ -10,7 +10,6 @@ import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource
 export type Theme="light"|"dark";
 export interface StoryScene {
  setTheme(theme:Theme):void;
- setLocale(locale:GuideLocale):void;
  setInteractive(enabled:boolean):void;
  navigate(id:ScreenId|null,options?:{reducedMotion?:boolean;source?:SceneSelectionSource|"navigate"}):Promise<boolean>;
  resize():void;
@@ -33,7 +32,7 @@ function makeGroundTexture(){
 }
 const initialYaw=.585,initialPitch=.515,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
- onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;locale?:GuideLocale;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
+ onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
  // Open 20% larger than V6.17 on both desktop and touch.
  const initialZoom=mobile ? .83*1.2 : .83;
@@ -52,7 +51,6 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  ground.renderOrder=-2;contactShadow.renderOrder=-1;contactShadow.receiveShadow=true;
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
  const practicalLights:{light:T.PointLight|T.SpotLight;base:number}[]=[];let currentTheme:Theme="light";
- let currentLocale=options.locale??"en",drawGuide:ReturnType<typeof refineGuideLabels>;
  const screenEmissions=new Map<T.MeshStandardMaterial,{base:number;night:number}>();
  let deskWash:{light:T.SpotLight;dayColor:T.Color;base:number;distance:number}|undefined;
  const roofWashes:{light:T.PointLight|T.SpotLight;base:number;distance:number;night:number;nightDistance:number}[]=[];
@@ -73,7 +71,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const t=clamp((now-introAt)/introDuration,0,1);
   if(t>=1){finishIntro();return}
   const ease=.5-.5*Math.cos(Math.PI*t);
-  orbitYaw=initialYaw+Math.PI*(1-ease);applyOrbit();
+  orbitYaw=initialYaw-Math.PI*(1-ease);applyOrbit();
  }
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
@@ -433,7 +431,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   rim.intensity=dark?.32:.28;rim.color.setHex(dark?0x92adc7:0xc4dcf0);
   groundMaterial.color.setHex(dark?0x243545:0x2b3a45);groundMaterial.opacity=dark?.83:.83;shadowMaterial.opacity=dark?.37:.28;
   exterior?.setTheme(dark);
-  if(room){ground.scale.set(size.x*(dark?2.36:1.55),size.z*(dark?2.52:1.82),1);}
+  if(room){ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);}
   // Authored screen maps are self-lit in the night scene. Tune their
   // existing emission without postprocessing or extra light/shadow passes.
   // Shared display materials are deduplicated and day restores base exactly.
@@ -605,7 +603,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   options.onLoadProgress?.(progress);
  }).then(asset=>{
   clearTimeout(loadTimer);if(disposed){asset.dispose();return}room=asset;scene.add(asset.root);streetLamp=createStreetLamp();leftStreetLamp=createStreetLamp("left");scene.add(streetLamp.root,leftStreetLamp.root);spinBase=asset.roofRotor?.rotation.y??0;
-  drawGuide=refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());drawGuide?.(currentLocale);
+  refineGuideLabels(asset,renderer.capabilities.getMaxAnisotropy());
   asset.bounds.getCenter(home);asset.bounds.getSize(size);exteriorDistance=Math.max(4,size.length()*3);
   const floor=asset.bounds.min.y-.018;ground.position.set(home.x,floor,home.z);contactShadow.position.set(home.x,floor+.004,home.z);
   ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
@@ -653,7 +651,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    const isolate=(m:T.Material)=>m instanceof T.MeshStandardMaterial&&m.emissiveMap?m.clone():m;
    o.material=Array.isArray(o.material)?o.material.map(isolate):isolate(o.material);
   }});
-  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",2.2],["screen_arcade",2.9],["screen_certificates",2.55],["screen_contact",1.85]] as const){
+  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",2.2],["screen_arcade",2.35],["screen_certificates",2.05],["screen_contact",1.85]] as const){
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){for(const material of Array.isArray(o.material)?o.material:[o.material]){
     if(material instanceof T.MeshStandardMaterial&&material.emissiveMap&&Number.isFinite(material.emissiveIntensity)){
      const prior=screenEmissions.get(material);if(prior)prior.night=Math.max(prior.night,night);else screenEmissions.set(material,{base:material.emissiveIntensity,night});
@@ -661,7 +659,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    }}});
   }
   // The authored ceiling diffuser already exists: let its own surface read as a lit fixture.
-  asset.root.getObjectByName("Surface / 19 · neutral ceiling light")?.traverse(o=>{if(o instanceof T.Mesh){
+  ;(asset.root.getObjectByName("Surface / 19 · neutral ceiling light")??asset.root.getObjectByName(T.PropertyBinding.sanitizeNodeName("Surface / 19 · neutral ceiling light")))?.traverse(o=>{if(o instanceof T.Mesh){
    for(const material of Array.isArray(o.material)?o.material:[o.material])
     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
      screenEmissions.set(material,{base:material.emissiveIntensity,night:1.35});
@@ -688,11 +686,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(interactive===enabled)return;interactive=enabled;
   if(enabled){
    if(!introPlayed&&room){introPlayed=true;if(!reduced.matches&&inView&&!document.hidden){
-    stopOrbit();stopZoom();orbitYaw=initialYaw+Math.PI;orbitPitch=initialPitch;applyOrbit();introAt=performance.now();canvas.style.cursor="default";
+    stopOrbit();stopZoom();orbitYaw=initialYaw-Math.PI;orbitPitch=initialPitch;applyOrbit();introAt=performance.now();canvas.style.cursor="default";
    }}
    request();
   }else{finishIntro();releaseDrag();stopZoom(true);stopOrbit(true);stop()}
  }
- function setLocale(locale:GuideLocale){currentLocale=locale;drawGuide?.(locale);request()}
- resize();return{setTheme,setLocale,setInteractive,navigate,resize,dispose}
+ resize();return{setTheme,setInteractive,navigate,resize,dispose}
 }

@@ -38,7 +38,7 @@ export function createStreetLamp(side:"right"|"left"="right"){
  // x≈5.14 and 5.39, z≈-2.25 and -1.47. The broad soft cone covers both.
  const light=new T.SpotLight(0xffe8c9,30,8.5,.99,.92,2);
  light.name="Shared arcade and vending street practical";
- light.position.set(hx,4.98,hz);light.target.position.set(5.17,1.38,-1.83);light.castShadow=false;
+ light.position.set(hx,4.98,hz);light.target.position.set(6.45,.25,-1.83);light.castShadow=false;
  root.add(light,light.target);
  // Exact mirror across the studio centerline: same Z, Y and height,
  // opposite X. The preceding short prize lamp was removed from the GLB.
@@ -46,8 +46,8 @@ export function createStreetLamp(side:"right"|"left"="right"){
  if(side==="left"){
   root.scale.x=-1;
   light.name="Shared left arcade and prize street practical";
-  light.target.position.z=-1.12;
+  light.target.position.set(5.55,.45,-1.12);
  }
  let disposed=false;
- return {root,light,setTheme(dark:boolean){light.intensity=dark?115:34;cream.emissiveIntensity=dark?2.4:.72},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
+ return {root,light,setTheme(dark:boolean){light.intensity=dark?(side==="left"?105:83):34;cream.emissiveIntensity=dark?2.4:.72},dispose(){if(disposed)return;disposed=true;root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());light.dispose();root.clear()}};
 }
