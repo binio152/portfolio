@@ -197,14 +197,14 @@ html[data-theme] #main-content .hero-headline {
   background: linear-gradient(112deg, #784bdd 0%, #3e6fc1 55%, #117f9b 100%);
 }
 :root[data-theme="light"] .site-header .studio-entry {
-  background: #17152c;
+  background: #5340a0;
   box-shadow: none;
 }
 :root[data-theme="light"] .site-header .studio-entry::after {
-  background: linear-gradient(112deg, #17152c 0%, #17182b 55%, #101e30 100%);
+  background: linear-gradient(112deg, #6139b0 0%, #355b9e 55%, #106a83 100%);
 }
 :root[data-theme="light"] .site-header .studio-entry:hover::after {
-  background: linear-gradient(112deg, #211b3c 0%, #1c2342 55%, #142a42 100%);
+  background: linear-gradient(112deg, #7043c0 0%, #3e65ab 55%, #11768c 100%);
 }
 html[data-theme] #main-content .hero-copy > .hero-availability {
   font-size: clamp(.8rem, .9vw, .9rem);
@@ -305,4 +305,189 @@ html[data-theme] #main-content .tool-status > div {
 }
 html[data-theme] #main-content .tool-status > div > div {
   background: color-mix(in srgb, var(--accent-signal) 48%, var(--text-muted));
+}
+
+/* Handheld portfolio: a flowing reading layout, not a scaled desktop screen.
+   This block is deliberately below all base styles and affects only phones. */
+@media (max-width: 639px) {
+  :root[data-theme] { --site-header-height: calc(3.65rem + 1px); }
+  html[data-theme] .site-header .site-header-row {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  html[data-theme] .site-header .header-tools {
+    gap: 5px;
+  }
+  html[data-theme] .site-header button.header-control {
+    width: 46px; height: 46px;
+  }
+  html[data-theme] .site-header .header-tools select {
+    min-width: 46px;
+    height: 46px;
+    padding-inline: 4px;
+  }
+  html[data-theme] .site-header .studio-entry {
+    padding-inline: .65rem;
+    font-size: .83rem;
+  }
+  html[data-theme] .site-header #mobile-navigation > div {
+    padding-block: .65rem;
+  }
+  html[data-theme] .site-header #mobile-navigation .section-link {
+    min-height: 46px;
+    border-radius: .55rem;
+    font-size: .94rem;
+    padding-inline: .8rem;
+  }
+  #main-content .page-shell, .footer-surface .page-shell {
+    padding-inline: 16px;
+    width: 100%;
+  }
+  html[data-theme] #main-content #top.hero-section,
+  html[data-theme] #main-content #journey,
+  html[data-theme] #main-content #skills.skills-panels,
+  html[data-theme] #main-content #certificates {
+    min-block-size: 0;
+    padding-block: 2rem;
+    align-items: start;
+  }
+  html[data-theme] #main-content #top.hero-section { padding-top: 1.65rem; }
+  #main-content .hero-layout { gap: 1.35rem; }
+  html[data-theme] #main-content .hero-name {
+    margin-top: .85rem;
+    font-size: clamp(2rem, 8.6vw, 2.55rem);
+    letter-spacing: -.045em;
+  }
+  html[data-theme] #main-content .hero-headline {
+    margin-top: .6rem;
+    font-size: 1.18rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  #main-content .hero-description {
+    margin-top: .7rem;
+    font-size: .975rem;
+    line-height: 1.6;
+  }
+  #main-content .hero-actions {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: .5rem;
+  }
+  #main-content .hero-actions a {
+    min-height: 44px;
+    padding: .65rem .75rem;
+    font-size: .875rem;
+  }
+  #main-content .hero-details {
+    margin-block-start: 1.15rem;
+    padding-block-start: .95rem;
+    gap: .7rem;
+  }
+  #main-content .hero-detail-text { font-size: .85rem; line-height: 1.5; }
+  #main-content .workflow-toolbar {
+    min-block-size: 2.75rem;
+    padding-inline: .8rem;
+  }
+  #main-content .static-tools {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+  #main-content .static-tools > div {
+    gap: 6px;
+    padding: 6px;
+    min-width: 0;
+  }
+  #main-content #journey-title,
+  #main-content #skills-title,
+  #main-content #certificates .section-title {
+    font-size: clamp(1.5rem, 6.5vw, 1.85rem);
+    line-height: 1.25;
+    text-wrap: pretty;
+  }
+  #main-content .journey-layout {
+    grid-template-columns: minmax(0,1fr);
+    gap: 1rem;
+  }
+  #main-content .journey-steps { --rail: 8px; --dot-y: .75rem; }
+  #main-content .journey-steps li:not(:last-child) { padding-bottom: .9rem; }
+  #main-content .journey-steps button {
+    padding-left: 1.8rem;
+    padding-block: .2rem;
+    gap: .14rem;
+    min-height: 44px;
+  }
+  #main-content .journey-steps strong { font-size: 1.05rem; text-wrap: pretty; }
+  #main-content .journey-picture { border-radius: .75rem; }
+  #main-content .chapter-stack { margin-top: 1rem; }
+  #main-content .chapter-stack > [aria-hidden=true] { display: none; }
+  #main-content .chapter-stack h3 { font-size: 1.12rem; }
+  #main-content .journey-facts { gap: .65rem; padding-top: .75rem; margin-top: .75rem; }
+  #main-content .journey-facts p { margin-top: .15rem; }
+  #main-content .skills-panels-intro { gap: .55rem; margin-block-end: 1rem; }
+  #main-content .skills-panels-intro .gallery-intro { line-height: 1.6; font-size: .96rem; }
+  #main-content .skills-panels-list { gap: .55rem; }
+  #main-content .skills-panel { --panel-padx: .7rem; border-radius: .75rem; }
+  #main-content .skills-panel-button {
+    grid-template-columns: 2rem minmax(0,1fr) 1.85rem;
+    gap: .5rem;
+    min-block-size: 4.5rem;
+    padding: .68rem var(--panel-padx);
+  }
+  #main-content .skills-panel-icon { inline-size: 2rem; block-size: 2rem; }
+  #main-content .skills-panel-toggle { inline-size: 1.85rem; block-size: 1.85rem; }
+  #main-content .skills-panel-title { font-size: 1rem; line-height: 1.4; }
+  #main-content .skills-panel-summary { font-size: .875rem; line-height: 1.45; }
+  #main-content .skills-panel-content { padding: .75rem 0 .9rem; font-size: .95rem; line-height: 1.6; }
+  #main-content .skills-panel-content ul { margin-top: .65rem; gap: .3rem; }
+  #main-content .skills-panel-content li { padding: .25rem .5rem; }
+  #main-content #certificates .page-shell > div:first-child { gap: .6rem; }
+  #main-content .gallery-nav { gap: .65rem; margin-left: auto; }
+  #main-content .certificate-viewport { margin-top: .85rem; }
+  #main-content .certificate-viewport > div { gap: .75rem; }
+  #main-content .credential { width: 100cqw; padding: .8rem; border-radius: .9rem; }
+  #main-content .credential button { padding: .5rem; border-radius: .7rem; }
+  #main-content .credential > div:first-child > div { margin-top: .75rem; }
+  #main-content .credential h3 { font-size: 1.1rem; line-height: 1.35; }
+  #main-content .credential h3 + p + p { font-size: .95rem; line-height: 1.5; }
+  .footer-surface .footer-content { gap: .7rem; }
+  .footer-surface .footer-contact { width: 100%; justify-self: stretch; }
+  .footer-surface .footer-resources {
+    width: 100%;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .45rem;
+  }
+  .footer-surface .footer-resources .footer-cv { grid-area: 1/1; justify-content: center; }
+  .footer-surface .footer-resources a:nth-child(2) { grid-area: 1/2; }
+  .footer-surface .footer-resources a:nth-child(3) { grid-area: 2/1; }
+  .footer-surface .footer-resources .footer-top { grid-area: 2/2; width: 100%; justify-self: stretch; }
+  .footer-surface .footer-resources .footer-link { font-size: .875rem; }
+}
+@media (min-width: 360px) and (max-width: 639px) {
+  #main-content .static-tools { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #main-content .static-tools > div {
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px 3px;
+    gap: 5px;
+    text-align: center;
+    font-size: .7rem;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 430px) {
+  html[data-theme] .site-header .header-brand { display: none; }
+  html[data-theme] .site-header .header-tools {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 46px 46px minmax(0,1fr) 46px;
+    align-items: center;
+  }
+  html[data-theme] .site-header .studio-entry {
+    width: 100%;
+    min-width: 0;
+    padding-inline: .35rem;
+  }
 }
