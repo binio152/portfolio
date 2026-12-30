@@ -602,13 +602,14 @@ html[data-theme] #main-content #top .tool-status > span { white-space: nowrap; }
    headline content, theme, button sizes or the other sections. */
 html[data-theme] #main-content {
   --portfolio-heading-size: clamp(1.875rem, 3.05vw, 2.65rem);
-  --portfolio-location-size: clamp(.875rem, 1.05vw, 1rem);
 }
 html[data-theme] #main-content :is(#top .hero-name, #journey-title) {
   font-size: var(--portfolio-heading-size);
 }
-html[data-theme] #main-content :is(#top .hero-description, .journey-steps button) {
-  font-size: var(--portfolio-location-size);
+@media (min-width: 64rem) {
+  html[data-theme] #main-content #top .hero-description {
+    font-size: clamp(.8rem, .912vw, 1.08rem);
+  }
 }
 @media (max-width: 639px) {
   html[data-theme] #main-content {
