@@ -643,13 +643,10 @@ html[data-theme] #main-content > section:is(#top, #journey, #skills) {
 }
 html[data-theme] .footer-surface { border-top: 1px solid var(--border-subtle); }
 
-/* Use the three actual ideas as lines in the Vietnamese desktop intro.
-   On smaller screens, each line wraps naturally instead of clipping. */
-@media (min-width: 64rem) {
-  html[lang="vi"][data-theme] #main-content #top .hero-description {
-    line-height: 1.2;
-    max-inline-size: none;
-    text-wrap: pretty;
-  }
-  html[lang="vi"][data-theme] #main-content #top .hero-description-line { display: block; }
+/* Three complete, flush-left sentences without list markers or indentation. */
+html[data-theme] #main-content #top .hero-description {
+  line-height: 1.6;
+  max-inline-size: none;
+  text-wrap: pretty;
 }
+html[data-theme] #main-content #top .hero-description-line { display: block; }

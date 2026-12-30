@@ -53,7 +53,12 @@ export function Hero({ lang, theme }: HeroProps) {
     .replace("Kwangwoon University, Hàn Quốc.", "Kwangwoon University.")
     .replace("Kwangwoon University, South Korea.", "Kwangwoon University.")
     .replace("한국 광운대학교", "광운대학교");
-  const descriptionLines = lang === "vi" ? description.split(/(?<=University\.)\s+|(?<=;)\s+/) : [description];
+  // Three complete ideas without bullet indentation; keep the shared profile data unchanged.
+  const sentenceDescription = description
+    .replace("; chủ động", ". Chủ động")
+    .replace(", and proactive", ". Proactive")
+    .replace("갖추고 있으며,", "갖추고 있습니다.");
+  const descriptionLines = sentenceDescription.split(/(?<=\.)\s+/);
   const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Hàn TOPIK 5 · Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
   const degree = t(PROFILE.education.degree, lang);
   const shortDegree = degree.replace("Cử nhân Kỹ thuật Máy tính", "Kỹ thuật Máy tính").replace("Bachelor of Science in Computer Engineering", "B.S. Computer Eng.");
