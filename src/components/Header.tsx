@@ -62,6 +62,7 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
 
       <div className="page-shell chrome-shell site-header-row flex items-center justify-between gap-2">
         <a href="#top" onClick={() => setMobileOpen(false)} className="header-brand flex min-w-0 items-center rounded-md text-[var(--text-primary)] transition-colors hover:text-[var(--accent-signal)]">
+          <img src="/images/hepi-portfolio.svg" alt="" aria-hidden="true" width={32} height={32} className="mr-2 hidden size-8 shrink-0 xl:block" />
           <span className="font-display text-sm font-semibold tracking-tight sm:text-base">
             {PROFILE.brandName}
           </span>

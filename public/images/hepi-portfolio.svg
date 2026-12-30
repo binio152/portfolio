@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Hepi Portfolio monogram">
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171B2A"/><stop offset="1" stop-color="#10131D"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#AA91FF"/><stop offset="1" stop-color="#7361D8"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A3B1FF"/><stop offset="1" stop-color="#57D6E4"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="252" height="252" rx="56" fill="url(#panel)" stroke="#30394B" stroke-width="4"/>
+  <!-- Three tilted panels are the lowercase h signature of the Hepi family. -->
+  <path d="M59 55 113 41V96L59 110Z" fill="url(#violet)"/>
+  <path d="M59 134 113 120V177L59 191Z" fill="#8978E8"/>
+  <path d="M132 116 197 99V199L132 216Z" fill="url(#aqua)"/>
+  <!-- Document/data motif: reduced and readable even as an app icon. -->
+  <path d="M74 72 99 65M74 83 92 78" fill="none" stroke="#F4F1FF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M74 166v-9M86 163v-17M98 160v-26" fill="none" stroke="#F4F1FF" stroke-width="5" stroke-linecap="round"/>
+  <!-- Isometric cube: a hint of the portfolio's interactive studio. -->
+  <g fill="none" stroke="#162B47" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m164.5 133 19 10.5v22l-19 11-19-10.5v-22z"/>
+    <path d="m145.5 144 19 10 19-10.5m-19 10.5v22"/>
+  </g>
+</svg>
