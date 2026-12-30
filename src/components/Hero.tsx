@@ -49,8 +49,12 @@ export function Hero({ lang, theme }: HeroProps) {
   );
 
   const headline = t(UI_COPY.hero.headline, lang);
-  const description = t(UI_COPY.hero.subheadline, lang);
-  const descriptionParts = lang === "vi" ? description.split(/(Hàn Quốc|công việc)/g) : [description];
+  // The hero omits the country after the university; full location stays in Journey and 3D.
+  const description = t(UI_COPY.hero.subheadline, lang)
+    .replace("Kwangwoon University, Hàn Quốc.", "Kwangwoon University.")
+    .replace("Kwangwoon University, South Korea.", "Kwangwoon University.")
+    .replace("한국 광운대학교", "광운대학교");
+  const descriptionParts = lang === "vi" ? description.split(/(công việc)/g) : [description];
   const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Tiếng Hàn TOPIK 5 · Tiếng Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
 
   return (
