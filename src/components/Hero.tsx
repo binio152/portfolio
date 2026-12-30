@@ -16,7 +16,7 @@ import { HeroWorkflowCanvas } from "./HeroWorkflowCanvas";
 const HERO_DESCRIPTION_LINES: Record<Lang, readonly string[]> = {
   vi: [
     "Tốt nghiệp ngành Kỹ thuật Máy tính tại Kwangwoon University.",
-    "Có nền tảng quản lý hồ sơ, xử lý số liệu và lập báo cáo.",
+    "Có nền tảng tin học văn phòng, quản lý hồ sơ, xử lý số liệu và báo cáo.",
     "Chủ động ứng dụng công cụ số để nâng cao hiệu quả công việc.",
   ],
   en: [
