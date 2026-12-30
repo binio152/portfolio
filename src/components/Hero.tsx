@@ -53,7 +53,7 @@ export function Hero({ lang, theme }: HeroProps) {
     .replace("Kwangwoon University, Hàn Quốc.", "Kwangwoon University.")
     .replace("Kwangwoon University, South Korea.", "Kwangwoon University.")
     .replace("한국 광운대학교", "광운대학교");
-  const descriptionParts = lang === "vi" ? description.split(/(công việc)/g) : [description];
+  const descriptionLines = lang === "vi" ? description.split(/(?<=University\.)\s+|(?<=;)\s+/) : [description];
   const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Hàn TOPIK 5 · Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
   const degree = t(PROFILE.education.degree, lang);
   const shortDegree = degree.replace("Cử nhân Kỹ thuật Máy tính", "Kỹ thuật Máy tính").replace("Bachelor of Science in Computer Engineering", "B.S. Computer Eng.");
@@ -90,7 +90,7 @@ export function Hero({ lang, theme }: HeroProps) {
             data-hero-reveal
             className="hero-description"
           >
-            {descriptionParts.map((part, i) => i % 2 === 1 ? <span key={i} className="hero-keep-together">{part}</span> : part)}
+            {descriptionLines.map((line, i) => <span key={i} className="hero-description-line">{line}{i < descriptionLines.length - 1 ? " " : ""}</span>)}
           </p>
 
           {/* Primary Actions */}
