@@ -38,7 +38,7 @@ export function createStreetLamp(side:"right"|"left"="right"){
  // x≈5.14 and 5.39, z≈-2.25 and -1.47. The broad soft cone covers both.
  const light=new T.SpotLight(0xffe8c9,30,8.5,.99,.92,2);
  light.name="Shared arcade and vending street practical";
- light.position.set(hx,5.18,hz);light.target.position.set(6.45,.25,-1.83);light.castShadow=false;
+ light.position.set(hx,5.18,hz);light.target.position.set(7.25,.05,-1.83);light.castShadow=false;
  root.add(light,light.target);
  // Exact mirror across the studio centerline: same Z, Y and height,
  // opposite X. The preceding short prize lamp was removed from the GLB.

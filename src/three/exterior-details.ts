@@ -80,6 +80,18 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
   [-5.99,-4.87,4.916,5.036,3.010,3.230],[-6.015,-5.785,4.547,4.576,2.995,3.245],
   [-5.545,-5.315,4.455,4.484,2.995,3.245],[-5.075,-4.845,4.547,4.576,2.995,3.245],
  ]);
+ // Remove just the retired cool roof saucer behind the antenna: the
+ // authored mesh batches also contain unrelated working lamps.
+ discardHardware("DirectionalLampFrames",[
+  [-2.83,-2.57,5.215,5.285,-2.57,-2.33],
+  [-2.7371,-2.6629,5.31,5.8,-2.489,-2.411],
+  [-2.7353,-2.5847,5.7878,6.0622,-2.4889,-2.3911],
+  [-2.6424,-2.2612,6.0165,6.1758,-2.4653,-2.2347],
+  [-2.307,-2.253,6.055,6.09,-2.297,-2.243],
+ ]);
+ discardHardware("DirectionalLampEnamelShades",[[-2.52,-2.04,5.98,6.1,-2.47,-2.07]]);
+ discardHardware("DirectionalLampBrushedDetails",[[-2.362,-2.198,6.065,6.105,-2.352,-2.188]]);
+ hide("DirectionalLampCoolSaucer");
  rebalanceGuideFigures(asset.root);
  // One matching rear condenser beside the original. Reuse its authored
  // geometry/materials, including the same guarded moving fan. The exact
@@ -162,7 +174,7 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  pool(5.7,-1.65,13*1.5,12.4*1.5,0x347689,.48);
  pool(-5.62,-1.35,7.4*1.5,8*1.5,0x966b69,.19);
  // Small reflected pools at cabinet feet, on top of the new paving.
- pool(5.72,-1.63,2.1,2.75,0xabe2e3,.35,.329);
+ pool(5.72,-1.63,2.1,2.75,0xabe2e3,.28,.329);
  pool(-5.70,-1.18,2.3,3.1,0xe9c8a9,.30,.329);
  pool(1.4,-2.5,9*1.5,6.4*1.5,0x334f6a,.20);
  // Street lamps light the actual slabs and cabinets; their subtler

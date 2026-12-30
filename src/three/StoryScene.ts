@@ -4,6 +4,7 @@ import {MobileRenderBudget,mobileRenderProfile} from "./mobile-quality";
 import {refineGuideLabels} from "./guide-labels";
 import {createIdleDevices} from "./idle-devices";
 import {createStreetLamp} from "./StreetLamp";
+import {refineInteriorMaterials} from "./interior-materials";
 import {refineExteriorDetails} from "./exterior-details";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
@@ -622,12 +623,13 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const floor=asset.bounds.min.y-.018;ground.position.set(home.x,floor,home.z);contactShadow.position.set(home.x,floor+.004,home.z);
   ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
   exterior=refineExteriorDetails(asset,scene,floor);
+  refineInteriorMaterials(asset.root);
   const shelfAnchor=asset.root.getObjectByName("light_interior_shelf")?.getWorldPosition(new T.Vector3());
   const deskAnchor=asset.root.getObjectByName("light_interior")?.getWorldPosition(new T.Vector3());
   const crtAnchor=asset.root.getObjectByName("screen_about")?.getWorldPosition(new T.Vector3());
   for(const fixture of asset.practicals){
    // Replaced by the two shade-anchored practicals; no redundant global red light.
-   if(fixture.kind==="guide")continue;
+   if(fixture.kind==="guide"||fixture.kind==="roof")continue;
    const light=fixture.target?new T.SpotLight(fixture.color,fixture.intensity,fixture.distance,.72,.72,2):new T.PointLight(fixture.color,fixture.intensity,fixture.distance,2);
    light.position.copy(fixture.position);light.castShadow=false;
    if(light instanceof T.SpotLight&&fixture.target){light.target.position.copy(fixture.target);scene.add(light.target);
@@ -639,10 +641,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     if(fixture.kind==="projector"){light.color.setHex(0xe994ae);light.angle=.88;light.penumbra=.90;}
    }
    scene.add(light);practicalLights.push({light,base:fixture.intensity});
-   if(fixture.kind==="roof"||fixture.kind==="projector"){
-    if(fixture.kind==="roof")light.color.setHex(0xb0a7e9);
+   if(fixture.kind==="projector"){
     roofWashes.push({light,base:fixture.intensity,distance:fixture.distance,
-     night:fixture.kind==="roof"?1.0:2.5,nightDistance:fixture.kind==="roof"?2.15:3.5});
+     night:2.5,nightDistance:3.5});
    }
   }
   // Existing artist-authored billboard fixture is a small static LED
