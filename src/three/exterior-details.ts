@@ -43,36 +43,6 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
    matrix.makeTranslation(sign*(left+(c+.5)*stepX),.290,z0+(r+.5)*stepZ);tiles.setMatrixAt(index++,matrix);
   }
   tiles.receiveShadow=true;tiles.instanceMatrix.needsUpdate=true;root.add(tiles);
-  // Two modest front landings, directly joined to the end of each
-  // existing machine sidewalk. Step down to the original board-foot
-  // height instead of shifting screens, signs, lamps or the camera.
-  const top=.0877,bottom=top-.074,frontLeft=z1+3*stepZ,frontRight=z1+4*stepZ;
-  function landingBed(name:string,x0:number,x1:number,near:number,far:number){
-   const g=new T.BoxGeometry(x1-x0,bottom-groundY,far-near);geometries.add(g);
-   const mesh=new T.Mesh(g,bed);mesh.name=name;mesh.position.set((x0+x1)/2,(bottom+groundY)/2,(near+far)/2);
-   mesh.receiveShadow=true;root.add(mesh);
-  }
-  // The left pole's actual base is x -6.57..-5.55 / z 2.71..3.53.
-  // Add just four columns and three rows, with the authored sidewalk grid.
-  landingBed("Guide stone landing bed",-6.66,-left,z1,frontLeft);
-  landingBed("Contact stone landing bed",left,right,z1,frontRight);
-  // Inner corner begins AFTER the authored front edging (z=3.43).
-  // No extra geometry inside the raised original plinth or front steps.
-  landingBed("Contact stone corner bed",left-stepX,left,3.43,frontRight);
-  const lowTiles=new T.InstancedMesh(tileGeo,paving,22);lowTiles.name="Matching guide and contact low pavers";
-  let lowIndex=0;
-  function lowTile(x:number,z:number){
-   matrix.makeTranslation(x,top-.037,z);lowTiles.setMatrixAt(lowIndex++,matrix);
-  }
-  for(let c=0;c<4;c++)for(let r=0;r<3;r++)lowTile(-left-(c+.5)*stepX,z1+(r+.5)*stepZ);
-  for(let c=0;c<2;c++)for(let r=0;r<4;r++)lowTile(left+(c+.5)*stepX,z1+(r+.5)*stepZ);
-  for(let r=2;r<4;r++)lowTile(left-stepX/2,z1+(r+.5)*stepZ);
-  lowTiles.receiveShadow=true;lowTiles.instanceMatrix.needsUpdate=true;root.add(lowTiles);
-  // A short cut tile follows the same grout line at the inner corner.
-  const cutDepth=z1+2*stepZ-3.43,cutGeo=new T.BoxGeometry(stepX-.018,.074,cutDepth-.018);geometries.add(cutGeo);
-  const cutUV=cutGeo.getAttribute("uv");for(let i=0;i<cutUV.count;i++)cutUV.setXY(i,2.6984+cutUV.getX(i)*.24,-.0784+cutUV.getY(i)*.226*cutDepth/stepZ);
-  const cut=new T.Mesh(cutGeo,paving);cut.name="Contact corner cut paver";cut.position.set(left-stepX/2,top-.037,3.43+cutDepth/2);cut.receiveShadow=true;root.add(cut);
-
  }
  // Larger round studio-style hanging shades, behind the existing figures.
  // Keep the authored metal pole and attachment hardware; only mask the tiny

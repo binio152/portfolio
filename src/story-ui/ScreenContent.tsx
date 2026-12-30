@@ -121,7 +121,7 @@ export function ScreenContent({id,locale,onBack,onAction,reducedMotion,mapped,on
   if(id!=="certificates")return;
   if(!mapped||reducedMotion){setVendingReady(true);return}
   if(vendingReady)return;
-  const timer=window.setTimeout(()=>setVendingReady(true),1340);
+  const timer=window.setTimeout(()=>setVendingReady(true),750);
   return()=>window.clearTimeout(timer);
  },[id,mapped,reducedMotion,vendingReady]);
  useEffect(()=>{

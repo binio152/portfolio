@@ -305,8 +305,8 @@
 /* Real vending menu briefly glitches into the certificate catalog on arrival.
    Single soft scan and offset, no repeated luminance flash or animation loop. */
 .tx-native-screen[data-vending-phase=menu] .tx-device-scroll{overflow:hidden}
-.tx-juice-standby{position:relative;overflow:hidden;animation:tx-vending-offset 740ms ease-in-out 600ms both;pointer-events:none}
-.tx-juice-standby:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 20%,#168e8c20 45%,#73c6af36 50%,transparent 57%);transform:translateY(-100%);animation:tx-vending-scan 740ms ease-in-out 600ms both;pointer-events:none}
+.tx-juice-standby{position:relative;overflow:hidden;animation:tx-vending-offset 400ms ease-in-out 350ms both;pointer-events:none}
+.tx-juice-standby:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 20%,#168e8c20 45%,#73c6af36 50%,transparent 57%);transform:translateY(-100%);animation:tx-vending-scan 400ms ease-in-out 350ms both;pointer-events:none}
 .tx-juice-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1.6cqw,9px);padding:6px;background:#ccdcca;border:1px solid #9fb29f}
 .tx-juice-menu-grid>div{display:grid;place-items:center;min-width:0;padding:5px 2px;background:#fff6de;border:1px solid #a1b2a0;border-radius:3px;color:#205b4c}
 .tx-juice-menu-grid svg{width:100%;height:clamp(38px,21cqw,90px);max-width:75px;display:block}
@@ -648,11 +648,11 @@
 .tx-vending-header-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:4px}
 .tx-native-screen[data-screen=certificates] .tx-juice-selector{scrollbar-gutter:stable}
 .tx-native-screen[data-vending-phase=menu] .tx-juice-grid :is(button,.tx-juice-card)>:not(.tx-vending-preview){visibility:hidden}
-.tx-native-screen .tx-juice-grid .tx-vending-preview{position:absolute;inset:0;padding:inherit;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;overflow:hidden;background:#fff8e7;pointer-events:none;animation:tx-vending-offset 740ms ease-in-out 600ms both}
+.tx-native-screen .tx-juice-grid .tx-vending-preview{position:absolute;inset:0;padding:inherit;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;overflow:hidden;background:#fff8e7;pointer-events:none;animation:tx-vending-offset 400ms ease-in-out 350ms both}
 .tx-native-screen .tx-vending-preview .tx-vending-drink{height:auto;flex:1 1 auto;min-height:0;max-height:clamp(55px,28cqw,122px);width:100%;max-width:82px;display:block;margin:2px auto 3px}
 .tx-native-screen[data-vending-phase=menu] .tx-juice-grid :is(button,.tx-juice-card){pointer-events:none}
 .tx-native-screen[data-vending-phase=menu] .tx-juice-grid{position:relative;overflow:hidden}
-.tx-native-screen[data-vending-phase=menu] .tx-juice-grid:after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,transparent 20%,#168e8c20 45%,#73c6af36 50%,transparent 57%);transform:translateY(-100%);animation:tx-vending-scan 740ms ease-in-out 600ms both;pointer-events:none}
+.tx-native-screen[data-vending-phase=menu] .tx-juice-grid:after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,transparent 20%,#168e8c20 45%,#73c6af36 50%,transparent 57%);transform:translateY(-100%);animation:tx-vending-scan 400ms ease-in-out 350ms both;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.tx-native-screen .tx-vending-preview,.tx-native-screen[data-vending-phase=menu] .tx-juice-grid:after{animation:none}}
 
 .tx-native-screen .tx-juice-grid .tx-juice-card{box-sizing:border-box;text-decoration:none;font:inherit;cursor:pointer}
