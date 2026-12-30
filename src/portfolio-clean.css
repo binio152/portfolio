@@ -522,3 +522,38 @@ html[data-theme] #main-content .tool-status > div > div {
   #main-content .journey-layout .chapter-stack > div > p,
   #main-content .journey-layout .journey-facts { display: none; }
 }
+
+/* Quiet playback chrome: retain a keyboard-accessible pause action, but
+   do not show the two video buttons in the normal visual presentation. */
+html[data-theme] #main-content .workflow-toolbar { position: relative; min-block-size: 5.25rem; }
+html[data-theme] #main-content .workflow-toolbar > div > span:last-child {
+  font-size: 1.3125rem;
+  line-height: 1.4;
+}
+html[data-theme] #main-content .workflow-toolbar .window-dots {
+  width: 1.02rem;
+  height: 1.02rem;
+  box-shadow: 1.575rem 0 #ffbd3d, 3.15rem 0 #30c85d;
+  margin-right: 3.9rem;
+}
+html[data-theme] #main-content :is(.workflow-toggle, .journey-picture > button):not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-theme] #main-content .workflow-toggle { position: absolute; right: 4%; }
+html[data-theme] #main-content .tool-status {
+  font-size: 15.4px;
+  gap: 14px;
+}
+html[data-theme] #main-content .tool-status span::before {
+  width: 8.4px;
+  height: 8.4px;
+  margin-right: 8.4px;
+}
+html[data-theme] #main-content .tool-status > div {
+  flex: 0 1 54%;
+}
+html[data-theme] #main-content .tool-status > div > div { height: 5.6px; }
+@media (max-width: 639px) {
+  html[data-theme] #main-content .workflow-toolbar { min-block-size: 4.125rem; }
+}
