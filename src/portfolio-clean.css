@@ -650,3 +650,9 @@ html[data-theme] #main-content #top .hero-description {
   text-wrap: pretty;
 }
 html[data-theme] #main-content #top .hero-description-line { display: block; }
+
+@media (min-width: 64rem) {
+  html[data-theme] #main-content #top .hero-description-line {
+    text-wrap: balance;
+  }
+}

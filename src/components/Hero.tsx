@@ -55,7 +55,7 @@ export function Hero({ lang, theme }: HeroProps) {
     .replace("한국 광운대학교", "광운대학교");
   // Three complete ideas without bullet indentation; keep the shared profile data unchanged.
   const sentenceDescription = description
-    .replace("; chủ động", ". Chủ động")
+    .replace("; chủ động ứng dụng công cụ số để cải thiện hiệu quả công việc.", ". Chủ động dùng công cụ số để nâng cao hiệu quả công việc.")
     .replace(", and proactive", ". Proactive")
     .replace("갖추고 있으며,", "갖추고 있습니다.");
   const descriptionLines = sentenceDescription.split(/(?<=\.)\s+/);
