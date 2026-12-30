@@ -55,7 +55,11 @@ export function Hero({ lang, theme }: HeroProps) {
     .replace("Kwangwoon University, South Korea.", "Kwangwoon University.")
     .replace("한국 광운대학교", "광운대학교");
   const descriptionParts = lang === "vi" ? description.split(/(công việc)/g) : [description];
-  const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Tiếng Hàn TOPIK 5 · Tiếng Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
+  const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Hàn TOPIK 5 · Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
+  const degree = t(PROFILE.education.degree, lang);
+  const shortDegree = degree.replace("Cử nhân Kỹ thuật Máy tính", "Kỹ thuật Máy tính").replace("Bachelor of Science in Computer Engineering", "B.S. Computer Eng.");
+  const location = t(PROFILE.location, lang);
+  const shortLocation = location.replace("TP. Hồ Chí Minh", "TP.HCM").replace("Ho Chi Minh City", "HCMC");
 
   return (
     <section
@@ -118,7 +122,7 @@ export function Hero({ lang, theme }: HeroProps) {
                   {lang === "ko" ? "학력" : lang === "vi" ? "Học vấn" : "Education"}
                 </p>
                 <p className="hero-detail-text">
-                  <span className="block">{t(PROFILE.education.degree, lang)}</span>
+                  <span className="block" title={degree}>{shortDegree}</span>
                 </p>
               </div>
             </div>
@@ -141,7 +145,7 @@ export function Hero({ lang, theme }: HeroProps) {
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
                   {lang === "ko" ? "현재 주소" : lang === "vi" ? "Địa chỉ hiện tại" : "Current Location"}
                 </p>
-                <p className="hero-detail-text">{t(PROFILE.location, lang)}</p>
+                <p className="hero-detail-text" title={location}>{shortLocation}</p>
               </div>
             </div>
           </div>
