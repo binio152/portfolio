@@ -1,61 +1,64 @@
-import { SkillWindow } from "./SkillWindow";
 import { useEffect, useState } from "react";
-import { ChartColumn, Workflow, PanelsTopLeft, Languages, ChevronDown } from "lucide-react";
+import { ChartColumn, Workflow, PanelsTopLeft, Languages, Plus, Minus } from "lucide-react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Lang, SKILL_GROUPS, UI_COPY, t } from "../data/portfolioData";
+import "./skills-panels.css";
 
 const icons = { sheets: ChartColumn, automation: Workflow, creative: PanelsTopLeft, engineering: Languages };
 
 export function SkillsSection({ lang }: { lang: Lang }) {
-  const [selected, setSelected] = useState(SKILL_GROUPS[0].id);
-  const [wide,setWide] = useState(()=>matchMedia("(min-width: 64rem)").matches);
-  const [collapsed, setCollapsed] = useState(false);
+  const [selected, setSelected] = useState<string | null>(SKILL_GROUPS[0].id);
+
   useEffect(() => {
-    const desktop = matchMedia("(min-width: 64rem)");
-    const expand = () => {setWide(desktop.matches); setCollapsed(false);};
-    desktop.addEventListener("change", expand);
-    return () => desktop.removeEventListener("change", expand);
-  }, []);
-  const active = SKILL_GROUPS.find(group => group.id === selected)!;
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
+  }, [selected, lang]);
 
   return (
-    <section id="skills" className="screen-section">
-      <div className="page-shell showcase-shell media-split grid grid-cols-1 items-center">
-        <div className="min-w-0">
-          <h2 className="section-title">{t(UI_COPY.skills.sectionTitle, lang)}</h2>
+    <section id="skills" className="screen-section skills-panels" aria-labelledby="skills-title">
+      <div className="page-shell skills-panels-shell">
+        <header className="skills-panels-intro">
+          <h2 id="skills-title" className="section-title">{t(UI_COPY.skills.sectionTitle, lang)}</h2>
           <p className="gallery-intro">{t(UI_COPY.skills.sectionDesc, lang)}</p>
-          <div className="skill-list">
-            {SKILL_GROUPS.map(group => {
-              const Icon = icons[group.id];
-              const open = !collapsed && selected === group.id;
-              return (
-                <div key={group.id} className="skill-row">
-                  <h3>
-                    <button type="button" aria-expanded={open}
-                      aria-controls={group.id} onClick={() => {
-                        setCollapsed(open && !matchMedia("(min-width: 64rem)").matches);
-                        setSelected(group.id);
-                      }}>
-                      <Icon aria-hidden="true" size={22} />
-                      {t(group.title, lang)}
-                      <ChevronDown aria-hidden="true" size={18} />
-                    </button>
-                  </h3>
-                  <div id={group.id} hidden={!open} className="skill-info">
-                    {!wide && open && <SkillWindow group={group} lang={lang}/>}
-                    <strong>{t(group.subtitle,lang)}</strong>
-                    <p>{t(group.description, lang)}</p>
-                    <ul>
-                      {group.items.map((item, i) => (
-                        <li key={item}>{group.itemLabels?.[i] ? t(group.itemLabels[i], lang) : item}</li>
-                      ))}
-                    </ul>
-                  </div>
+        </header>
+        <div className="skills-panels-list">
+          {SKILL_GROUPS.map((group, index) => {
+            const Icon = icons[group.id];
+            const open = selected === group.id;
+            const buttonId = `skill-panel-button-${group.id}`;
+            const panelId = `skill-panel-content-${group.id}`;
+            return (
+              <article key={group.id} className="skills-panel" data-open={open || undefined}>
+                <h3>
+                  <button id={buttonId} className="skills-panel-button" type="button"
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    onClick={() => setSelected(current => current === group.id ? null : group.id)}>
+                    <span className="skills-panel-index" aria-hidden="true">
+                      <span className="skills-panel-icon"><Icon size={20}/></span>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                    </span>
+                    <span className="skills-panel-heading">
+                      <span className="skills-panel-title">{t(group.title, lang)}</span>
+                      <span className="skills-panel-summary">{t(group.subtitle, lang)}</span>
+                    </span>
+                    <span className="skills-panel-toggle" aria-hidden="true">
+                      {open ? <Minus size={19}/> : <Plus size={19}/>}
+                    </span>
+                  </button>
+                </h3>
+                <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!open} className="skills-panel-content">
+                  <p>{t(group.description, lang)}</p>
+                  <ul>
+                    {group.items.map((item, i) => (
+                      <li key={item}>{group.itemLabels?.[i] ? t(group.itemLabels[i], lang) : item}</li>
+                    ))}
+                  </ul>
                 </div>
-              );
-            })}
-          </div>
+              </article>
+            );
+          })}
         </div>
-        {wide && <SkillWindow group={active} lang={lang}/>}
       </div>
     </section>
   );

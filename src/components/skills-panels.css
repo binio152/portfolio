@@ -1,0 +1,144 @@
+/* Variant B: quiet, bounded cards with an understated per-group accent. */
+#skills.skills-panels {
+  background: var(--bg-canvas);
+  padding-block: clamp(2.75rem, 6svh, 5rem);
+}
+#skills .skills-panels-shell {
+  max-width: 72rem;
+}
+.skills-panels-intro {
+  display: grid;
+  gap: .8rem;
+  margin-block-end: clamp(1.5rem, 3vw, 2.5rem);
+}
+.skills-panels-intro .gallery-intro {
+  margin: 0;
+  text-wrap: pretty;
+  font-size: clamp(.9rem, 1.2vw, 1.05rem);
+}
+.skills-panels-list {
+  display: grid;
+  gap: .7rem;
+}
+.skills-panel {
+  --panel-padx: clamp(.85rem, 2.5vw, 1.35rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--bg-surface);
+  transition: border-color .2s ease, background-color .2s ease;
+}
+.skills-panel[data-open] {
+  background: color-mix(in srgb, var(--accent-signal) 4%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--accent-signal) 36%, var(--border-subtle));
+}
+.skills-panel-button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  gap: clamp(.6rem, 2vw, 1rem);
+  min-block-size: 5.1rem;
+  padding: .85rem var(--panel-padx);
+  border-radius: .95rem;
+  text-align: start;
+  cursor: pointer;
+}
+.skills-panel-button:focus-visible { outline-offset: -3px; }
+.skills-panel-button:hover .skills-panel-title,
+.skills-panel[data-open] .skills-panel-title {
+  color: var(--accent-signal);
+}
+.skills-panel-index {
+  display: grid;
+  place-items: center;
+  gap: .25rem;
+  font: 500 .65rem/1 var(--font-mono);
+  color: var(--text-muted);
+  letter-spacing: .08em;
+}
+.skills-panel-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border: 1px solid color-mix(in srgb, var(--accent-signal) 12%, var(--border-subtle));
+  border-radius: .7rem;
+  color: var(--accent-signal);
+  background: color-mix(in srgb, var(--accent-signal) 10%, var(--bg-surface));
+}
+.skills-panel-heading { display: grid; gap: .28rem; min-width: 0; }
+.skills-panel-title {
+  font-size: clamp(1rem, 1.7vw, 1.28rem);
+  font-weight: 650;
+  letter-spacing: -.018em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
+}
+.skills-panel-summary {
+  color: var(--text-secondary);
+  font: 400 clamp(.8rem, 1.2vw, .92rem)/1.45 var(--font-sans);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.skills-panel-toggle {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: .65rem;
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+}
+.skills-panel[data-open] .skills-panel-toggle {
+  border-color: transparent;
+  background: var(--accent-signal);
+  color: var(--accent-on-signal);
+}
+.skills-panel-content[hidden] { display: none; }
+.skills-panel-content {
+  margin-inline: var(--panel-padx);
+  padding: 1rem 0 1.2rem;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: clamp(.87rem, 1.25vw, 1rem);
+  line-height: 1.65;
+}
+.skills-panel-content p { max-width: 90ch; text-wrap: pretty; }
+.skills-panel-content ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .9rem;
+}
+.skills-panel-content li {
+  padding: .28rem .67rem;
+  background: color-mix(in srgb, var(--bg-canvas) 70%, var(--bg-surface));
+  border: 1px solid var(--border-subtle);
+  border-radius: .45rem;
+  font-size: .78rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 48rem) {
+  .skills-panels-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+    gap: 1.5rem;
+    align-items: end;
+  }
+  .skills-panel-content {
+    margin-inline-start: calc(var(--panel-padx) + 2.5rem + clamp(.6rem, 2vw, 1rem));
+    margin-inline-end: calc(var(--panel-padx) + 3.2rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skills-panel[data-open] .skills-panel-content {
+    animation: skills-panels-reveal .22s ease-out both;
+  }
+  @keyframes skills-panels-reveal {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
