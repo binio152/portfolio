@@ -608,7 +608,7 @@ html[data-theme] #main-content :is(#top .hero-name, #journey-title) {
 }
 @media (min-width: 64rem) {
   html[data-theme] #main-content #top .hero-description {
-    font-size: clamp(.8rem, .912vw, 1.08rem);
+    font-size: clamp(.9rem, 1.026vw, 1.215rem);
   }
 }
 @media (max-width: 639px) {
@@ -620,3 +620,18 @@ html[data-theme] #main-content :is(#top .hero-name, #journey-title) {
 /* Shift the entire Remotion status row upward slightly, including its divider.
    The tool grid, track width and animation timing remain unchanged. */
 html[data-theme] #main-content #top .tool-stage { padding-bottom: 36px; }
+
+/* Desktop hero spacing from Bình's reference: relaxed text rhythm, compact
+   secondary buttons. Keep mobile touch targets and the 3D CTA untouched. */
+@media (min-width: 64rem) {
+  html[data-theme] #main-content #top .hero-name { margin-top: 1.5rem; }
+  html[data-theme] #main-content #top .hero-description { margin-block-start: 1.5rem; }
+  html[data-theme] #main-content #top .hero-actions { margin-top: 1.65rem; gap: .7rem; }
+  html[data-theme] #main-content #top .hero-actions a {
+    min-height: 44px;
+    padding-block: .6rem;
+    padding-inline: clamp(.8rem, 1.18vw, 1.35rem);
+    font-size: clamp(.875rem, .9vw, 1rem);
+  }
+  html[data-theme] #main-content #top .hero-actions a svg { width: 16px; height: 16px; }
+}
