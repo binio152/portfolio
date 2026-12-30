@@ -1,25 +1,40 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "redirects": [
     {
       "source": "/test",
-      "destination": "/test.html"
+      "destination": "/3d",
+      "permanent": true
     },
     {
-      "source": "/3d",
-      "destination": "/test.html"
+      "source": "/test/",
+      "destination": "/3d",
+      "permanent": true
     },
     {
-      "source": "/3d/",
-      "destination": "/test.html"
+      "source": "/test.html",
+      "destination": "/3d",
+      "permanent": true
     },
     {
       "source": "/portfolio",
-      "destination": "/index.html"
+      "destination": "/",
+      "permanent": true
     },
     {
       "source": "/portfolio/",
-      "destination": "/index.html"
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/3d",
+      "destination": "/3d/index.html"
+    },
+    {
+      "source": "/3d/",
+      "destination": "/3d/index.html"
     }
   ]
 }
