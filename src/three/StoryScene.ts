@@ -31,12 +31,15 @@ function makeGroundTexture(){
  }
  const tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
 }
-const initialYaw=.585,initialPitch=.515,settledPitch=.405,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
+const initialYaw=.585,initialPitch=.515,settledPitch=.3003,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
  // Open 20% larger than V6.17 on both desktop and touch.
  const initialZoom=mobile ? .83*1.2 : .83;
+ // Final overview is 12% closer on desktop. Mobile already fills almost
+ // the entire horizontal frustum, so cap the additional zoom to 4%.
+ const settledZoom=initialZoom*(mobile?1.04:1.12);
  const context=canvas.getContext("webgl2",{alpha:true,antialias:true});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -65,8 +68,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
  // and constant overview frustum remain the exact destination.
  let introPlayed=interactive,introAt=0;
- const introDuration=2500,settleDuration=650;
- function finishIntro(){if(!introAt)return;introAt=0;orbitYaw=orbitTargetYaw=initialYaw;orbitPitch=orbitTargetPitch=settledPitch;applyOrbit();canvas.style.cursor="grab";projectionDirty=true}
+ const introDuration=2500,settleDuration=800;
+ function finishIntro(){if(!introAt)return;introAt=0;orbitYaw=orbitTargetYaw=initialYaw;orbitPitch=orbitTargetPitch=settledPitch;view.zoom=zoomTarget=settledZoom;applyOrbit();canvas.style.cursor="grab";projectionDirty=true}
  function advanceIntro(now:number){
   if(!introAt)return;
   const elapsed=now-introAt;
@@ -74,9 +77,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const t=clamp(elapsed/introDuration,0,1),ease=.5-.5*Math.cos(Math.PI*t);
   orbitYaw=initialYaw-Math.PI*(1-ease);
   // First arrive at the approved old angle; only then lower the viewing
-  // pitch at unchanged yaw/radius and fixed reference frustum.
+  // pitch at unchanged yaw/radius and ease the reference magnification.
   const lower=clamp((elapsed-introDuration)/settleDuration,0,1),lowerEase=.5-.5*Math.cos(Math.PI*lower);
-  orbitPitch=T.MathUtils.lerp(initialPitch,settledPitch,lowerEase);applyOrbit();
+  orbitPitch=T.MathUtils.lerp(initialPitch,settledPitch,lowerEase);
+  view.zoom=zoomTarget=T.MathUtils.lerp(initialZoom,settledZoom,lowerEase);applyOrbit();
  }
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
@@ -103,7 +107,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  // independently of the changing physical camera aim/rotated bounds.
  type RouteFraming={startHalf:number;progress:number;width:number;height:number;zoom:number;overview:boolean};
  let routeFraming:RouteFraming|undefined,lastNaturalFitHalf=0;
- const view={px:0,py:0,pz:20,x:0,y:0,z:0,ux:0,uy:1,uz:0,fit:0,fw:1,fh:1,zoom:initialZoom};
+ const view={px:0,py:0,pz:20,x:0,y:0,z:0,ux:0,uy:1,uz:0,fit:0,fw:1,fh:1,zoom:settledZoom};
  let zoomTarget=view.zoom,zoomLast=0,orbitTargetYaw=orbitYaw,orbitTargetPitch=orbitPitch,orbitLast=0;
  function orbiting(){return orbitLast!==0}
  function applyOrbit(){
@@ -309,7 +313,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // original overview rather than replacing it with an in-flight device pose.
   if(screen&&!overviewReturn&&active===null&&committed===null&&!pending)
    overviewReturn={yaw:orbitYaw,pitch:orbitPitch,zoom:view.zoom};
-  const returnPose=overviewReturn??{yaw:initialYaw,pitch:settledPitch,zoom:initialZoom};
+  const returnPose=overviewReturn??{yaw:initialYaw,pitch:settledPitch,zoom:settledZoom};
   const restoreOrbit=()=>{orbitYaw=returnPose.yaw;orbitPitch=returnPose.pitch;orbitTargetYaw=orbitYaw;orbitTargetPitch=orbitPitch};
   releaseDrag();releaseTouches();cancel();active=id;
   view.py=Math.max(view.py,room.bounds.min.y+.25);view.y=Math.min(view.y,view.py);
@@ -701,7 +705,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(interactive===enabled)return;interactive=enabled;
   if(enabled){
    if(!introPlayed&&room){introPlayed=true;if(!reduced.matches&&inView&&!document.hidden){
-    stopOrbit();stopZoom();orbitYaw=initialYaw-Math.PI;orbitPitch=initialPitch;applyOrbit();introAt=performance.now();canvas.style.cursor="default";
+    stopOrbit();stopZoom();view.zoom=zoomTarget=initialZoom;orbitYaw=initialYaw-Math.PI;orbitPitch=initialPitch;applyOrbit();introAt=performance.now();canvas.style.cursor="default";
    }}
    request();
   }else{finishIntro();releaseDrag();stopZoom(true);stopOrbit(true);stop()}

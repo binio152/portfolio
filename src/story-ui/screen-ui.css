@@ -330,7 +330,7 @@
    change the authored 3D scene. Only one progress surface, no fake count. */
 .tx-studio-gate{--gate-cyan:#70eee9;--gate-pink:#ff7894;--gate-control-width:clamp(180px,54vw,214px);--gate-mark-size:min(var(--gate-control-width),max(72px,calc(100dvh - 340px)));position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#101219;color:#f1f3f4;padding:20px;overflow:auto}
 .tx-gate-card{display:grid;justify-items:center;gap:16px;box-sizing:border-box;width:min(480px,94%);text-align:center;padding:clamp(20px,4vw,48px);border:0;background:transparent;box-shadow:none}
-.tx-gate-mark{width:var(--gate-mark-size);height:var(--gate-mark-size);box-sizing:border-box;display:grid;place-items:center;border:2px solid var(--gate-cyan);color:var(--gate-cyan);position:relative;box-shadow:4px 4px 0 var(--gate-pink)}
+.tx-gate-mark{width:var(--gate-mark-size);height:var(--gate-mark-size);box-sizing:border-box;display:grid;place-items:center;border:clamp(2px,calc(var(--gate-mark-size)*.017),3.6px) solid var(--gate-cyan);color:var(--gate-cyan);position:relative;box-shadow:4px 4px 0 var(--gate-pink)}
 .tx-gate-mark>svg{width:clamp(38px,calc(var(--gate-mark-size)*.55),112px);height:auto}
 .tx-gate-mark:after{content:"";position:absolute;box-sizing:border-box;width:max(9px,calc(var(--gate-mark-size)*.107));height:max(9px,calc(var(--gate-mark-size)*.107));border:clamp(1.5px,calc(var(--gate-mark-size)*.016),3.5px) solid var(--gate-pink);right:calc(-.068*var(--gate-mark-size));top:calc(-.068*var(--gate-mark-size));background:#101219}
 .tx-gate-kicker{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#aebbc8}
