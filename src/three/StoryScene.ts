@@ -465,12 +465,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
-   light.intensity=base*(dark?4.20:.78);light.target.updateMatrixWorld();
+   light.intensity=base*(dark?4.54:.78);light.target.updateMatrixWorld();
   }
   // Interior warm white practical: RGB strips are restrained accents only.
   if(deskWash){const {light,dayColor,base,distance}=deskWash;
    if(dark)light.color.setHex(0xfff0d9);else light.color.copy(dayColor);
-   light.intensity=base*(dark?4.35:.78);light.distance=dark?4.6:distance;
+   light.intensity=base*(dark?4.70:.78);light.distance=dark?4.6:distance;
   }
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()

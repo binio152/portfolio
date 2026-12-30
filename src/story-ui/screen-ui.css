@@ -583,12 +583,14 @@
 .tx-skill-player-body{grid-template-columns:minmax(0,48%) minmax(0,1fr)}
 .tx-skill-record{overflow:hidden}
 .tx-skill-vinyl-sleeve{position:relative;isolation:isolate;width:min(100%,78cqh);aspect-ratio:1.68;max-width:510px}
-.tx-skill-vinyl-disc{position:absolute;z-index:0;right:0;top:50%;width:57%;aspect-ratio:1;border-radius:50%;transform:translateY(-50%);background:repeating-radial-gradient(circle,#0b1217 0 2px,#304047 3px 3.7px,#132027 5px 8px);border:1px solid #76969f;box-shadow:0 6px 20px #050c1388;display:grid;place-items:center}
+.tx-skill-vinyl-disc{position:absolute;z-index:0;right:0;top:50%;width:57%;aspect-ratio:1;border-radius:50%;transform:translateY(-50%);background:radial-gradient(circle,#182631 0 41%,#38515e 42% 43%,#182631 44% 67%,#38515e 68% 69%,#182631 70% 100%);border:1px solid #76969f;box-shadow:0 3px 9px #050c134d;display:grid;place-items:center}
 .tx-skill-vinyl-disc[data-animate=true]{animation:tx-vinyl-spin 18s linear infinite}
 .tx-skill-vinyl-disc:after{content:"";position:absolute;inset:47%;border-radius:50%;background:#0d252e;border:1px solid #bde2df}
-.tx-skill-vinyl-label{display:block;width:36%;height:36%;border:2px solid #c7e4e4;border-radius:50%;background:conic-gradient(from 10deg,#98c8c6 0 105deg,#e0b582 105deg 136deg,#98c8c6 136deg 300deg,#658a92 300deg 330deg,#98c8c6 330deg)}
+.tx-skill-vinyl-label{display:block;width:24%;height:24%;border:1px solid #b6d9d7;border-radius:50%;background:conic-gradient(from 10deg,#6c949c 0 325deg,#b9d5ce 325deg 360deg)}
 .tx-skill-vinyl-cover{position:absolute;z-index:1;left:0;top:12%;bottom:12%;width:73%;border-radius:5px;border:1px solid #9fced3;background:#314e5e;box-shadow:4px 6px 18px #0a182788;overflow:hidden}
-.tx-native-screen .tx-skill-vinyl-cover img{position:static;inset:auto;display:block;width:100%;height:100%;object-fit:cover}
+.tx-native-screen .tx-skill-vinyl-cover img{position:static;inset:auto;display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.95)}
+/* Sparse static film-grain flecks confined to artwork; no scanlines. */
+.tx-skill-vinyl-cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 17% 29%,#d6dadd40 .55px,transparent .9px) 0 0/17px 21px,radial-gradient(ellipse at 71% 83%,#11131b50 .6px,transparent 1px) 3px 6px/23px 19px,radial-gradient(ellipse at 49% 61%,#e3e0d52e .4px,transparent .7px) 4px 2px/13px 17px;opacity:.55}
 @keyframes tx-vinyl-spin{from{transform:translateY(-50%) rotate(0deg)}to{transform:translateY(-50%) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.tx-skill-vinyl-disc[data-animate=true]{animation:none}}
 @container(max-width:650px){.tx-skill-player-body{grid-template-columns:42% minmax(0,1fr)}}
