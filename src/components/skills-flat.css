@@ -1,0 +1,122 @@
+/* Preview A · quiet, editorial accordion. Scoped to the conventional portfolio. */
+#skills.skills-flat {
+  background: var(--bg-canvas);
+  padding-block: clamp(3rem, 7svh, 6rem);
+  min-block-size: min(760px, calc(100svh - var(--site-header-height)));
+}
+#skills.skills-flat .skills-flat-shell {
+  max-width: 71rem;
+  width: min(86%, 71rem);
+  padding-inline: 0;
+}
+.skills-flat-intro { margin-bottom: clamp(1.5rem, 4vw, 2.4rem); }
+.skills-flat-intro .gallery-intro { max-width: 68ch; margin: .75rem 0 0; }
+.skills-flat-list { border-top: 1px solid var(--border-strong); }
+.skills-flat-item {
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  transition: background-color .2s ease;
+}
+.skills-flat-item[data-open="true"] {
+  background: color-mix(in srgb, var(--accent-signal) 6%, var(--bg-canvas));
+}
+.skills-flat-item h3 { margin: 0; }
+.skills-flat-toggle {
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0,1fr) 2.5rem;
+  align-items: center;
+  text-align: start;
+  width: 100%;
+  gap: clamp(.6rem, 2vw, 1.5rem);
+  min-height: 72px;
+  padding: .95rem clamp(.7rem, 2.3vw, 1.6rem);
+  cursor: pointer;
+  color: var(--text-primary);
+}
+.skills-flat-toggle:hover .skills-flat-title,
+.skills-flat-item[data-open="true"] .skills-flat-title { color: var(--accent-signal); }
+.skills-flat-toggle:focus-visible { outline: 2px solid var(--accent-signal); outline-offset: -3px; }
+.skills-flat-number {
+  font: 500 .75rem/1 var(--font-mono);
+  color: var(--text-muted);
+  letter-spacing: .06em;
+}
+.skills-flat-item[data-open="true"] .skills-flat-number { color: var(--accent-signal); }
+.skills-flat-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.12rem, 1.45vw, 1.48rem);
+  line-height: 1.42;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+  transition: color .16s ease;
+}
+.skills-flat-indicator {
+  place-self: center end;
+  display: grid;
+  place-items: center;
+  color: var(--accent-signal);
+  width: 40px;
+  height: 40px;
+}
+.skills-flat-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows .24s ease, visibility .24s;
+}
+.skills-flat-item[data-open="true"] .skills-flat-panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.skills-flat-clip { overflow: hidden; min-height: 0; }
+.skills-flat-content {
+  padding: 0 clamp(.7rem, 2.3vw, 1.6rem) 1.55rem calc(clamp(.7rem, 2.3vw, 1.6rem) + 2.1rem + clamp(.6rem, 2vw, 1.5rem));
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+.skills-flat-content strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: .95rem;
+  font-weight: 600;
+  margin-bottom: .4rem;
+}
+.skills-flat-content p { max-width: 77ch; margin: 0; font-size: .94rem; overflow-wrap: anywhere; }
+.skills-flat-content ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.05rem;
+  padding: .9rem 0 0;
+  margin: 0;
+}
+.skills-flat-content li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4rem;
+  color: var(--text-primary);
+  font-size: .8rem;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.skills-flat-content li::before {
+  content: "";
+  width: .28rem;
+  height: .28rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent-signal);
+  align-self: center;
+}
+@media(max-width: 39rem) {
+  #skills.skills-flat .skills-flat-shell { width: calc(100% - 2rem); }
+  .skills-flat-toggle { grid-template-columns: 1.5rem minmax(0,1fr) 2rem; gap: .5rem; min-height: 62px; padding: .65rem .5rem; }
+  .skills-flat-indicator { width: 32px; height: 38px; }
+  .skills-flat-content { padding: 0 .5rem 1.2rem 2.5rem; }
+  .skills-flat-content p { font-size: .875rem; }
+  .skills-flat-content ul { gap: .35rem .75rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .skills-flat-item,.skills-flat-title,.skills-flat-panel { transition:none; }
+}
