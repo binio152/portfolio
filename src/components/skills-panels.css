@@ -1,10 +1,8 @@
-/* Variant B: quiet, bounded cards with an understated per-group accent. */
-#skills.skills-panels {
-  background: var(--bg-canvas);
+/* Variant B2: neutral panels aligned with the surrounding page sections. */
+#skills.skills-panels,
+html[data-theme] #skills.skills-panels {
+  background: transparent;
   padding-block: clamp(2.75rem, 6svh, 5rem);
-}
-#skills .skills-panels-shell {
-  max-width: 72rem;
 }
 .skills-panels-intro {
   display: grid;
@@ -28,8 +26,8 @@
   transition: border-color .2s ease, background-color .2s ease;
 }
 .skills-panel[data-open] {
-  background: color-mix(in srgb, var(--accent-signal) 4%, var(--bg-surface));
-  border-color: color-mix(in srgb, var(--accent-signal) 36%, var(--border-subtle));
+  background: var(--bg-surface);
+  border-color: color-mix(in srgb, var(--accent-signal) 24%, var(--border-subtle));
 }
 .skills-panel-button {
   width: 100%;
@@ -44,27 +42,15 @@
   cursor: pointer;
 }
 .skills-panel-button:focus-visible { outline-offset: -3px; }
-.skills-panel-button:hover .skills-panel-title,
-.skills-panel[data-open] .skills-panel-title {
-  color: var(--accent-signal);
-}
-.skills-panel-index {
-  display: grid;
-  place-items: center;
-  gap: .25rem;
-  font: 500 .65rem/1 var(--font-mono);
-  color: var(--text-muted);
-  letter-spacing: .08em;
+.skills-panel-button:hover .skills-panel-toggle {
+  border-color: var(--border-strong);
 }
 .skills-panel-icon {
   display: grid;
   place-items: center;
-  inline-size: 2.4rem;
-  block-size: 2.4rem;
-  border: 1px solid color-mix(in srgb, var(--accent-signal) 12%, var(--border-subtle));
-  border-radius: .7rem;
-  color: var(--accent-signal);
-  background: color-mix(in srgb, var(--accent-signal) 10%, var(--bg-surface));
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  color: color-mix(in srgb, var(--accent-signal) 80%, var(--text-secondary));
 }
 .skills-panel-heading { display: grid; gap: .28rem; min-width: 0; }
 .skills-panel-title {
@@ -92,9 +78,9 @@
   transition: color .2s ease, background-color .2s ease, border-color .2s ease;
 }
 .skills-panel[data-open] .skills-panel-toggle {
-  border-color: transparent;
-  background: var(--accent-signal);
-  color: var(--accent-on-signal);
+  border-color: color-mix(in srgb, var(--accent-signal) 24%, var(--border-subtle));
+  background: var(--bg-surface);
+  color: var(--accent-signal);
 }
 .skills-panel-content[hidden] { display: none; }
 .skills-panel-content {

@@ -22,7 +22,7 @@ export function SkillsSection({ lang }: { lang: Lang }) {
           <p className="gallery-intro">{t(UI_COPY.skills.sectionDesc, lang)}</p>
         </header>
         <div className="skills-panels-list">
-          {SKILL_GROUPS.map((group, index) => {
+          {SKILL_GROUPS.map(group => {
             const Icon = icons[group.id];
             const open = selected === group.id;
             const buttonId = `skill-panel-button-${group.id}`;
@@ -34,10 +34,7 @@ export function SkillsSection({ lang }: { lang: Lang }) {
                     aria-expanded={open}
                     aria-controls={panelId}
                     onClick={() => setSelected(current => current === group.id ? null : group.id)}>
-                    <span className="skills-panel-index" aria-hidden="true">
-                      <span className="skills-panel-icon"><Icon size={20}/></span>
-                      <span>{String(index + 1).padStart(2, "0")}</span>
-                    </span>
+                    <span className="skills-panel-icon" aria-hidden="true"><Icon size={22}/></span>
                     <span className="skills-panel-heading">
                       <span className="skills-panel-title">{t(group.title, lang)}</span>
                       <span className="skills-panel-summary">{t(group.subtitle, lang)}</span>
