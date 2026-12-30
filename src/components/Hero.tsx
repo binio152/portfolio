@@ -31,6 +31,25 @@ const HERO_DESCRIPTION_LINES: Record<Lang, readonly string[]> = {
   ],
 };
 
+// Shorter mobile copy keeps the same facts without repeating the full desktop prose.
+const HERO_MOBILE_DESCRIPTION_LINES: Record<Lang, readonly string[]> = {
+  vi: [
+    "Tốt nghiệp Kỹ thuật Máy tính tại Kwangwoon University.",
+    "Có nền tảng quản lý hồ sơ, xử lý số liệu và báo cáo.",
+    "Chủ động dùng công cụ số để nâng cao hiệu quả.",
+  ],
+  en: [
+    "I graduated from Kwangwoon University in Computer Engineering.",
+    "My background includes records, data and reporting.",
+    "I use digital tools to improve office workflows.",
+  ],
+  ko: [
+    "광운대학교 컴퓨터공학과를 졸업했습니다.",
+    "문서 관리, 데이터 처리 및 보고 역량을 갖췄습니다.",
+    "디지털 도구로 업무 효율을 높이고자 합니다.",
+  ],
+};
+
 interface HeroProps {
   lang: Lang;
   theme: "dark" | "light";
@@ -105,7 +124,12 @@ export function Hero({ lang, theme }: HeroProps) {
             data-hero-reveal
             className="hero-description"
           >
-            {descriptionLines.map((line, i) => <span key={i} className="hero-description-line">{line}{i < descriptionLines.length - 1 ? " " : ""}</span>)}
+            <span className="hero-description-desktop">
+              {descriptionLines.map((line, i) => <span key={i} className="hero-description-line">{line}{i < descriptionLines.length - 1 ? " " : ""}</span>)}
+            </span>
+            <span className="hero-description-mobile">
+              {HERO_MOBILE_DESCRIPTION_LINES[lang].map((line, i) => <span key={i} className="hero-description-line">{line}{i < HERO_MOBILE_DESCRIPTION_LINES[lang].length - 1 ? " " : ""}</span>)}
+            </span>
           </p>
 
           {/* Primary Actions */}
