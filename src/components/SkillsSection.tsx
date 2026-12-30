@@ -18,8 +18,8 @@ export function SkillsSection({ lang }: { lang: Lang }) {
     <section id="skills" className="screen-section skills-panels" aria-labelledby="skills-title">
       <div className="page-shell skills-panels-shell">
         <header className="skills-panels-intro">
-          <h2 id="skills-title" className="section-title">{t(UI_COPY.skills.sectionTitle, lang)}</h2>
-          <p className="gallery-intro">{t(UI_COPY.skills.sectionDesc, lang)}</p>
+          <h2 id="skills-title" className="section-title">{lang === "vi" ? "Kỹ năng & Chuyên môn" : t(UI_COPY.skills.sectionTitle, lang)}</h2>
+          <p className="gallery-intro">{lang === "vi" ? "Tập trung vào sự cẩn thận và chính xác trong thống kê dữ liệu, soạn thảo hành chính, tự động hóa công việc lặp lại và xử lý tài liệu cơ bản." : t(UI_COPY.skills.sectionDesc, lang)}</p>
         </header>
         <div className="skills-panels-list">
           {SKILL_GROUPS.map(group => {

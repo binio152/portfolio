@@ -17,6 +17,7 @@ html[data-theme="dark"] #main-content #skills.skills-panels {
 }
 .skills-panels-intro .gallery-intro {
   margin: 0;
+  max-width: none;
   text-wrap: pretty;
   font-size: clamp(.9rem, 1.2vw, 1.05rem);
 }
@@ -51,12 +52,23 @@ html[data-theme="dark"] #main-content #skills.skills-panels {
 .skills-panel-button:hover .skills-panel-toggle {
   border-color: var(--border-strong);
 }
+.skills-panel[data-open] .skills-panel-title,
+.skills-panel[data-open] .skills-panel-icon {
+  color: var(--accent-signal);
+}
 .skills-panel-icon {
   display: grid;
   place-items: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
   color: color-mix(in srgb, var(--accent-signal) 80%, var(--text-secondary));
+}
+.skills-panel-icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+@media (max-width: 30rem) {
+  .skills-panel-icon svg { width: 1.625rem; height: 1.625rem; }
 }
 .skills-panel-heading { display: grid; gap: .28rem; min-width: 0; }
 .skills-panel-title {
@@ -115,11 +127,7 @@ html[data-theme="dark"] #main-content #skills.skills-panels {
   overflow-wrap: anywhere;
 }
 @media (min-width: 48rem) {
-  .skills-panels-intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
-    gap: 1.5rem;
-    align-items: end;
-  }
+  .skills-panel-icon svg { width: 2rem; height: 2rem; }
   .skills-panel-content {
     margin-inline-start: calc(var(--panel-padx) + 2.5rem + clamp(.6rem, 2vw, 1rem));
     margin-inline-end: calc(var(--panel-padx) + 3.2rem);
