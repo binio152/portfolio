@@ -48,7 +48,6 @@ export function Hero({ lang, theme }: HeroProps) {
     { scope: heroRef }
   );
 
-  const headline = t(UI_COPY.hero.headline, lang);
   // The hero omits the country after the university; full location stays in Journey and 3D.
   const description = t(UI_COPY.hero.subheadline, lang)
     .replace("Kwangwoon University, Hàn Quốc.", "Kwangwoon University.")
@@ -86,7 +85,6 @@ export function Hero({ lang, theme }: HeroProps) {
           >
             {t(PROFILE.fullName, lang)}
           </h1>
-          <p data-hero-reveal className="hero-headline">{headline}</p>
 
           <p
             data-hero-reveal
