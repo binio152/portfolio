@@ -587,11 +587,12 @@ html[data-theme] #main-content .tool-status > div > div { height: 5.6px; }
     margin-right: 3.51rem;
   }
 }
-/* Center the compact status strip and fix track position across all labels. */
+/* Align the compact status strip to the logo grid; stabilize all labels. */
 html[data-theme] #main-content #top .tool-status {
   display: grid;
-  grid-template-columns: minmax(0, 160px) minmax(0, 54%);
-  justify-content: center;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  padding-inline: 14px;
+  justify-content: stretch;
   align-items: center;
 }
 html[data-theme] #main-content #top .tool-status > div { width: 100%; min-width: 0; }
