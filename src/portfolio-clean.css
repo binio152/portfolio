@@ -616,3 +616,7 @@ html[data-theme] #main-content :is(#top .hero-name, #journey-title) {
     --portfolio-heading-size: clamp(1.5rem, 6.5vw, 1.85rem);
   }
 }
+
+/* Shift the entire Remotion status row upward slightly, including its divider.
+   The tool grid, track width and animation timing remain unchanged. */
+html[data-theme] #main-content #top .tool-stage { padding-bottom: 36px; }
