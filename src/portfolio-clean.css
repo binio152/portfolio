@@ -656,3 +656,34 @@ html[data-theme] #main-content #top .hero-description-line { display: block; }
     text-wrap: balance;
   }
 }
+
+/* A quiet, moving violet–cyan edge draws attention to the interactive tools,
+   while the brighter and faster 3D CTA remains the main action. */
+@property --workflow-edge-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes workflow-edge-travel {
+  to { --workflow-edge-angle: 360deg; }
+}
+html[data-theme] #main-content #top .workflow-panel {
+  --workflow-edge-violet: color-mix(in srgb, var(--accent-signal) 64%, var(--border-subtle));
+  --workflow-edge-cyan: color-mix(in srgb, #36b7cf 58%, var(--border-subtle));
+  border-color: transparent;
+  background:
+    linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+    conic-gradient(from var(--workflow-edge-angle),
+      var(--border-subtle) 0deg 48deg,
+      var(--workflow-edge-violet) 105deg,
+      var(--workflow-edge-cyan) 167deg,
+      var(--border-subtle) 228deg 360deg) border-box;
+}
+@media (min-width: 64rem) {
+  html[data-theme] #main-content #top .workflow-panel { border-width: 2px; }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html[data-theme] #main-content #top .workflow-panel {
+    animation: workflow-edge-travel 14s linear infinite;
+  }
+}
