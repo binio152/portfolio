@@ -79,7 +79,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  }
  let room:RoomAsset|undefined,disposed=false,lost=false,ready=false,inView=false,raf=0,width=0,height=0,active:ScreenId|null=null,committed:ScreenId|null=null,tween:gsap.core.Timeline|undefined;
  let pending:((ok:boolean)=>void)|undefined,complete=false,projectionDirty=true,navigationTimer=0,navigationStarted=0;
- let spinTimer=0,spinLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
+ let spinTimer=0,spinLast=0,motionLast=0,spinAngle=0,spinBase=0,rotorVisible=false,projectorVisible=false,projectorAngle=0,projectorDelay=85;
  let movingFrameAt=0,qualityDirty=false,usingMovingBudget=false;
  const home=new T.Vector3(),size=new T.Vector3(),corners:T.Vector3[]=[],scratch=new T.Vector3(),world=new T.Vector3(),spinProjection=new T.Vector3();
  const pointer=new T.Vector2(),ray=new T.Raycaster(),axis=new T.Vector3(0,1,0);
@@ -152,23 +152,30 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   return !hit||hit.distance>=distance-epsilon;
  }
  function updateEffects(){
-  rotorVisible=false;projectorVisible=false;if(!room||active!==null)return;
+  rotorVisible=false;projectorVisible=false;if(!room)return;
   if(room.roofRotor)rotorVisible=pointVisible(room.roofRotor.getWorldPosition(new T.Vector3()));
+  if(active!==null){idleDevices?.updateMotionVisibility(camera,pointVisible);return}
   if(projector)projectorVisible=pointVisible(projector.light.position,.35)||pointVisible(projector.target,.35);
   idleDevices?.updateVisibility(camera,pointVisible);
  }
- function canSpin(){return interactive&&!introAt&&!!((room?.roofRotor&&rotorVisible)||(projector&&projectorVisible)||idleDevices?.anyVisible())&&!reduced.matches&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()&&!document.hidden&&inView&&!lost&&!disposed}
+ function motionEnabled(){return interactive&&!reduced.matches&&!document.hidden&&inView&&!lost&&!disposed}
+ function canSpin(){return motionEnabled()&&!introAt&&!!((projector&&projectorVisible)||idleDevices?.decorationVisible())&&active===null&&!pending&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()}
+ function shouldScheduleMotion(){return motionEnabled()&&!!(rotorVisible||idleDevices?.motionVisible()||drag||touching())}
  function updateSpin(){
+  const now=performance.now();
+  if(motionEnabled()){
+   const dt=motionLast?Math.max(0,now-motionLast):0;motionLast=now;
+   idleDevices?.tickMotion(dt);
+   if(room?.roofRotor){spinAngle=(spinAngle+(dt%room.rotationPeriodMs)*Math.PI*2/room.rotationPeriodMs)%(Math.PI*2);room.roofRotor.rotation.y=spinBase+spinAngle}
+  }else motionLast=0;
   if(!canSpin()){
    spinLast=0;clearSpin();idleDevices?.pause();
-   // Keep a steady local light for reduced motion and focused detail views.
    if(projector&&(reduced.matches||active!==null)){projector.light.target.position.copy(projector.target);projector.light.color.copy(projector.color)}
    return;
   }
-  const now=performance.now(),elapsed=spinLast?now-spinLast:0,dt=Math.min(250,elapsed);spinLast=now;
+  const elapsed=spinLast?now-spinLast:0,dt=Math.min(250,elapsed);spinLast=now;
   idleDevices?.tick(dt);
-  if((projector&&projectorVisible||idleDevices?.anyVisible())&&elapsed>0){if(elapsed>160)projectorDelay=Math.min(250,projectorDelay+24);else if(elapsed<120)projectorDelay=Math.max(85,projectorDelay-6)}
-  if(room?.roofRotor&&rotorVisible){spinAngle=(spinAngle+dt*Math.PI*2/room.rotationPeriodMs)%(Math.PI*2);room.roofRotor.rotation.y=spinBase+spinAngle}
+  if((projector&&projectorVisible||idleDevices?.decorationVisible())&&elapsed>0){if(elapsed>160)projectorDelay=Math.min(250,projectorDelay+24);else if(elapsed<120)projectorDelay=Math.max(85,projectorDelay-6)}
   if(projector&&projectorVisible){
    projectorAngle=(projectorAngle+dt*Math.PI*2/projector.period)%(Math.PI*2);
    projector.light.target.position.copy(projector.target);
@@ -253,7 +260,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(projectionDirty&&!introAt&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching()){projectionDirty=false;publishProjection()}
   if(!ready){ready=true;onReady(true)}
   if(complete)settle(true);
-  if(introAt||zooming()||orbiting())request();else if(!raf&&canSpin())spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},mobile?Math.max(83,room.roofRotor&&rotorVisible?42:projectorDelay):room.roofRotor&&rotorVisible?42:projectorDelay);
+  if(introAt||zooming()||orbiting())request();else if(!raf&&(canSpin()||shouldScheduleMotion())){
+   const delay=shouldScheduleMotion()?(mobile?83:42):(mobile?Math.max(83,projectorDelay):projectorDelay);
+   spinTimer=window.setTimeout(()=>{spinTimer=0;request(false)},delay);
+  }
  }
  /** Direct clicks are already nearest-visible mesh hits. Still check the
   * camera eye's actual swept segments: an orthographic pick ray does not
@@ -450,12 +460,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
-   light.intensity=base*(dark?3.45:.78);light.target.updateMatrixWorld();
+   light.intensity=base*(dark?4.20:.78);light.target.updateMatrixWorld();
   }
   // Interior warm white practical: RGB strips are restrained accents only.
   if(deskWash){const {light,dayColor,base,distance}=deskWash;
    if(dark)light.color.setHex(0xfff0d9);else light.color.copy(dayColor);
-   light.intensity=base*(dark?3.55:.78);light.distance=dark?4.6:distance;
+   light.intensity=base*(dark?4.35:.78);light.distance=dark?4.6:distance;
   }
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
@@ -585,11 +595,11 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   request();
  }
  function escape(e:KeyboardEvent){if(interactive&&!introAt&&e.key==="Escape"&&!(e.target instanceof HTMLElement&&e.target.closest("dialog[open]")))onFocus(null,"back",e.isTrusted)}
- function stop(){releaseTouches();if(raf)cancelAnimationFrame(raf);raf=0;clearHover();clearSpin();spinLast=0;idleDevices?.pause()}
+ function stop(){releaseTouches();if(raf)cancelAnimationFrame(raf);raf=0;clearHover();clearSpin();spinLast=0;motionLast=0;idleDevices?.pause()}
  function visibility(){if(document.hidden||!inView){finishIntro();if(pending){tween?.progress(1);tween=undefined;complete=true}stopZoom(true);stopOrbit(true);stop()}else request()}
  function onLost(e:Event){e.preventDefault();lost=true;ready=false;cancel();stop();onReady(false)}
  function onRestored(){lost=false;renderer.shadowMap.needsUpdate=true;resize();request()}
- function motionChanged(){if(reduced.matches){finishIntro();clearSpin();spinLast=0;stopZoom(true);stopOrbit(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
+ function motionChanged(){if(reduced.matches){finishIntro();clearSpin();spinLast=0;motionLast=0;stopZoom(true);stopOrbit(true);if(pending){tween?.progress(1);tween=undefined;complete=true}}request()}
  const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;visibility()});observer.observe(canvas);
  const sizes=new ResizeObserver(resize);sizes.observe(canvas);
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);

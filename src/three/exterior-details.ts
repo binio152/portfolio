@@ -81,6 +81,28 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
   [-5.545,-5.315,4.455,4.484,2.995,3.245],[-5.075,-4.845,4.547,4.576,2.995,3.245],
  ]);
  rebalanceGuideFigures(asset.root);
+ // One matching rear condenser beside the original. Reuse its authored
+ // geometry/materials, including the same guarded moving fan. The exact
+ // 1.32m left offset leaves the old conduits and door untouched.
+ const condenserParts=["RearCondenserHousing","RearCondenserStaticFanAndMounts","RearCondenserDarkFanRecessAndSlots","RearCondenserFanGuard","CondenserFanMotionPivot"].map(find);
+ if(condenserParts.every((part):part is T.Object3D=>!!part)){
+  for(const original of condenserParts){
+   const duplicate=original.clone(true);duplicate.name=original.name+"Duplicate";duplicate.position.x-=1.32;
+   const rotating=original.name==="CondenserFanMotionPivot";
+   duplicate.traverse(o=>{if(o instanceof T.Mesh){
+    o.castShadow=!rotating&&o.castShadow;
+    // Opaque rear fixture remains a real obstruction, but the rotor is
+    // excluded from visibility rays so changing blades don't gate motion.
+    asset.pickMeshes.push(o);if(!rotating)asset.rotorOccluders.push(o);
+   }});
+   asset.root.add(duplicate);
+   if(rotating)original.traverse(o=>{if(o instanceof T.Mesh){
+    o.castShadow=false;
+    const i=asset.rotorOccluders.indexOf(o);if(i>=0)asset.rotorOccluders.splice(i,1);
+   }});
+  }
+  asset.root.updateMatrixWorld(true);
+ }
  const shade=new T.MeshStandardMaterial({color:0x293843,metalness:.5,roughness:.48});
  const trim=new T.MeshStandardMaterial({color:0x768691,metalness:.62,roughness:.44});
  const bulb=new T.MeshStandardMaterial({color:0xfff0f1,emissive:0xffabc1,emissiveIntensity:.86,roughness:.46});
@@ -145,8 +167,8 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  pool(1.4,-2.5,9*1.5,6.4*1.5,0x334f6a,.20);
  // Street lamps light the actual slabs and cabinets; their subtler
  // warm-neutral bounced pools extend outward into the surrounding stage.
- pool(6.75,-1.98,11.4,12,0xc4ad92,.12);
- pool(-6.75,-1.98,11.4,12,0xc4ad92,.12);
+ pool(6.75,-1.98,11.4*1.5,12*1.5,0xc4ad92,.12);
+ pool(-6.75,-1.98,11.4*1.5,12*1.5,0xc4ad92,.12);
  return{
   setTheme(dark:boolean){bulb.emissiveIntensity=dark?1.8:.72;for(const l of lamps)l.intensity=dark?72:8;for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
   dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},

@@ -19,26 +19,26 @@ export function createStreetLamp(side:"right"|"left"="right"){
  function cylinder(top:number,bottom:number,height:number,material:T.Material,x:number,y:number,z:number){
   return mesh(new T.CylinderGeometry(top,bottom,height,12,1),material,x,y,z);
  }
- cylinder(.177,.215,.14,graphite,poleX,.312,poleZ);
- cylinder(.096,.121,.30,slate,poleX,.485,poleZ);
- cylinder(.067,.088,4.18,slate,poleX,2.70,poleZ);
- cylinder(.073,.073,.045,nickel,poleX,.635,poleZ);
- cylinder(.069,.069,.052,nickel,poleX,4.72,poleZ);
+ cylinder(.215,.26,.16,graphite,poleX,.322,poleZ);
+ cylinder(.125,.151,.30,slate,poleX,.485,poleZ);
+ cylinder(.090,.118,4.40,slate,poleX,2.81,poleZ);
+ cylinder(.098,.098,.050,nickel,poleX,.635,poleZ);
+ cylinder(.094,.094,.058,nickel,poleX,4.94,poleZ);
  // A slender, gently curved arm extends overhead toward both cabinets.
  const path=new T.CatmullRomCurve3([
-  new T.Vector3(poleX,4.77,poleZ),new T.Vector3(poleX,5.07,-3.04),
-  new T.Vector3(5.14,5.24,-2.73),new T.Vector3(5.38,5.29,-2.34),new T.Vector3(5.60,5.20,-1.98)]);
- mesh(new T.TubeGeometry(path,12,.052,8,false),slate,0,0,0);
+  new T.Vector3(poleX,4.99,poleZ),new T.Vector3(poleX,5.29,-3.04),
+  new T.Vector3(5.14,5.46,-2.73),new T.Vector3(5.38,5.51,-2.34),new T.Vector3(5.60,5.42,-1.98)]);
+ mesh(new T.TubeGeometry(path,12,.067,8,false),slate,0,0,0);
  const hx=5.60,hz=-1.98;
- const housing=cylinder(.12,.176,.13,graphite,hx,5.13,hz);housing.scale.z=1.28;
- const lip=cylinder(.176,.176,.036,nickel,hx,5.052,hz);lip.scale.z=1.28;
- const diffuser=cylinder(.145,.145,.035,cream,hx,5.018,hz);diffuser.scale.z=1.28;
+ const housing=cylinder(.155,.240,.17,graphite,hx,5.35,hz);housing.scale.z=1.28;
+ const lip=cylinder(.240,.240,.046,nickel,hx,5.254,hz);lip.scale.z=1.28;
+ const diffuser=cylinder(.200,.200,.045,cream,hx,5.215,hz);diffuser.scale.z=1.28;
  for(const piece of [housing,lip,diffuser])piece.rotation.y=.70;
  // The shade is just above/forward of the two authored display planes at
  // x≈5.14 and 5.39, z≈-2.25 and -1.47. The broad soft cone covers both.
  const light=new T.SpotLight(0xffe8c9,30,8.5,.99,.92,2);
  light.name="Shared arcade and vending street practical";
- light.position.set(hx,4.98,hz);light.target.position.set(6.45,.25,-1.83);light.castShadow=false;
+ light.position.set(hx,5.18,hz);light.target.position.set(6.45,.25,-1.83);light.castShadow=false;
  root.add(light,light.target);
  // Exact mirror across the studio centerline: same Z, Y and height,
  // opposite X. The preceding short prize lamp was removed from the GLB.

@@ -63,8 +63,8 @@ export function createSaturnHologram(room:RoomAsset,scene:T.Scene,pointSize=2.85
   visible=probe(origin,.12)||probe(sample.copy(origin).add(new T.Vector3(.90,0,0)),.12)||probe(sample.copy(origin).add(new T.Vector3(-.90,0,0)),.12);
  };
  const tick=(dt:number)=>{
-  if(!visible)return;
-  angle=(angle+Math.max(0,Math.min(dt,250))*Math.PI*2/30000)%(Math.PI*2);
+  // Visibility gates only idle scheduling, not the persistent phase.
+  angle=(angle+Math.max(0,dt)%30000*Math.PI*2/30000)%(Math.PI*2);
   sphere.rotation.y=angle;orbitAngle.value=angle; 
  };
  const dispose=()=>{scene.remove(group);sphere.geometry.dispose();ring.geometry.dispose();material.dispose();ringMaterial.dispose()};

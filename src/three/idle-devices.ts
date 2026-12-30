@@ -113,19 +113,21 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
  const speakerVisible=[false,false];
  // Authored local pivots contain only moving components; physical mast,
  // pedestal, condenser guard/hub and other roof/scene geometry stay fixed.
- const condenser=room.root.getObjectByName("CondenserFanMotionPivot");
+ const condensers=["CondenserFanMotionPivot","CondenserFanMotionPivotDuplicate"].map(n=>room.root.getObjectByName(n)).filter((o):o is T.Object3D=>!!o);
  const antenna=room.root.getObjectByName("OutwardReceiverYawMotionPivot");
- const fanProbe=new T.Vector3(2.41,2.59,-3.60);
+ const fanProbes=condensers.map(o=>o.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,0,-.081)));
  const antennaProbes=[new T.Vector3(-3.75,6.85,-2.1),new T.Vector3(-4.07,6.48,-2.02)];
- let fanVisible=false,antennaVisible=false,fanPhase=0,antennaElapsed=0;
+ let fanVisible=false,antennaVisible=false,fanElapsed=0,antennaElapsed=0;
 
  let elapsed=1300,dark=true,running=false;
  const resetPulse=()=>{for(const p of pulse)p.materials.forEach((m,i)=>m.emissiveIntensity=p.base[i]*(dark?p.night:1));};
- const updateVisibility=(camera:T.Camera,visible:(p:T.Vector3,epsilon?:number)=>boolean)=>{
-  saturn?.updateVisibility(visible);
-  camera.getWorldDirection(direction);
-  fanVisible=!!condenser&&direction.z>.10&&visible(fanProbe,.18);
+ const updateMotionVisibility=(camera:T.Camera,visible:(p:T.Vector3,epsilon?:number)=>boolean)=>{
+  saturn?.updateVisibility(visible);camera.getWorldDirection(direction);
+  fanVisible=condensers.length>0&&direction.z>.10&&fanProbes.some(p=>visible(p,.18));
   antennaVisible=!!antenna&&antennaProbes.some(p=>visible(p,.28));
+ };
+ const updateVisibility=(camera:T.Camera,visible:(p:T.Vector3,epsilon?:number)=>boolean)=>{
+  updateMotionVisibility(camera,visible);
   for(const d of [editor])if(d){
    const s=d.surface;sample.copy(s.center).addScaledVector(s.up,-.24*s.height);
    d.visible=direction.dot(s.normal)<-.12&&visible(sample,.035);
@@ -134,17 +136,25 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
   for(const p of pulse)p.visible=visible(p.point,.23);
   for(let i=0;i<speakerMeshes.length;i++)speakerVisible[i]=direction.z<-.12&&visible(speakerMeshes[i].position,.04);
  };
- const anyVisible=()=>!!(saturn?.anyVisible()||editor?.visible||skillVisible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean)||fanVisible||antennaVisible);
+ const motionVisible=()=>!!(saturn?.anyVisible()||fanVisible||antennaVisible);
+ const decorationVisible=()=>!!(editor?.visible||skillVisible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
  const setTheme=(value:boolean)=>{dark=value;resetPulse();};
  const pause=()=>{
   if(running){resetPulse();for(let i=0;i<speakers.length;i++){speakers[i].opacity=.85;paintSpeaker(i,0)}running=false;}
   if(editor)editor.group.visible=false;
  };
+ // The mechanical props use an independent, continuous phase clock. They
+ // progress on every already-rendered orbit/zoom/flight frame; visibility
+ // only determines whether a settled scene needs idle frames. Advancing
+ // invisible transforms is cheap and prevents freezing/jumping on reveal.
+ const tickMotion=(dt:number)=>{
+  const step=Math.max(0,dt);fanElapsed=(fanElapsed+step)%5000;antennaElapsed=(antennaElapsed+step)%18000;
+  condensers.forEach((fan,i)=>{fan.rotation.z=(fanElapsed*Math.PI*2/5000+i*.65)%(Math.PI*2)});
+  if(antenna)antenna.rotation.y=T.MathUtils.degToRad(10)*Math.sin(antennaElapsed*Math.PI*2/18000);
+  saturn?.tick(dt);
+ };
  const tick=(dt:number)=>{
   const step=Math.max(0,Math.min(dt,250));elapsed+=step;running=true;
-  if(condenser&&fanVisible){fanPhase=(fanPhase+step*Math.PI*2/5000)%(Math.PI*2);condenser.rotation.z=fanPhase}
-  if(antenna&&antennaVisible){antennaElapsed=(antennaElapsed+step)%18000;antenna.rotation.y=T.MathUtils.degToRad(10)*Math.sin(antennaElapsed*Math.PI*2/18000)}
-  saturn?.tick(dt);
   const phase=(elapsed%8000)/8000,fade=T.MathUtils.smoothstep(phase,0,.055)*(1-T.MathUtils.smoothstep(phase,.945,1));
   if(editor){
    const {surface:s,marker,tab}=editor;editor.group.visible=editor.visible;
@@ -171,5 +181,5 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
   plane.dispose();rings.forEach(r=>r.geo.dispose());editorMaterial.dispose();speakers.forEach(m=>m.dispose());
   // Pulse materials are attached to room.root and released by RoomAsset.dispose.
  };
- return{updateVisibility,anyVisible,setTheme,pause,tick,dispose};
+ return{updateVisibility,updateMotionVisibility,motionVisible,decorationVisible,setTheme,pause,tickMotion,tick,dispose};
 }
