@@ -1,8 +1,14 @@
 /* Variant B2: neutral panels aligned with the surrounding page sections. */
-#skills.skills-panels,
-html[data-theme] #skills.skills-panels {
-  background: transparent;
+#main-content #skills.skills-panels,
+html[data-theme="light"] #main-content #skills.skills-panels {
+  background: var(--bg-canvas);
+  background: color-mix(in srgb, var(--accent-signal) 3%, var(--bg-canvas));
+  background-image: none;
   padding-block: clamp(2.75rem, 6svh, 5rem);
+}
+html[data-theme="dark"] #main-content #skills.skills-panels {
+  background: color-mix(in srgb, var(--accent-signal) 4%, var(--bg-canvas));
+  background-image: none;
 }
 .skills-panels-intro {
   display: grid;
