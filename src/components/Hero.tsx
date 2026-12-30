@@ -11,6 +11,26 @@ import {
 import { Lang, PROFILE, UI_COPY, t } from "../data/portfolioData";
 import { HeroWorkflowCanvas } from "./HeroWorkflowCanvas";
 
+// The ordinary Hero uses concise, independently balanced sentences in each language.
+// Shared profile data and the complete 3D / Journey information remain unchanged.
+const HERO_DESCRIPTION_LINES: Record<Lang, readonly string[]> = {
+  vi: [
+    "Tốt nghiệp ngành Kỹ thuật Máy tính tại Kwangwoon University.",
+    "Có nền tảng quản lý hồ sơ, xử lý số liệu và lập báo cáo.",
+    "Chủ động ứng dụng công cụ số để nâng cao hiệu quả công việc.",
+  ],
+  en: [
+    "I graduated from Kwangwoon University in Computer Engineering.",
+    "My background includes records management, data processing and reporting.",
+    "I proactively use digital tools to streamline daily office workflows.",
+  ],
+  ko: [
+    "광운대학교 컴퓨터공학과에서 학사 학위를 취득했습니다.",
+    "문서 관리, 데이터 처리 및 보고서 작성 역량을 갖추고 있습니다.",
+    "디지털 도구를 활용해 일상 업무의 효율을 높이고자 합니다.",
+  ],
+};
+
 interface HeroProps {
   lang: Lang;
   theme: "dark" | "light";
@@ -48,17 +68,7 @@ export function Hero({ lang, theme }: HeroProps) {
     { scope: heroRef }
   );
 
-  // The hero omits the country after the university; full location stays in Journey and 3D.
-  const description = t(UI_COPY.hero.subheadline, lang)
-    .replace("Kwangwoon University, Hàn Quốc.", "Kwangwoon University.")
-    .replace("Kwangwoon University, South Korea.", "Kwangwoon University.")
-    .replace("한국 광운대학교", "광운대학교");
-  // Three complete ideas without bullet indentation; keep the shared profile data unchanged.
-  const sentenceDescription = description
-    .replace("; chủ động ứng dụng công cụ số để cải thiện hiệu quả công việc.", ". Chủ động dùng công cụ số để nâng cao hiệu quả công việc.")
-    .replace(", and proactive", ". Proactive")
-    .replace("갖추고 있으며,", "갖추고 있습니다.");
-  const descriptionLines = sentenceDescription.split(/(?<=\.)\s+/);
+  const descriptionLines = HERO_DESCRIPTION_LINES[lang];
   const languageParts = (lang === "ko" ? "한국어 TOPIK 5 · 영어 B1" : lang === "vi" ? "Hàn TOPIK 5 · Anh B1" : "Korean TOPIK 5 · English B1").split(" · ");
   const degree = t(PROFILE.education.degree, lang);
   const shortDegree = degree.replace("Cử nhân Kỹ thuật Máy tính", "Kỹ thuật Máy tính").replace("Bachelor of Science in Computer Engineering", "B.S. Computer Eng.");

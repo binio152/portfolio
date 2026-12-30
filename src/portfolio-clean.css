@@ -645,7 +645,7 @@ html[data-theme] .footer-surface { border-top: 1px solid var(--border-subtle); }
 
 /* Three complete, flush-left sentences without list markers or indentation. */
 html[data-theme] #main-content #top .hero-description {
-  line-height: 1.6;
+  line-height: 2;
   max-inline-size: none;
   text-wrap: pretty;
 }
