@@ -628,12 +628,12 @@ html[data-theme] #main-content #top .tool-stage { padding-bottom: 36px; }
   html[data-theme] #main-content #top .hero-description { margin-block-start: 1.5rem; }
   html[data-theme] #main-content #top .hero-actions { margin-top: 1.65rem; gap: .7rem; }
   html[data-theme] #main-content #top .hero-actions a {
-    min-height: 44px;
-    padding-block: .6rem;
-    padding-inline: clamp(.8rem, 1.18vw, 1.35rem);
-    font-size: clamp(.875rem, .9vw, 1rem);
+    min-height: 42.24px;
+    padding-block: .576rem;
+    padding-inline: clamp(.768rem, 1.1328vw, 1.296rem);
+    font-size: clamp(.84rem, .864vw, .96rem);
   }
-  html[data-theme] #main-content #top .hero-actions a svg { width: 16px; height: 16px; }
+  html[data-theme] #main-content #top .hero-actions a svg { width: 15.36px; height: 15.36px; }
 }
 
 /* One full-width, theme-aware divider at each ordinary portfolio boundary.
