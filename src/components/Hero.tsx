@@ -111,7 +111,7 @@ export function Hero({ lang, theme }: HeroProps) {
                   {lang === "ko" ? "학력" : lang === "vi" ? "Học vấn" : "Education"}
                 </p>
                 <p className="hero-detail-text">
-                  <span className="block">{t(PROFILE.education.degree, lang)} ({PROFILE.education.period})</span>
+                  <span className="block">{t(PROFILE.education.degree, lang)}</span>
                 </p>
               </div>
             </div>
