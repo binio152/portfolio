@@ -491,3 +491,34 @@ html[data-theme] #main-content .tool-status > div > div {
     padding-inline: .35rem;
   }
 }
+
+
+/* Mobile Journey: selected illustration first, timeline controls directly after.
+   Desktop retains its original two columns and complete explanatory details. */
+@media (max-width: 639px) {
+  #main-content .hero-actions {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: stretch;
+  }
+  #main-content .hero-actions a {
+    gap: .35rem;
+    min-width: 0;
+    padding-inline: .58rem;
+    font-size: .83rem;
+    line-height: 1.4;
+  }
+  #main-content .hero-actions a svg { width: 15px; height: 15px; }
+  #main-content .hero-actions .primary-action span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #main-content .hero-actions .contact-action { white-space: nowrap; }
+  #main-content .static-tools { padding-top: 16px; padding-bottom: 18px; }
+  #main-content .journey-layout #journey-title { grid-row: 1; }
+  #main-content .journey-layout #journey-story { grid-row: 2; }
+  #main-content .journey-layout .journey-steps { grid-row: 3; }
+  #main-content .journey-layout .chapter-stack { margin-top: .6rem; }
+  #main-content .journey-layout .chapter-stack h3 { font-size: 1rem; }
+  #main-content .journey-layout .chapter-stack > div > p,
+  #main-content .journey-layout .journey-facts { display: none; }
+}
