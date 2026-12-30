@@ -565,7 +565,7 @@ html[data-theme] #main-content .tool-status > div > div { height: 5.6px; }
     grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
   }
   html[data-theme] #main-content #top .hero-layout > div:last-child {
-    width: 86.4%;
+    width: 84.48%;
     justify-self: center;
   }
   html[data-theme] #main-content #top .hero-description {
@@ -578,13 +578,13 @@ html[data-theme] #main-content .tool-status > div > div { height: 5.6px; }
       grid-template-columns: minmax(0, 1.03fr) minmax(0, 1.28fr) minmax(0, 1fr);
     }
   }
-  html[data-theme] #main-content #top .workflow-toolbar { min-block-size: 4.365rem; }
-  html[data-theme] #main-content #top .workflow-toolbar > div > span:last-child { font-size: 1.0935rem; }
+  html[data-theme] #main-content #top .workflow-toolbar { min-block-size: 4.268rem; }
+  html[data-theme] #main-content #top .workflow-toolbar > div > span:last-child { font-size: 1.0692rem; }
   html[data-theme] #main-content #top .workflow-toolbar .window-dots {
-    width: .8262rem;
-    height: .8262rem;
-    box-shadow: 1.27575rem 0 #ffbd3d, 2.5515rem 0 #30c85d;
-    margin-right: 3.159rem;
+    width: .80784rem;
+    height: .80784rem;
+    box-shadow: 1.2474rem 0 #ffbd3d, 2.4948rem 0 #30c85d;
+    margin-right: 3.0888rem;
   }
 }
 /* Align the compact status strip to the logo grid; stabilize all labels. */
