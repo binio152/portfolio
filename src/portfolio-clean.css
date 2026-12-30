@@ -668,9 +668,10 @@ html[data-theme] #main-content #top .hero-description-line { display: block; }
   to { --workflow-edge-angle: 360deg; }
 }
 html[data-theme] #main-content #top .workflow-panel {
-  --workflow-edge-violet: color-mix(in srgb, var(--accent-signal) 64%, var(--border-subtle));
-  --workflow-edge-cyan: color-mix(in srgb, #36b7cf 58%, var(--border-subtle));
+  --workflow-edge-violet: color-mix(in srgb, var(--accent-signal) 80%, var(--border-subtle));
+  --workflow-edge-cyan: color-mix(in srgb, #36b7cf 75%, var(--border-subtle));
   border-color: transparent;
+  border-width: 2px;
   background:
     linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
     conic-gradient(from var(--workflow-edge-angle),
@@ -680,7 +681,7 @@ html[data-theme] #main-content #top .workflow-panel {
       var(--border-subtle) 228deg 360deg) border-box;
 }
 @media (min-width: 64rem) {
-  html[data-theme] #main-content #top .workflow-panel { border-width: 2px; }
+  html[data-theme] #main-content #top .workflow-panel { border-width: 3px; }
 }
 @media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
   html[data-theme] #main-content #top .workflow-panel {
