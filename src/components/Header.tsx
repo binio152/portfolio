@@ -62,26 +62,6 @@ export function Header({ lang, theme, onToggleLang, onToggleTheme }: HeaderProps
 
       <div className="page-shell chrome-shell site-header-row flex items-center justify-between gap-2">
         <a href="#top" onClick={() => setMobileOpen(false)} className="header-brand flex min-w-0 items-center rounded-md text-[var(--text-primary)] transition-colors hover:text-[var(--accent-signal)]">
-          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="44 31 168 194" width="32" height="38" className="mr-2 hidden h-[38px] w-8 shrink-0 xl:block">
-            <defs>
-              <linearGradient id="hepi-header-violet" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor={theme === "dark" ? "#AA91FF" : "#7658D8"} />
-                <stop offset="1" stopColor={theme === "dark" ? "#7361D8" : "#5238AD"} />
-              </linearGradient>
-              <linearGradient id="hepi-header-aqua" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor={theme === "dark" ? "#A3B1FF" : "#5268D1"} />
-                <stop offset="1" stopColor={theme === "dark" ? "#57D6E4" : "#087D99"} />
-              </linearGradient>
-            </defs>
-            <path d="M59 55 113 41V96L59 110Z" fill="url(#hepi-header-violet)" />
-            <path d="M59 134 113 120V177L59 191Z" fill={theme === "dark" ? "#8978E8" : "#654BC6"} />
-            <path d="M132 116 197 99V199L132 216Z" fill="url(#hepi-header-aqua)" />
-            <path d="M74 72 99 65M74 83 92 78M74 166v-9M86 163v-17M98 160v-26" fill="none" stroke="#F4F1FF" strokeWidth="5" strokeLinecap="round" />
-            <g fill="none" stroke={theme === "dark" ? "#162B47" : "#F4F1FF"} strokeWidth="4.8" strokeLinejoin="round" strokeLinecap="round">
-              <path d="m164.5 133 19 10.5v22l-19 11-19-10.5v-22z" />
-              <path d="m145.5 144 19 10 19-10.5m-19 10.5v22" />
-            </g>
-          </svg>
           <span className="font-display text-sm font-semibold tracking-tight sm:text-base">
             {PROFILE.brandName}
           </span>
