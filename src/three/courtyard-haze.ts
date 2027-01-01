@@ -40,6 +40,19 @@ export function courtyardRimPositionAt(x:number,z:number){
  const t=(Math.hypot(dx,dz)-inner)/Math.max(.00001,outer-inner);
  return {t,inner,outer};
 }
+// Match the XZ projection of StoryScene's existing sunset directional key
+// (-.92, 1.29, .53). World-space, not camera-relative: the sunward air
+// remains on the correct side throughout orbit.
+const SUNWARD=new T.Vector2(-.92,.53).normalize();
+const SUNSET_AIR=0x9c857b,SUNSET_SUN=0xc6aa95,SUNSET_SHADE=0x89818e,DAY_AIR=0xbfc8d0;
+export function courtyardAirAt(x:number,z:number,t:number,dark=true){
+ if(!dark)return new T.Color(DAY_AIR);
+ const dx=x-COURTYARD_CX,dz=z-COURTYARD_CZ;
+ const facing=(dx*SUNWARD.x+dz*SUNWARD.y)/Math.max(.00001,Math.hypot(dx,dz));
+ const blend=T.MathUtils.smoothstep(facing,-1,1);
+ const directional=new T.Color(SUNSET_SHADE).lerp(new T.Color(SUNSET_SUN),blend);
+ return new T.Color(SUNSET_AIR).lerp(directional,T.MathUtils.smoothstep(t,.30,.85));
+}
 type Layer="stone"|"grout"|"grass"|"blade"|"soil"|"spill";
 export function courtyardHazeProfileAt(x:number,z:number,layer:Layer="grass"){
  const {t}=courtyardRimPositionAt(x,z);
@@ -55,8 +68,11 @@ export function courtyardHazeAt(x:number,z:number){return courtyardHazeProfileAt
 const glsl=`
  varying vec2 vCourtyardXZ;
  uniform vec3 courtyardAir;
+ uniform vec3 courtyardSunAir;
+ uniform vec3 courtyardShadeAir;
+ uniform vec2 courtyardSunDirection;
  uniform vec2 courtyardRimRadii[72];
- vec2 courtyardVisibility(vec2 p){
+ vec3 courtyardVisibility(vec2 p){
   vec2 q=(p-vec2(${COURTYARD_CX},${COURTYARD_CZ}))/vec2(${COURTYARD_XR},${COURTYARD_ZR});
   float a=dot(q,q)<.00000001?0.0:atan(q.y,q.x);
   float index=mod(a+6.28318530718,6.28318530718)/(${STEP});
@@ -68,19 +84,26 @@ const glsl=`
   float n=.63*sin(p.x*.48+p.y*.19)+.37*cos(p.y*.71-p.x*.26);
   float alpha=1.0-smoothstep(.64+.045*n,1.0,t);
   float colorMix=.055*smoothstep(.10,.60+.035*n,t)+.24*smoothstep(.60+.035*n,1.0,t);
-  return vec2(alpha,colorMix);
+  return vec3(alpha,colorMix,t);
+ }
+ vec3 courtyardAtmosphere(vec2 p,float t){
+  vec2 radial=p-vec2(${COURTYARD_CX},${COURTYARD_CZ});
+  float facing=dot(radial,courtyardSunDirection)/max(.00001,length(radial));
+  float sunBlend=smoothstep(-1.0,1.0,facing);
+  return mix(courtyardAir,mix(courtyardShadeAir,courtyardSunAir,sunBlend),smoothstep(.30,.85,t));
  }
 `;
 export function createCourtyardHaze(){
- const air={value:new T.Color(0x9c857b)},rimUniform={value:radii};
+ const air={value:new T.Color(SUNSET_AIR)},sunAir={value:new T.Color(SUNSET_SUN)},shadeAir={value:new T.Color(SUNSET_SHADE)},sunDirection={value:SUNWARD},rimUniform={value:radii};
  function apply(material:T.MeshStandardMaterial|T.MeshBasicMaterial,layer:Layer){
   material.transparent=true;material.depthWrite=false;material.forceSinglePass=true;
-  material.customProgramCacheKey=()=>`courtyard-air-v7:${layer}`;
+  material.customProgramCacheKey=()=>`courtyard-air-v8:${layer}`;
   // Stone and grout are explicitly exempt, including tiny protruding
   // fragments outside the grout polygon. No tint/opacity shader at all.
   if(layer==="stone"||layer==="grout")return;
   material.onBeforeCompile=shader=>{
    shader.uniforms.courtyardAir=air;shader.uniforms.courtyardRimRadii=rimUniform;
+   shader.uniforms.courtyardSunAir=sunAir;shader.uniforms.courtyardShadeAir=shadeAir;shader.uniforms.courtyardSunDirection=sunDirection;
    shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vCourtyardXZ;").replace("#include <project_vertex>",`
     vec4 courtWorld=vec4(transformed,1.0);
     #ifdef USE_INSTANCING
@@ -90,13 +113,15 @@ export function createCourtyardHaze(){
     #include <project_vertex>
    `);
    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\n"+glsl).replace("#include <opaque_fragment>",`
-    vec2 courtyardDepth=courtyardVisibility(vCourtyardXZ);
+    vec3 courtyardDepth=courtyardVisibility(vCourtyardXZ);
     float courtyardAlpha=courtyardDepth.x;
     diffuseColor.a*=courtyardAlpha;
-    ${layer==="spill"?"":"outgoingLight=mix(outgoingLight,courtyardAir,courtyardDepth.y);"}
+    ${layer==="spill"?"":"outgoingLight=mix(outgoingLight,courtyardAtmosphere(vCourtyardXZ,courtyardDepth.z),courtyardDepth.y);"}
     #include <opaque_fragment>
    `);
   };
  }
- return {apply,setTheme(dark:boolean){air.value.setHex(dark?0x9c857b:0xbfc8d0)}};
+ return {apply,setTheme(dark:boolean){
+  air.value.setHex(dark?SUNSET_AIR:DAY_AIR);sunAir.value.setHex(dark?SUNSET_SUN:DAY_AIR);shadeAir.value.setHex(dark?SUNSET_SHADE:DAY_AIR);
+ }};
 }
