@@ -36,7 +36,7 @@ courtyard.root.traverse(o=>{
 });
 assert.equal(lights,0,"no new light/shadow passes");
 assert(staticCasters>0&&staticCasters<=24,"cached key shadows for static courtyard props only");
-assert(objects<=40&&triangles<=42000,"small static geometry budget");
+assert(objects<=40&&triangles<=48000,"small static geometry budget");
 const pick=new T.Raycaster(v(0,3,4.5),v(0,-1,0));
 assert.equal(pick.intersectObject(courtyard.root,true).length,0,"all courtyard geometry must be decorative");
 
@@ -249,7 +249,7 @@ const grass=meadow.userData.growth,heights=grass.heights.slice().sort((a,b)=>a-b
 const heightP10=heights[Math.floor(heights.length*.1)],heightP90=heights[Math.floor(heights.length*.9)];
 const bladeDensityRatio=Math.max(...grass.sectorBlades)/Math.max(1,Math.min(...grass.sectorBlades.filter(n=>n>0)));
 assert(heightP90/heightP10>3,"several clearly distinguishable grass heights");
-assert(grass.tufts>100&&grass.blades>650&&grass.blades<2100,"bounded but rich clustered growth");
+assert(grass.tufts>100&&grass.blades>650&&grass.blades<3900,"bounded but rich clustered growth");
 assert(grass.sectorBlades.some(n=>n<=5)&&bladeDensityRatio>8,"natural bare gaps and variable dense areas");
 assert(grass.jointTufts>=5&&grass.jointTufts<=26&&grass.jointBlades>=15,"sparse real joint growth, not a second lawn");
 assert(grass.encroaching<grass.blades*.12,"edge and joint growth stays restrained");
@@ -260,8 +260,8 @@ for(const p of grass.jointRoots){
  assert.equal(hits.length,0,"every creep root is in actual mortar, not on top of stone");
 }
 const verts=meadow.geometry.attributes.position;
-// Every curved blade consists of 15 vertices. First two form its root crosspiece.
-for(let i=0;i<verts.count;i+=15){
+// Full blades use 15 vertices, tiny compact leaves use 9. First two form the root crosspiece.
+for(const i of grass.rootOffsets){
  const x=(verts.getX(i)+verts.getX(i+1))*.5,z=(verts.getZ(i)+verts.getZ(i+1))*.5;
  assert(!courtyardInside(x,z,.920)||grass.jointRoots.some(p=>Math.hypot(x-p.x,z-p.z)<.0001),"only verified seam sprouts rooted within paving");
 }

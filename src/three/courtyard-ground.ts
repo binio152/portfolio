@@ -1,6 +1,6 @@
 import * as T from "three";
 import {createStoneTextures,createGrassTexture} from "./courtyard-textures.ts";
-import {courtyardLandRadius,COURTYARD_CX,COURTYARD_CZ,COURTYARD_XR,COURTYARD_ZR,createCourtyardHaze,baseInnerRatio,tongueDepth,innerRatio} from "./courtyard-haze.ts";
+import {courtyardLandRadius,COURTYARD_CX,COURTYARD_CZ,COURTYARD_XR,COURTYARD_ZR,createCourtyardHaze,courtyardRimPositionAt,baseInnerRatio,tongueDepth,innerRatio} from "./courtyard-haze.ts";
 
 type P={x:number;z:number};
 type Site=P&{r:number;weight:number};
@@ -115,6 +115,7 @@ export function createCourtyardGround(groundY:number) {
  // Layered natural pigment, separately packed microroughness and a
  // different organic soil/grass map. All textures are shared and local.
  const stoneMaps=createStoneTextures(),grassMap=createGrassTexture(),haze=createCourtyardHaze();
+ grassMap.anisotropy=4; // retain fibre detail at the grazing six-degree camera angle
  // Clustered meadow growth: a handful of dense, elongated beds, a few
  // sparse short clumps, and earth-only gaps. A separate seed makes the
  // grass pattern independent from the stone layout.
@@ -194,7 +195,7 @@ export function createCourtyardGround(groundY:number) {
    turfVertex(a.p[i],i,a.t);turfVertex(a.p[j],j,a.t);turfVertex(b.p[j],j,b.t);
   }
  }
- const turfMat=new T.MeshStandardMaterial({name:"Courtyard · soft soil-to-grass fringe",vertexColors:true,map:grassMap,bumpMap:grassMap,bumpScale:.009,roughness:.98,transparent:true,depthWrite:false});
+ const turfMat=new T.MeshStandardMaterial({name:"Courtyard · soft soil-to-grass fringe",vertexColors:true,map:grassMap,bumpMap:grassMap,bumpScale:.018,roughness:.98,transparent:true,depthWrite:false});
  const turfMesh=mesh("Courtyard · asymmetric grass perimeter",turf,turfMat);
  turfMesh.geometry.setAttribute("color",new T.Float32BufferAttribute(turfColors,4));haze.apply(turfMat,"grass");turfMesh.renderOrder=-.45;turfMesh.userData.exposedSoil=turfSoil;
  // Soil thickness is entirely DOWNWARD, beneath the existing top.
@@ -208,8 +209,11 @@ export function createCourtyardGround(groundY:number) {
  const earthLight=new T.Color(0xa38b73),earthDeep=new T.Color(0x78695c);
  function earthVertex(k:number,i:number){
   const r=skin[k],p=r.p[i],a=i/SEG*TAU;
-  const c=earthLight.clone().lerp(earthDeep,.16+.52*k/(skin.length-1)+.11*Math.sin(a*4+.2));
-  const alpha=r.a*(.81+.19*grassField(p));
+  const groundNoise=grassField(p),ridge=.5+.5*Math.sin(a*13+.9)*Math.cos(a*7-.35);
+  const c=earthLight.clone().lerp(earthDeep,T.MathUtils.clamp(.16+.52*k/(skin.length-1)+.19*Math.sin(a*4+.2)+.15*(groundNoise-.5),0,1));
+  // Reduce the continuous exposed stripe; mottled soil shoulders become
+  // softer or fuller in different pockets without changing thickness.
+  const alpha=r.a*(.57+.26*groundNoise+.17*ridge)*(1-.26*(k/(skin.length-1))*(.55+.45*Math.sin(a*9+.7)));
   const y=groundY+r.y-(k/(skin.length-1))*.025*(.5+.5*Math.sin(a*5+.4));
   add(subsoil,p,y,c);subsoilRGBA.push(c.r,c.g,c.b,alpha);
  }
@@ -218,7 +222,7 @@ export function createCourtyardGround(groundY:number) {
   earthVertex(k-1,i);earthVertex(k,j);earthVertex(k,i);
   earthVertex(k-1,i);earthVertex(k-1,j);earthVertex(k,j);
  }
- const soilMat=new T.MeshStandardMaterial({name:"Courtyard · softly rounded soil shoulder",vertexColors:true,map:stoneMaps.albedo,roughness:1,side:T.DoubleSide});
+ const soilMat=new T.MeshStandardMaterial({name:"Courtyard · softly rounded soil shoulder",vertexColors:true,map:stoneMaps.albedo,bumpMap:stoneMaps.micro,bumpScale:.018,roughness:1,side:T.DoubleSide});
  haze.apply(soilMat,"soil");
  const soilMesh=mesh("Courtyard · shallow underground profile",subsoil,soilMat);
  soilMesh.geometry.setAttribute("color",new T.Float32BufferAttribute(subsoilRGBA,4));soilMesh.renderOrder=-.90;
@@ -325,20 +329,26 @@ export function createCourtyardGround(groundY:number) {
  // varying numbers of tufts; growth bends and blade height are correlated
  // within each tuft, rather than giving the rim a machine-like comb.
  const blades=buffer(),leafColors=[0x576c38,0x6e813c,0x7d924a,0x8c9654,0xa2a05e,0xb1a66b].map(c=>new T.Color(c));
- const grassStats={tufts:0,blades:0,encroaching:0,jointTufts:0,jointBlades:0,jointRoots:[] as P[],heights:[] as number[],sectorBlades:Array<number>(24).fill(0),sectorTufts:Array<number>(24).fill(0)};
- function blade(p:P,height:number,width:number,angle:number,lean:number,c:T.Color,t:number,joint=false){
+ const grassStats={tufts:0,blades:0,encroaching:0,jointTufts:0,jointBlades:0,jointRoots:[] as P[],heights:[] as number[],sectorBlades:Array<number>(24).fill(0),sectorTufts:Array<number>(24).fill(0),fineBlades:0,edgeLeaves:0,fineSectors:Array<number>(24).fill(0),rootOffsets:[] as number[]};
+ function blade(p:P,height:number,width:number,angle:number,lean:number,c:T.Color,t:number,joint=false,broad=false,compact=false){
   const dx=Math.cos(angle),dz=Math.sin(angle);
   const start=groundY+(joint?.061:t<0?COURTYARD_FLOOR:.047);
   // Curved and drooping lamina, not rigid vertical needles.
   const at=(offset:number,w:number)=>({x:p.x+dx*height*lean*offset+dz*w,z:p.z+dz*height*lean*offset-dx*w});
-  const tip=at(1,0),left=at(0,width),right=at(0,-width);
-  const l1=at(.12,width*.75),r1=at(.12,-width*.75),l2=at(.47,width*.37),r2=at(.47,-width*.37);
+  const tip=at(1,0),left=at(0,width*(broad?.55:1)),right=at(0,-width*(broad?.55:1));
+  const l1=at(.12,width*(broad?1:.75)),r1=at(.12,-width*(broad?1:.75)),l2=at(.47,width*(broad?.72:.37)),r2=at(.47,-width*(broad?.72:.37));
   const base=c.clone().multiplyScalar(.72+.10*plantRandom()),edge=c.clone().lerp(new T.Color(0xb5ad73),.13+.19*plantRandom()),mid=c.clone().lerp(edge,.28);
+  grassStats.rootOffsets.push(blades.positions.length/3);
   add(blades,left,start,base);add(blades,right,start,base);add(blades,r1,start+height*.54,c);
   add(blades,left,start,base);add(blades,r1,start+height*.54,c);add(blades,l1,start+height*.54,c);
-  add(blades,l1,start+height*.54,c);add(blades,r1,start+height*.54,c);add(blades,r2,start+height*.91,mid);
-  add(blades,l1,start+height*.54,c);add(blades,r2,start+height*.91,mid);add(blades,l2,start+height*.91,mid);
-  add(blades,l2,start+height*.91,mid);add(blades,r2,start+height*.91,mid);add(blades,tip,start+height*.85,edge);
+  if(compact){
+   // Nine vertices instead of fifteen for the thousands of tiny leaves.
+   add(blades,l1,start+height*.54,c);add(blades,r1,start+height*.54,c);add(blades,tip,start+height*.85,edge);
+  }else{
+   add(blades,l1,start+height*.54,c);add(blades,r1,start+height*.54,c);add(blades,r2,start+height*.91,mid);
+   add(blades,l1,start+height*.54,c);add(blades,r2,start+height*.91,mid);add(blades,l2,start+height*.91,mid);
+   add(blades,l2,start+height*.91,mid);add(blades,r2,start+height*.91,mid);add(blades,tip,start+height*.85,edge);
+  }
   grassStats.blades++;grassStats.heights.push(height);if(t<0)grassStats.encroaching++;if(joint){grassStats.jointBlades++;grassStats.jointRoots.push({...p})}
  }
  for(const p of patches){
@@ -410,6 +420,51 @@ export function createCourtyardGround(groundY:number) {
    if(nearAccess(p)||!openJoint(p))continue;
    blade(p,.025+plantRandom()*.049,.0035+plantRandom()*.0035,turn,1+plantRandom()*.8,leafColors[1+Math.floor(plantRandom()*3)],-.01,true);
    grassStats.sectorBlades[sector]++;
+  }
+ }
+ // The fine carpet is made from actual low 3D leaf surfaces, not
+ // painted green. Stratified candidates and the shared growth field
+ // preserve worn gaps and organic pockets. All leaves share this one mesh.
+ const fine=seeded(1968917);
+ const fineLeaf=(pos:P,a:number,t:number,edge=false)=>{
+  if(grassStats.blades>=3850||nearAccess(pos))return;
+  const rt=courtyardRimPositionAt(pos.x,pos.z).t;
+  if(rt<.008||rt>.925||courtyardInside(pos.x,pos.z,.923)||!courtyardInside(pos.x,pos.z,1))return;
+  const coverage=growth(a,t);
+  if(coverage<.26)return;
+  const turn=edge?Math.atan2(CZ-pos.z,CX-pos.x)+(fine()-.5)*1.55:fine()*TAU;
+  const broad=fine()<.34,h=(edge?.035:.024)+fine()*(edge?.063:.049);
+  const w=(broad?.008:.004)+fine()*(broad?.009:.007);
+  const color=leafColors[1+Math.floor(fine()*5)];
+  blade(pos,h,w,turn,edge?1.45+fine()*1.05:1.0+fine()*1.05,color,t,false,broad,true);
+  const s=Math.floor((((a%TAU)+TAU)%TAU)/TAU*24);
+  grassStats.sectorBlades[s]++;grassStats.fineSectors[s]++;grassStats.fineBlades++;
+  if(edge)grassStats.edgeLeaves++;
+ };
+ for(let i=0;i<1150&&grassStats.blades<3670;i++){
+  const a=(((i*0.61803398875)%1)+fine()*.004)*TAU;
+  const t=T.MathUtils.clamp(carpetCenter(a)+(fine()+fine()-1)*carpetWidth(a)*2.35,.035,.90);
+  const density=growth(a,t),base=between(a,t);
+  if(density<.30||fine()>.48+.46*density||nearAccess(base))continue;
+  const count=3+Math.floor(fine()*3);
+  let added=0;
+  for(let k=0;k<count;k++){
+   const old=grassStats.fineBlades,turn=fine()*TAU,offset=.012+.085*Math.sqrt(fine());
+   fineLeaf({x:base.x+Math.cos(turn)*offset,z:base.z+Math.sin(turn)*offset},a,t);
+   added+=grassStats.fineBlades-old;
+  }
+  if(added){grassStats.tufts++;grassStats.sectorTufts[Math.floor((((a%TAU)+TAU)%TAU)/TAU*24)]++;}
+ }
+ // Irregular low sweep along the inside grass lip. Roots remain in soil;
+ // broad, leaning leaves spill over just isolated adjoining flagstones.
+ for(let i=0;i<210&&grassStats.blades<3850;i++){
+  const a=(((i*.754877666)%1)+fine()*.006)*TAU;
+  const local=growth(a,.12),scallop=.5+.5*Math.sin(9*a+1.3*Math.sin(4*a));
+  if(local<.48||scallop<.40||fine()>.35+.6*local)continue;
+  const t=.015+.075*fine(),base=between(a,t);
+  for(let k=0;k<3;k++){
+   const turn=fine()*TAU,offset=.012+.030*fine();
+   fineLeaf({x:base.x+Math.cos(turn)*offset,z:base.z+Math.sin(turn)*offset},a,t,true);
   }
  }
  const bladesMat=new T.MeshStandardMaterial({name:"Courtyard · clustered wild grass",vertexColors:true,roughness:1,side:T.DoubleSide});

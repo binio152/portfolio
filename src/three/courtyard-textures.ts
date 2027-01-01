@@ -52,19 +52,19 @@ export function createStoneTextures(){
 export function createGrassTexture(){
  const n=256,t=texture("Courtyard · dense natural turf fibres",n,(u,v)=>{
   const coarse=noise(u,v,5,4,9),patch=noise(u,v,17,21,57),fine=noise(u,v,67,71,91);
-  const q=.68+.17*coarse+.13*patch+.05*fine;
+  const q=.66+.20*coarse+.17*patch+.05*fine;
   return [q+.021*(1-coarse),q,q-.028*(1-patch)];
  });
  const bytes=t.image.data as Uint8Array,wrap=(a:number)=>((a%n)+n)%n;
  let seed=508671;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<5800;i++){
   const x=rnd()*n,y=rnd()*n,a=rnd()*Math.PI*2,len=2.0+rnd()*9.0,w=.35+rnd()*.72,bend=(rnd()-.5)*len*.8;
-  const dx=Math.cos(a),dy=Math.sin(a),base=.43+rnd()*.53,steps=Math.ceil(len*2);
+  const dx=Math.cos(a),dy=Math.sin(a),base=.38+rnd()*.58,steps=Math.ceil(len*2);
   for(let k=0;k<=steps;k++){
    const s=k/steps,px=x+dx*len*s-dy*bend*s*s,py=y+dy*len*s+dx*bend*s*s,radius=Math.max(.22,w*(1-.78*s));
    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     const ix=Math.floor(px)+ox,iy=Math.floor(py)+oy,d=Math.hypot(ix+.5-px,iy+.5-py);
-    const opacity=.56*clamp((radius+.62-d)/.86)*(.55+.45*Math.sin(s*Math.PI)),j=(wrap(iy)*n+wrap(ix))*4,ink=base*(.78+.26*s);
+    const opacity=.69*clamp((radius+.62-d)/.86)*(.55+.45*Math.sin(s*Math.PI)),j=(wrap(iy)*n+wrap(ix))*4,ink=base*(.78+.26*s);
     bytes[j]=Math.round(mix(bytes[j]/255,ink+.025,opacity)*255);
     bytes[j+1]=Math.round(mix(bytes[j+1]/255,ink+.008,opacity)*255);
     bytes[j+2]=Math.round(mix(bytes[j+2]/255,ink-.01,opacity)*255);
