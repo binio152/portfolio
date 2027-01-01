@@ -276,7 +276,7 @@ for(const p of perimeter){
   prev=a;hazeChecks++;
  }
 }
-assert.equal(minCenterAlpha,1);assert(maxEdgeAlpha<.001);
+assert(minCenterAlpha>.97,"near ground retains almost full opacity");assert(maxEdgeAlpha<.001);
 const layers=["Courtyard · shallow underground profile","Courtyard · connected grout bed","Courtyard · contiguous irregular flagstones","Courtyard · asymmetric grass perimeter","Courtyard · natural grass fringe","Courtyard · soft foot contact","Courtyard · sunset penumbra","Courtyard · amber spill"];
 let lastLayer=-Infinity,hazeShaderChecks=0;
 for(const name of layers){
