@@ -1,6 +1,6 @@
 import * as T from "three";
 import type {RoomAsset} from "./room-asset";
-import {rebalanceGuideFigures} from "./guide-figures";
+import {rebalanceGuideFigures} from "./guide-figures.ts";
 
 /** Rendering-only replacements for the two machine sidewalks and the existing
  * pole's two lamps. No authored screen or guide hitbox is moved; the four
@@ -117,7 +117,7 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  }
  const shade=new T.MeshStandardMaterial({color:0x293843,metalness:.5,roughness:.48});
  const trim=new T.MeshStandardMaterial({color:0x768691,metalness:.62,roughness:.44});
- const bulb=new T.MeshStandardMaterial({color:0xffedcf,emissive:0xffc286,emissiveIntensity:.86,roughness:.46});
+ const bulb=new T.MeshStandardMaterial({name:"Guide shade · unlit diffuser",color:0xbeb6ab,emissive:0x000000,emissiveIntensity:0,roughness:.68});
  materials.add(shade);materials.add(trim);materials.add(bulb);
  // Small continuous support above the first guide plate, exactly at the
  // two original top figures' foot height (4.366). Both stand on the bar
@@ -141,7 +141,7 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
    const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,3.055);root.add(mesh);
   }
   const light=new T.SpotLight(0xffd2a4,0,7.0,.81,.90,2);
-  light.name="Guide shade · soft amber practical";light.position.set(x,4.43,3.055);
+  light.name="Guide shade · inactive practical";light.visible=false;light.position.set(x,4.43,3.055);
   light.target.position.set(x-.16,.15,3.6);root.add(light,light.target);lamps.push(light);
  }
  // Object-anchored light sources: the right cabinets share a single cyan
@@ -166,23 +166,19 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  const pools:{mat:T.MeshBasicMaterial;opacity:number}[]=[];
  function pool(x:number,z:number,w:number,h:number,color:number,opacity:number,y=groundY+.002){
   const mat=new T.MeshBasicMaterial({map:texture,color,transparent:true,depthWrite:false,opacity:0,toneMapped:false});materials.add(mat);
-  const mesh=new T.Mesh(poolGeo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);mesh.renderOrder=-1.5;root.add(mesh);pools.push({mat,opacity});
+  const mesh=new T.Mesh(poolGeo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);mesh.renderOrder=-1.5;mesh.name="Cabinet or roof · retained spill";root.add(mesh);pools.push({mat,opacity});
  }
- // Restrained local pools near the lamps/cabinets; the sunset key should
- // carry the scene without oversized pink/cyan halves.
- pool(-5.43+guideOffset,3.22,7.2,6.1,0xce9874,.13);
+ // Keep only the unrelated cabinet/roof pools. The guide and both tall
+ // street fixtures are unlit: no directed light, emissive lens or spill.
  pool(5.7,-1.65,7.0,6.3,0x78b7b6,.15);
  pool(-5.62,-1.35,5.3,5.0,0xa67c65,.11);
  // Small reflected pools at cabinet feet, on top of the new paving.
  pool(5.72,-1.63,2.1,2.75,0xabe2e3,.28,.329);
  pool(-5.70,-1.18,2.3,3.1,0xe9c8a9,.30,.329);
  pool(1.4,-2.5,5.7,4.4,0x9f8590,.09);
- // Street lamps light the actual slabs and cabinets; their subtler
- // warm-neutral bounced pools extend outward into the surrounding stage.
- pool(6.75,-1.98,6.3,6.4,0xc4ad92,.11);
- pool(-6.75,-1.98,6.3,6.4,0xc4ad92,.11);
+
  return{
-  setTheme(dark:boolean){bulb.emissiveIntensity=dark?1.8:.72;for(const l of lamps)l.intensity=dark?72:8;for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
+  setTheme(dark:boolean){bulb.emissiveIntensity=0;for(const l of lamps){l.intensity=0;l.visible=false;}for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
   dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},
  };
 }

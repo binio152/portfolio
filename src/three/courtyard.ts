@@ -185,7 +185,10 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   const mesh=new T.InstancedMesh(b.g,b.mat,b.items.length);
   b.items.forEach((entry,i)=>{mesh.setMatrixAt(i,entry.m);if(entry.color)mesh.setColorAt(i,entry.color)});
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-  mesh.name=b.mat.name;mesh.castShadow=false;mesh.receiveShadow=b.receive;
+  mesh.name=b.mat.name;
+  // The courtyard furniture/planters are static. Cast onto the scene's
+  // existing, cached key shadow map: no new light or per-frame pass.
+  mesh.castShadow=true;mesh.receiveShadow=b.receive;
   mesh.raycast=()=>{};mesh.computeBoundingSphere();root.add(mesh);
  }
  const glowMap=radialTexture("Courtyard · warm inverse-distance lamp falloff",64,"glow");
@@ -220,7 +223,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  let disposed=false;
  return {
   root,
-  setTheme(dark:boolean){glass.emissiveIntensity=dark?2.6:.43;glow.opacity=dark?.33:.08;contact.opacity=dark?.50:.35;longShadow.opacity=dark?.23:.14},
+  setTheme(dark:boolean){glass.emissiveIntensity=dark?2.6:.43;glow.opacity=dark?.33:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
   dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();glowMap.dispose();contactMap.dispose();oakMaps.albedo.dispose();oakMaps.micro.dispose();leafMap.dispose()},
  };
 }

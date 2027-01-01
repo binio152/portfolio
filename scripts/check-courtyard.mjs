@@ -6,6 +6,8 @@ import * as T from "three";
 import {createCourtyard} from "../src/three/courtyard.ts";
 import {sunsetFinishes} from "../src/three/sunset-materials.ts";
 import {courtyardInside,courtyardPerimeter} from "../src/three/courtyard-ground.ts";
+import {createStreetLamp} from "../src/three/StreetLamp.ts";
+import {refineExteriorDetails} from "../src/three/exterior-details.ts";
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const bytes=fs.readFileSync(new URL("../public/art/room.glb",import.meta.url));
 const glb=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
@@ -19,17 +21,18 @@ assert(originalBounds.equals(new T.Box3().setFromObject(room)),"court must not e
 assert(courtyard.root.parent===scene,"court is a scene sibling");
 assert(new T.Box3().setFromObject(courtyard.root).max.y<1.45,"keep decorative props low");
 const props=[];
-let objects=0,triangles=0,instances=0,lights=0;
+let objects=0,triangles=0,instances=0,lights=0,staticCasters=0;
 courtyard.root.traverse(o=>{
  if(o instanceof T.Light)lights++;
  if(o instanceof T.Mesh){
   const count=o instanceof T.InstancedMesh?o.count:1;
   objects++;instances+=count;triangles+=count*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
-  assert.equal(o.castShadow,false);
-  if(o instanceof T.InstancedMesh)props.push(o);else assert(new T.Box3().setFromObject(o).max.y<.25,"static ground surfaces must stay below all screens");
+  if(o.castShadow){staticCasters++;assert(o instanceof T.InstancedMesh&&!o.material.transparent,"only the static opaque props cast into the existing shadow map");}
+  if(o instanceof T.InstancedMesh)props.push(o);else {assert.equal(o.castShadow,false);assert(new T.Box3().setFromObject(o).max.y<.25,"static ground surfaces must stay below all screens");}
  }
 });
 assert.equal(lights,0,"no new light/shadow passes");
+assert(staticCasters>0&&staticCasters<=24,"cached key shadows for static courtyard props only");
 assert(objects<=40&&triangles<=34000,"small static geometry budget");
 const pick=new T.Raycaster(v(0,3,4.5),v(0,-1,0));
 assert.equal(pick.intersectObject(courtyard.root,true).length,0,"all courtyard geometry must be decorative");
@@ -65,7 +68,11 @@ for(const [name,p,normal] of samples)check(name,p,normal,normal,3);
 // Real geometry coverage, not simply an area inferred from a bounding box.
 const stones=courtyard.root.getObjectByName("Courtyard · contiguous irregular flagstones");
 const grout=courtyard.root.getObjectByName("Courtyard · connected grout bed");
-assert(stones.userData.cells>=300,"actual irregular individual tiles");
+assert(stones.userData.cells>=150&&stones.userData.cells<=300,"natural mix of roughly half as many differently sized stones");
+const areas=stones.userData.cellAreas.slice().sort((a,b)=>a-b),q=t=>areas[Math.floor(t*(areas.length-1))];
+const areaRatio=q(.90)/q(.10);
+assert(areaRatio>3.5,"genuine variation between small and large slabs instead of a near-uniform tessellation");
+assert(new Set(stones.userData.cellColors).size>60,"natural non-repeating warm stone colours");
 let floorSamples=0,floorCovered=0,stoneCovered=0;
 const vertical=new T.Raycaster();
 for(let z=-8;z<8;z+=.32)for(let x=-11;x<10;x+=.32){
@@ -107,7 +114,39 @@ const groundWidth=(Math.max(...projected.map(p=>p.x))-Math.min(...projected.map(
 const groundHeight=(Math.max(...projected.map(p=>p.y))-Math.min(...projected.map(p=>p.y)))/2;
 assert.equal(perimeterVisible,projected.length,"whole oval perimeter inside unchanged desktop view");
 assert(groundWidth>.66&&groundHeight>.20,"courtyard is visually broad, not perimeter strips");
-courtyard.setTheme(true);courtyard.setTheme(false);courtyard.dispose();courtyard.dispose();
+const pathLight=courtyard.root.getObjectByName("Courtyard · amber path light");
+assert(pathLight.material.emissiveIntensity>0,"low garden bollards remain lit initially");
+for(const dark of [true,false,true]){
+ courtyard.setTheme(dark);
+ assert(pathLight.material.emissiveIntensity>0,"garden bollards remain lit in both themes");
+}
+// Street fixtures are preserved with a non-emitting lens; no theme can
+// revive direct lights. Use an empty stand-in asset to exercise only the
+// exterior practicals without needing GLTF texture decoding on Node.
+for(const side of ["left","right"]){
+ const street=createStreetLamp(side);
+ for(const dark of [true,false,true]){
+  street.setTheme(dark);assert.equal(street.light.intensity,0);assert.equal(street.light.visible,false);
+  let lenses=0;street.root.traverse(o=>{if(o instanceof T.Mesh&&o.material.name==="Street lamp · unlit diffuser"){lenses++;assert.equal(o.material.emissiveIntensity,0);assert.equal(o.material.emissive.getHex(),0);}});
+  assert.equal(lenses,1,"street fixture geometry retained");
+ }
+ street.dispose();
+}
+const exScene=new T.Scene(),exAsset={root:new T.Group(),pickMeshes:[],rotorOccluders:[]};
+const exterior=refineExteriorDetails(exAsset,exScene,-.018);
+for(const dark of [true,false,true]){
+ exterior.setTheme(dark);
+ let lamps=0,lenses=0,deviceLights=0,spills=0;
+ exScene.traverse(o=>{
+  if(o instanceof T.SpotLight&&o.name==="Guide shade · inactive practical"){lamps++;assert.equal(o.intensity,0);assert.equal(o.visible,false);}
+  if(o instanceof T.Mesh&&o.material.name==="Guide shade · unlit diffuser"){lenses++;assert.equal(o.material.emissiveIntensity,0);assert.equal(o.material.emissive.getHex(),0);}
+  if(o instanceof T.PointLight){deviceLights++;assert(o.intensity>0,"cabinet practical remains active");}
+  if(o.name==="Cabinet or roof · retained spill")spills++;
+ });
+ assert.equal(lamps,2);assert.equal(lenses,2);assert.equal(deviceLights,2);assert.equal(spills,5,"only independent cabinet/roof pools remain");
+}
+exterior.dispose();
+courtyard.dispose();courtyard.dispose();
 assert.equal(scene.children.length,1,"dispose clears only courtyard");
 assert(originalBounds.equals(new T.Box3().setFromObject(room)));
 const g=new T.Group(),mat=new T.MeshStandardMaterial({name:"01 · satin aged birch",color:0x9f876f}),lit=new T.MeshStandardMaterial({name:"01 · satin aged birch",color:0xc0aaaa,emissive:0x111111}),glass=new T.MeshStandardMaterial({name:"01 · satin aged birch",color:0xf0eeee,transparent:true});
@@ -116,4 +155,4 @@ const base=mat.color.clone(),emission=lit.color.clone(),trans=glass.color.clone(
 apply(true);const warm=mat.color.clone();assert(!warm.equals(base));apply(true);assert(mat.color.equals(warm),"reapply is stable");
 assert(lit.color.equals(emission)&&glass.color.equals(trans),"emission and glass must stay unchanged");
 apply(false);assert(mat.color.equals(base),"day palette restored");
-console.log(JSON.stringify({objects,instances,triangles,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,floorSamples,floorCovered,stoneCovered,perimeterVisible,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+console.log(JSON.stringify({objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));

@@ -449,12 +449,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);leftStreetLamp?.setTheme(dark);
   // Sunset experiment: a neutral warm fill, soft apricot key, subtle
   // mauve rim. Day keeps its previous lighting and device parameters.
-  ambient.intensity=dark?1.13:1.25;ambient.color.setHex(dark?0xffeadf:0xedf3fa);ambient.groundColor.setHex(dark?0xb3a098:0xb7b9b5);
-  key.intensity=dark?1.89:1.7;key.color.setHex(dark?0xffd1ac:0xfffaf3);
+  ambient.intensity=dark?1.08:1.25;ambient.color.setHex(dark?0xffebdf:0xedf3fa);ambient.groundColor.setHex(dark?0xbba69e:0xb7b9b5);
+  key.intensity=dark?2.04:1.7;key.color.setHex(dark?0xffd9b7:0xfffaf3);
   rim.intensity=dark?.39:.28;rim.color.setHex(dark?0xc5c0d8:0xc4dcf0);
   groundMaterial.color.setHex(dark?0x65545c:0x2b3a45);groundMaterial.opacity=dark?.58:.83;shadowMaterial.opacity=dark?.30:.28;
   exterior?.setTheme(dark);courtyard?.setTheme(dark);applySunset?.(dark);
-  if(room){ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);}
+  if(room){
+   ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);
+   // Warm sunlight comes farther from the upper-left in sunset mode,
+   // giving real right/back shadows like the concept. Day keeps its pose.
+   const radius=size.length()*.65;key.target.position.copy(home);
+   key.position.copy(home).add(new T.Vector3(dark?-.92:-.65,dark?1.29:1.35,dark?.53:.75).multiplyScalar(radius));
+  }
   // Authored screen maps are self-lit in the night scene. Tune their
   // existing emission without postprocessing or extra light/shadow passes.
   // Shared display materials are deduplicated and day restores base exactly.
@@ -469,12 +475,12 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
-   light.intensity=base*(dark?4.2:.78);light.target.updateMatrixWorld();
+   light.intensity=base*(dark?4.55:.78);light.target.updateMatrixWorld();
   }
   // Interior warm white practical: RGB strips are restrained accents only.
   if(deskWash){const {light,dayColor,base,distance}=deskWash;
-   if(dark)light.color.setHex(0xffe3bd);else light.color.copy(dayColor);
-   light.intensity=base*(dark?4.30:.78);light.distance=dark?4.6:distance;
+   if(dark)light.color.setHex(0xffe6c3);else light.color.copy(dayColor);
+   light.intensity=base*(dark?4.65:.78);light.distance=dark?4.6:distance;
   }
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
@@ -638,7 +644,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   const deskAnchor=asset.root.getObjectByName("light_interior")?.getWorldPosition(new T.Vector3());
   const crtAnchor=asset.root.getObjectByName("screen_about")?.getWorldPosition(new T.Vector3());
   for(const fixture of asset.practicals){
-   // Replaced by the two shade-anchored practicals; no redundant global red light.
+   // The old guide and roof spots remain disabled; the guide shades are unlit.
    if(fixture.kind==="guide"||fixture.kind==="roof")continue;
    const light=fixture.target?new T.SpotLight(fixture.color,fixture.intensity,fixture.distance,.72,.72,2):new T.PointLight(fixture.color,fixture.intensity,fixture.distance,2);
    light.position.copy(fixture.position);light.castShadow=false;
@@ -704,7 +710,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   setTheme(currentTheme);
   Object.assign(view,position(home.clone().add(vectorFor(settledYaw,settledPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
-  const radius=size.length()*.65;key.target.position.copy(home);key.position.copy(home).add(new T.Vector3(-.65,1.35,.75).multiplyScalar(radius));rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
+  const radius=size.length()*.65;rim.position.copy(home).add(new T.Vector3(.8,1,-1).multiplyScalar(radius));
   Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*5});key.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;options.onLoadProgress?.({phase:"frame"});resize();request();
  }).catch(()=>{if(!disposed){dispose();onReady(false)}});
  function setInteractive(enabled:boolean){
