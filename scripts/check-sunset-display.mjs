@@ -36,5 +36,5 @@ for(const dark of [true,false,true]){
 let old=sphere.rotation.y;hologram.tick(500);assert.notEqual(sphere.rotation.y,old,"original rotation still runs");
 hologram.dispose();assert.equal(scene.children.length,0);
 const source=fs.readFileSync(new URL("../src/three/StoryScene.ts",import.meta.url),"utf8");
-for(const fragment of ['["screen_contact",.98]','["BinioStudioBrandLights",.64]','key.intensity=dark?2.04:1.7','ambient.intensity=dark?1.25:1.25','billboardWash.intensity=0;billboardWash.visible=false'])assert(source.includes(fragment));
-console.log(JSON.stringify({neonFactor:.24,billboardDisplayFactor:.98,brandFactor:.64,hologramSphereOpacity:.49,hologramRingOpacity:.56,dayRestored:true,colorAndGeometryUnchanged:true,animationStillActive:true,lightingUnchanged:true},null,2));
+for(const fragment of ['["screen_contact",.98]','["BinioStudioBrandLights",.64]','key.intensity=dark?2.24:1.7','ambient.intensity=dark?1.42:1.25','billboardWash.intensity=0;billboardWash.visible=false'])assert(source.includes(fragment));
+console.log(JSON.stringify({neonFactor:.24,billboardDisplayFactor:.98,brandFactor:.64,hologramSphereOpacity:.49,hologramRingOpacity:.56,dayRestored:true,colorAndGeometryUnchanged:true,animationStillActive:true,dayLightingUnchanged:true,sunsetLightLift:true},null,2));

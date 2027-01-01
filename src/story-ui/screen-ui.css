@@ -413,7 +413,10 @@
   radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.55)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.34)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
   radial-gradient(ellipse 26% 20% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.27)),rgba(231,183,153,calc(var(--sun-visibility,0)*.095)) 45%,transparent 100%),
   radial-gradient(ellipse 56% 44% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.112)),transparent 74%),
-  radial-gradient(ellipse 84% 80% at 14% 12%,rgba(217,171,144,.18),transparent 68%),linear-gradient(145deg,#92827e,#81747c);
+  /* Low-contrast plum field with broad coral reflected sunset. The
+     direction follows the same projected key as the existing sun cue. */
+  radial-gradient(ellipse 95% 105% at var(--sun-x,26%) var(--sun-y,13%),rgba(230,148,127,calc(.78*var(--sun-visibility,0))) 0%,rgba(194,115,115,calc(.49*var(--sun-visibility,0))) 40%,rgba(153,96,108,calc(.22*var(--sun-visibility,0))) 62%,transparent 90%),
+  linear-gradient(164deg,#4c3848 0%,#73505e 56%,#805761 100%);
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.

@@ -44,7 +44,7 @@ export function courtyardRimPositionAt(x:number,z:number){
 // (-.92, 1.29, .53). World-space, not camera-relative: the sunward air
 // remains on the correct side throughout orbit.
 const SUNWARD=new T.Vector2(-.92,.53).normalize();
-const SUNSET_AIR=0x9c857b,SUNSET_SUN=0xe4c49b,SUNSET_ROSE=0xc69c9e,SUNSET_SHADE=0x9b8ba4,DAY_AIR=0xbfc8d0;
+const SUNSET_AIR=0x98717b,SUNSET_SUN=0xc78b7c,SUNSET_ROSE=0xa66f79,SUNSET_SHADE=0x78556e,DAY_AIR=0xbfc8d0;
 export function courtyardAirAt(x:number,z:number,t:number,dark=true){
  if(!dark)return new T.Color(DAY_AIR);
  const dx=x-COURTYARD_CX,dz=z-COURTYARD_CZ;
@@ -57,7 +57,7 @@ export function courtyardAirAt(x:number,z:number,t:number,dark=true){
 // grass and its immediate exterior. Keep the plane's original alpha so
 // this does not thicken the mist or introduce another visible surface.
 export function courtyardGroundAirMix(t:number,dark=true){
- return dark?.88*T.MathUtils.smoothstep(t,.40,.82)*(1-T.MathUtils.smoothstep(t,1.0,2.15)):0;
+ return dark?.22*T.MathUtils.smoothstep(t,.62,.92)*(1-T.MathUtils.smoothstep(t,1.0,1.45)):0;
 }
 type Layer="underlay"|"stone"|"grout"|"grass"|"blade"|"soil"|"spill";
 export function courtyardHazeProfileAt(x:number,z:number,layer:Layer="grass"){
@@ -66,8 +66,8 @@ export function courtyardHazeProfileAt(x:number,z:number,layer:Layer="grass"){
  const n=.63*Math.sin(x*.48+z*.19)+.37*Math.cos(z*.71-x*.26);
  // The near grass has only a light atmospheric tint. It stays opaque
  // through most of its width; only the extreme terrain lip dissolves.
- const alpha=1-T.MathUtils.smoothstep(t,.64+.045*n,1);
- const colorMix=.04125*T.MathUtils.smoothstep(t,.10,.60+.035*n)+.18*T.MathUtils.smoothstep(t,.60+.035*n,1);
+ const alpha=1-T.MathUtils.smoothstep(t,.76+.035*n,1);
+ const colorMix=.0165*T.MathUtils.smoothstep(t,.22,.72+.035*n)+.072*T.MathUtils.smoothstep(t,.72+.035*n,1);
  return {alpha,colorMix,t};
 }
 export function courtyardHazeAt(x:number,z:number){return courtyardHazeProfileAt(x,z).alpha}
@@ -90,8 +90,8 @@ const glsl=`
   vec2 bounds=lo*hi*sin(${STEP})/(hi*sin((1.0-f)*${STEP})+lo*sin(f*${STEP}));
   float t=(length(q)-bounds.x)/max(.00001,bounds.y-bounds.x);
   float n=.63*sin(p.x*.48+p.y*.19)+.37*cos(p.y*.71-p.x*.26);
-  float alpha=1.0-smoothstep(.64+.045*n,1.0,t);
-  float colorMix=.04125*smoothstep(.10,.60+.035*n,t)+.18*smoothstep(.60+.035*n,1.0,t);
+  float alpha=1.0-smoothstep(.76+.035*n,1.0,t);
+  float colorMix=.0165*smoothstep(.22,.72+.035*n,t)+.072*smoothstep(.72+.035*n,1.0,t);
   return vec3(alpha,colorMix,t);
  }
  vec3 courtyardAtmosphere(vec2 p,float t){
@@ -105,7 +105,7 @@ export function createCourtyardHaze(){
  const air={value:new T.Color(SUNSET_AIR)},sunAir={value:new T.Color(SUNSET_SUN)},shadeAir={value:new T.Color(SUNSET_SHADE)},roseAir={value:new T.Color(SUNSET_ROSE)},sunset={value:1},sunDirection={value:SUNWARD},rimUniform={value:radii};
  function apply(material:T.MeshStandardMaterial|T.MeshBasicMaterial,layer:Layer){
   material.transparent=true;material.depthWrite=false;material.forceSinglePass=true;
-  material.customProgramCacheKey=()=>`courtyard-air-v10:${layer}`;
+  material.customProgramCacheKey=()=>`courtyard-air-v11:${layer}`;
   // Stone and grout are explicitly exempt, including tiny protruding
   // fragments outside the grout polygon. No tint/opacity shader at all.
   if(layer==="stone"||layer==="grout")return;
@@ -123,7 +123,7 @@ export function createCourtyardHaze(){
    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\n"+glsl).replace("#include <opaque_fragment>",`
     vec3 courtyardDepth=courtyardVisibility(vCourtyardXZ);
     ${layer==="underlay"?`
-     float rimAirMix=courtyardSunset*.88*smoothstep(.40,.82,courtyardDepth.z)*(1.0-smoothstep(1.0,2.15,courtyardDepth.z));
+     float rimAirMix=courtyardSunset*.22*smoothstep(.62,.92,courtyardDepth.z)*(1.0-smoothstep(1.0,1.45,courtyardDepth.z));
      outgoingLight=mix(outgoingLight,courtyardAtmosphere(vCourtyardXZ,courtyardDepth.z),rimAirMix);
     `:`
      float courtyardAlpha=courtyardDepth.x;

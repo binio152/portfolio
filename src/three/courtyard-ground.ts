@@ -343,5 +343,15 @@ export function createCourtyardGround(groundY:number) {
  haze.apply(bladesMat,"blade");const grassMesh=mesh("Courtyard · natural grass fringe",blades,bladesMat);grassMesh.renderOrder=-.30;
  grassMesh.userData.growth=grassStats;
  let disposed=false;
- return {root,pavers,cells,stoneMaps,haze,dispose(){if(disposed)return;disposed=true;root.removeFromParent();root.clear();resources.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());stoneMaps.albedo.dispose();stoneMaps.micro.dispose();grassMap.dispose()}};
+ // Color-only linear gains: preserve the seeded terrain geometry, maps
+ // and all per-vertex variation. Day restores the original white tint.
+ function setTheme(dark:boolean){
+  haze.setTheme(dark);
+  paverMat.color.setRGB(...(dark?[1.16,1.08,1.13]:[1,1,1]) as [number,number,number]);
+  groutMat.color.setRGB(...(dark?[1.11,1.06,1.09]:[1,1,1]) as [number,number,number]);
+  turfMat.color.setRGB(...(dark?[1.24,1.12,.99]:[1,1,1]) as [number,number,number]);
+  bladesMat.color.setRGB(...(dark?[1.22,1.11,.99]:[1,1,1]) as [number,number,number]);
+  soilMat.color.setRGB(...(dark?[1.16,1.08,1.06]:[1,1,1]) as [number,number,number]);
+ }
+ return {root,pavers,cells,stoneMaps,haze,setTheme,dispose(){if(disposed)return;disposed=true;root.removeFromParent();root.clear();resources.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());stoneMaps.albedo.dispose();stoneMaps.micro.dispose();grassMap.dispose()}};
 }

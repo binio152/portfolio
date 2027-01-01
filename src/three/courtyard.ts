@@ -299,7 +299,7 @@ export function createCourtyard(scene:T.Scene,groundY:number,audit=false) {
  return {
   root,
   applyGroundAir(material:T.MeshBasicMaterial){ground.haze.apply(material,"underlay")},
-  setTheme(dark:boolean){ground.haze.setTheme(dark);glass.emissiveIntensity=dark?.75:.43;glow.opacity=dark?.11:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
+  setTheme(dark:boolean){ground.setTheme(dark);glass.emissiveIntensity=dark?.75:.43;glow.opacity=dark?.11:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
   dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();glowMap.dispose();contactMap.dispose();oakMaps.albedo.dispose();oakMaps.micro.dispose();leafMap.dispose()},
  };
 }
