@@ -12,7 +12,24 @@ export const COURTYARD_FLOOR=0.068;
 // Paver footprint keeps human-scale slabs and no perfectly regular band. Low
 // frequency variation sets the contour, small scallops suggest uneven soil.
 const radius=courtyardLandRadius;
-function innerRatio(a:number){return .899+.033*Math.sin(a+.78)+.029*Math.cos(3*a+.2)+.015*Math.sin(7*a+1.3)+.007*Math.cos(11*a-.6)}
+// A few unequal inward meadow tongues, chosen away from actual machine,
+// guide and door approach corridors. All other rim sections keep V61.
+const meadowTongues=[
+ {a:.71,w:.105,d:.100,vigor:.86},{a:1.68,w:.052,d:.083,vigor:.51},
+ {a:2.86,w:.085,d:.070,vigor:.94},{a:5.47,w:.11,d:.080,vigor:.75},
+] as const;
+function baseInnerRatio(a:number){return .899+.033*Math.sin(a+.78)+.029*Math.cos(3*a+.2)+.015*Math.sin(7*a+1.3)+.007*Math.cos(11*a-.6)}
+function tongueDepth(a:number){
+ let depth=0;
+ for(const p of meadowTongues){
+  const delta=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a))/p.w;
+  if(Math.abs(delta)>2.4)continue;
+  const irregular=.78+.22*Math.cos(delta*1.6)+.075*Math.sin(delta*4.2+p.a*3);
+  depth=Math.max(depth,p.d*Math.exp(-.5*delta*delta)*irregular);
+ }
+ return depth;
+}
+function innerRatio(a:number){return baseInnerRatio(a)-tongueDepth(a)}
 function boundary(a:number,ratio:number){
  const inner=innerRatio(a);
  const k=ratio<=.923?ratio/.923*inner:ratio<=1?T.MathUtils.lerp(inner,1,(ratio-.923)/.077):ratio;
@@ -29,6 +46,10 @@ function landRim(a:number):P{return rim(a,1)}
 const land=Array.from({length:SEG},(_,i)=>landRim(i/SEG*TAU));
 export const courtyardPerimeter=()=>land.map(p=>({...p}));
 export const courtyardPavedPerimeter=()=>inner.map(p=>({...p}));
+export const courtyardPreviousPavedPerimeter=()=>Array.from({length:SEG},(_,i)=>{
+ const a=i/SEG*TAU,r=radius(a)*baseInnerRatio(a);
+ return{x:CX+Math.cos(a)*XR*r,z:CZ+Math.sin(a)*ZR*r};
+});
 function between(a:number,t:number):P{
  const p=rim(a,.923),q=landRim(a);
  return {x:T.MathUtils.lerp(p.x,q.x,t),z:T.MathUtils.lerp(p.z,q.z,t)};
@@ -126,6 +147,7 @@ export function createCourtyardGround(groundY:number) {
  // Stronger, asymmetric foreground growth, with a deliberately thin
  // bare interval near the opposite side.
  patches.push({a:.86,t:.31,wa:.16,wt:.22,vigor:.95,density:.97},{a:2.57,t:.52,wa:.11,wt:.19,vigor:.83,density:.89});
+ for(const p of meadowTongues)patches.push({a:p.a,t:.20,wa:p.w*.70,wt:.17,vigor:p.vigor,density:.94});
  const growth=(a:number,t:number)=>{
   let n=0;
   for(const p of patches){
@@ -200,7 +222,7 @@ export function createCourtyardGround(groundY:number) {
  const sites=stoneSites(random);
  const stones=buffer(),palette=[0xbba28e,0xaea095,0xb58e82,0xa3978d,0xb7aa9e,0xa88d80,0xb4a292].map(c=>new T.Color(c));
  const areas:number[]=[],colorSamples:number[]=[];
- let cells=0,rimChips=0,rimFragments=0;
+ let cells=0,rimChips=0,rimFragments=0;const seamSeeds:P[]=[];
  const yy=groundY+COURTYARD_FLOOR;
  for(const a of sites){
   let poly=inner;
@@ -222,6 +244,10 @@ export function createCourtyardGround(groundY:number) {
    });
   }
   const area=polygonArea(poly);if(area<.009)continue;
+  for(const v of poly){
+   const a=Math.atan2((v.z-CZ)/ZR,(v.x-CX)/XR);
+   if(tongueDepth(a)>.022&&courtyardInside(v.x,v.z,.923)&&!courtyardInside(v.x,v.z,.885))seamSeeds.push(v);
+  }
   const p=poly.reduce((s,v)=>({x:s.x+v.x/poly.length,z:s.z+v.z/poly.length}),{x:0,z:0});
   const rad=poly.reduce((s,v)=>s+Math.hypot(v.x-p.x,v.z-p.z)/poly.length,0);
   if(rad<.034)continue;
@@ -262,10 +288,10 @@ export function createCourtyardGround(groundY:number) {
  // varying numbers of tufts; growth bends and blade height are correlated
  // within each tuft, rather than giving the rim a machine-like comb.
  const blades=buffer(),leafColors=[0x576c38,0x6e813c,0x7d924a,0x8c9654,0xa2a05e,0xb1a66b].map(c=>new T.Color(c));
- const grassStats={tufts:0,blades:0,encroaching:0,heights:[] as number[],sectorBlades:Array<number>(24).fill(0),sectorTufts:Array<number>(24).fill(0)};
- function blade(p:P,height:number,width:number,angle:number,lean:number,c:T.Color,t:number){
+ const grassStats={tufts:0,blades:0,encroaching:0,jointTufts:0,jointBlades:0,jointRoots:[] as P[],heights:[] as number[],sectorBlades:Array<number>(24).fill(0),sectorTufts:Array<number>(24).fill(0)};
+ function blade(p:P,height:number,width:number,angle:number,lean:number,c:T.Color,t:number,joint=false){
   const dx=Math.cos(angle),dz=Math.sin(angle);
-  const start=groundY+(t<0?COURTYARD_FLOOR:.047);
+  const start=groundY+(joint?.061:t<0?COURTYARD_FLOOR:.047);
   // Curved and drooping lamina, not rigid vertical needles.
   const at=(offset:number,w:number)=>({x:p.x+dx*height*lean*offset+dz*w,z:p.z+dz*height*lean*offset-dx*w});
   const tip=at(1,0),left=at(0,width),right=at(0,-width);
@@ -276,7 +302,7 @@ export function createCourtyardGround(groundY:number) {
   add(blades,l1,start+height*.54,c);add(blades,r1,start+height*.54,c);add(blades,r2,start+height*.91,mid);
   add(blades,l1,start+height*.54,c);add(blades,r2,start+height*.91,mid);add(blades,l2,start+height*.91,mid);
   add(blades,l2,start+height*.91,mid);add(blades,r2,start+height*.91,mid);add(blades,tip,start+height*.85,edge);
-  grassStats.blades++;grassStats.heights.push(height);if(t<0)grassStats.encroaching++;
+  grassStats.blades++;grassStats.heights.push(height);if(t<0)grassStats.encroaching++;if(joint){grassStats.jointBlades++;grassStats.jointRoots.push({...p})}
  }
  for(const p of patches){
   const count=Math.round((5+plantRandom()*14)*p.density);
@@ -306,6 +332,27 @@ export function createCourtyardGround(groundY:number) {
     blade(pos,h,w,turn*.75+wind,.75+plantRandom()*.95,c,onStone?-.01:t);
     grassStats.sectorBlades[s]++;
    }
+  }
+ }
+ // Tiny seam growth only inside real, exposed mortar gaps next to a
+ // tongue. Verify the geometry directly; no sprouts on top of intact slabs.
+ const seamRay=new T.Raycaster(),down=new T.Vector3(0,-1,0),used:P[]=[];
+ function openJoint(p:P){
+  const hits:T.Intersection[]=[];
+  seamRay.set(new T.Vector3(p.x,groundY+1,p.z),down);
+  T.Mesh.prototype.raycast.call(pavers,seamRay,hits);
+  return hits.length===0;
+ }
+ for(const seed of seamSeeds){
+  if(grassStats.jointTufts>=26)break;
+  if(used.some(p=>Math.hypot(seed.x-p.x,seed.z-p.z)<.38)||plantRandom()>.45||!openJoint(seed))continue;
+  used.push(seed);grassStats.jointTufts++;
+  const a=Math.atan2((seed.z-CZ)/ZR,(seed.x-CX)/XR),sector=Math.floor((((a%TAU)+TAU)%TAU)/TAU*24);
+  for(let i=0;i<3+Math.floor(plantRandom()*3);i++){
+   const turn=plantRandom()*TAU,off=.008*plantRandom(),p={x:seed.x+Math.cos(turn)*off,z:seed.z+Math.sin(turn)*off};
+   if(!openJoint(p))continue;
+   blade(p,.025+plantRandom()*.049,.0035+plantRandom()*.0035,turn,1+plantRandom()*.8,leafColors[1+Math.floor(plantRandom()*3)],-.01,true);
+   grassStats.sectorBlades[sector]++;
   }
  }
  const bladesMat=new T.MeshStandardMaterial({name:"Courtyard · clustered wild grass",vertexColors:true,roughness:1,side:T.DoubleSide});

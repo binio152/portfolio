@@ -405,7 +405,14 @@
 
 /* Experimental sunset stage; the authored camera and device overlays are untouched. */
 .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
- background:radial-gradient(ellipse 84% 80% at 14% 12%,rgba(217,171,144,.36),transparent 68%),linear-gradient(145deg,#92827e,#81747c);
+ /* Distant diffuse peach light and only a very small feathered rim
+  * beyond the top corner. The physical scene lighting remains unchanged. */
+ --sun-edge-radius:clamp(24px,3.3vw,58px);
+ background:
+  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.34)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.19)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
+  radial-gradient(ellipse 31% 24% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.27)),rgba(231,183,153,calc(var(--sun-visibility,0)*.11)) 45%,transparent 100%),
+  radial-gradient(ellipse 72% 56% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.17)),transparent 74%),
+  radial-gradient(ellipse 84% 80% at 14% 12%,rgba(217,171,144,.18),transparent 68%),linear-gradient(145deg,#92827e,#81747c);
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.

@@ -7,6 +7,7 @@ import {createStreetLamp} from "./StreetLamp";
 import {refineInteriorMaterials} from "./interior-materials";
 import {refineExteriorDetails} from "./exterior-details";
 import {createCourtyard} from "./courtyard";
+import {sunsetSkyDirection} from "./sunset-sky";
 import {refineSunsetReceiver} from "./sunset-receiver";
 import {sunsetFinishes,sunsetDeviceShells} from "./sunset-materials";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
@@ -57,6 +58,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  for(const surface of [ground,contactShadow]){surface.rotation.x=-Math.PI/2;surface.visible=false;scene.add(surface)}
  ground.renderOrder=-2;contactShadow.renderOrder=-1;contactShadow.receiveShadow=true;
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),controller=new AbortController();
+ const skyViewport=canvas.parentElement;let skySignature="";
  const practicalLights:{light:T.PointLight|T.SpotLight;base:number}[]=[];let currentTheme:Theme="light";
  const screenEmissions=new Map<T.MeshStandardMaterial,{base:number;night:number}>();
  let deskWash:{light:T.SpotLight;dayColor:T.Color;base:number;distance:number}|undefined;
@@ -261,6 +263,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    Math.max(framing.width/2,framing.height*aspect/2)*1.10/framing.zoom):0;
   const half=framing?Math.exp(T.MathUtils.lerp(Math.log(framing.startHalf),Math.log(framedEnd),framing.progress)):fitHalf/view.zoom;
   Object.assign(camera,{left:-half,right:half,top:half/aspect,bottom:-half/aspect});camera.updateProjectionMatrix();
+  // Give the actual sunlight a discreet position in the sky behind the
+  // canvas. Quantise updates so idle animation frames do not touch DOM.
+  if(skyViewport&&currentTheme==="dark"){
+   const sun=sunsetSkyDirection(camera,world.copy(key.position).sub(home),view.fit);
+   const x=sun.x.toFixed(1),y=sun.y.toFixed(1),a=sun.visibility.toFixed(2),edgeX=sun.edgeX.toFixed(1),edgeA=sun.edgeVisibility.toFixed(2),signature=[x,y,a,edgeX,edgeA].join(",");
+   if(signature!==skySignature){
+    skySignature=signature;
+    skyViewport.style.setProperty("--sun-x",x+"%");skyViewport.style.setProperty("--sun-y",y+"%");
+    skyViewport.style.setProperty("--sun-visibility",a);
+    skyViewport.style.setProperty("--sun-edge-x",edgeX+"%");skyViewport.style.setProperty("--sun-edge-visibility",edgeA);
+   }
+  }
   if(projectionDirty&&!introAt&&!tween&&!zooming()&&!orbiting()&&!drag&&!touching())updateEffects();
   updateSpin();renderer.render(scene,camera);
   if(quality&&moving&&quality.observe(now,performance.now()-now)){qualityDirty=true;request(false)}
@@ -621,7 +635,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();courtyard?.dispose();exterior?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;for(const key of ["--sun-x","--sun-y","--sun-visibility","--sun-edge-x","--sun-edge-visibility"])skyViewport?.style.removeProperty(key);clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();courtyard?.dispose();exterior?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  // Keep a finite 15s inactivity timeout, but do not abort a slow transfer
  // that is actively receiving bytes. The absolute asset budget stays 55s.
  const loadStarted=performance.now();let lastLoaded=0;

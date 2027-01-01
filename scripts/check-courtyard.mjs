@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as T from "three";
 import {createCourtyard} from "../src/three/courtyard.ts";
+import {sunsetSkyDirection} from "../src/three/sunset-sky.ts";
 import {refineSunsetReceiver} from "../src/three/sunset-receiver.ts";
 import {sunsetFinishes,sunsetDeviceShells} from "../src/three/sunset-materials.ts";
 import {courtyardHazeAt} from "../src/three/courtyard-haze.ts";
-import {courtyardInside,courtyardPerimeter,courtyardPavedPerimeter} from "../src/three/courtyard-ground.ts";
+import {courtyardInside,courtyardPerimeter,courtyardPavedPerimeter,courtyardPreviousPavedPerimeter} from "../src/three/courtyard-ground.ts";
 import {createStreetLamp} from "../src/three/StreetLamp.ts";
 import {refineExteriorDetails} from "../src/three/exterior-details.ts";
 const v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -175,7 +176,28 @@ for(let i=0;i<turfColor.count;i++)if(turfColor.getW(i)>.95)grassPigments.add([tu
 assert(grassPigments.size>50,"asymmetric grass/soil pigmentation");
 const polyArea=points=>Math.abs(points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p.x*q.z-q.x*p.z},0))/2;
 const pavedRatio=polyArea(courtyardPavedPerimeter())/polyArea(perimeter);
-assert(pavedRatio>=.75&&pavedRatio<=.85,"flagstones occupy 75–85% of land, turf only the perimeter");
+assert(pavedRatio>=.75&&pavedRatio<=.81,"majority irregular flagstone with localized grass tongues");
+const oldPaved= courtyardPreviousPavedPerimeter(),newPaved=courtyardPavedPerimeter();
+const newGrassArea=polyArea(oldPaved)-polyArea(newPaved);
+assert(newGrassArea>5&&newGrassArea<18,"clear but modest added vegetation near original rim");
+function insidePoly(x,z,poly){
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const a=poly[i],b=poly[j];
+  if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)inside=!inside;
+ }
+ return inside;
+}
+const withinCorridor=(x,z)=>corridors.some(([,x0,x1,z0,z1])=>x>x0&&x<x1&&z>z0&&z<z1);
+let tongueSamples=0,tongueHits=0,tongueCorridorHits=0,visibleTongueSamples=0;
+for(let z=-13;z<13;z+=.13)for(let x=-16;x<16;x+=.13){
+ if(!insidePoly(x,z,oldPaved)||insidePoly(x,z,newPaved))continue;
+ tongueSamples++;vertical.set(v(x,2,z),v(0,-1,0));const hits=[];
+ T.Mesh.prototype.raycast.call(turf,vertical,hits);
+ if(hits.length){tongueHits++;if(withinCorridor(x,z))tongueCorridorHits++;if(courtyardHazeAt(x,z)>.85)visibleTongueSamples++;}
+}
+assert(tongueSamples>250&&tongueHits/tongueSamples>.97&&visibleTongueSamples>80,"new grass tongues physically visible on actual clear paving boundary");
+assert.equal(tongueCorridorHits,0,"new turf does not intrude into guide or device access lanes");
 let grassInteriorHits=0,grassRimHits=0,grassRimSamples=0;
 for(let z=-13;z<13;z+=.5)for(let x=-21;x<21;x+=.5){
  if(!courtyardInside(x,z,1))continue;
@@ -193,21 +215,28 @@ const bladeDensityRatio=Math.max(...grass.sectorBlades)/Math.max(1,Math.min(...g
 assert(heightP90/heightP10>3,"several clearly distinguishable grass heights");
 assert(grass.tufts>100&&grass.blades>650&&grass.blades<2100,"bounded but rich clustered growth");
 assert(grass.sectorBlades.some(n=>n<=5)&&bladeDensityRatio>8,"natural bare gaps and variable dense areas");
-assert(grass.encroaching<grass.blades*.08,"only slight blade overlap at paved edge");
+assert(grass.jointTufts>=5&&grass.jointTufts<=26&&grass.jointBlades>=15,"sparse real joint growth, not a second lawn");
+assert(grass.encroaching<grass.blades*.12,"edge and joint growth stays restrained");
+for(const p of grass.jointRoots){
+ assert(!withinCorridor(p.x,p.z),"joint growth away from approach lanes");
+ vertical.set(v(p.x,2,p.z),v(0,-1,0));const hits=[];
+ T.Mesh.prototype.raycast.call(stones,vertical,hits);
+ assert.equal(hits.length,0,"every creep root is in actual mortar, not on top of stone");
+}
 const verts=meadow.geometry.attributes.position;
 // Every curved blade consists of 15 vertices. First two form its root crosspiece.
 for(let i=0;i<verts.count;i+=15){
  const x=(verts.getX(i)+verts.getX(i+1))*.5,z=(verts.getZ(i)+verts.getZ(i+1))*.5;
- assert(!courtyardInside(x,z,.920),"no grass blades rooted deep inside the paving");
+ assert(!courtyardInside(x,z,.920)||grass.jointRoots.some(p=>Math.hypot(x-p.x,z-p.z)<.0001),"only verified seam sprouts rooted within paving");
 }
 
 
 let hazeChecks=0,maxEdgeAlpha=0,minCenterAlpha=1;
 for(const p of perimeter){
  let prev=1;
- for(const ratio of [0,.4,.6,.78,.85,.9,.95,.98,1]){
+ for(const ratio of [0,.4,.6,.83,.86,.9,.95,.98,1]){
   const x=-.55+(p.x+.55)*ratio,z=.36+(p.z-.36)*ratio,a=courtyardHazeAt(x,z);
-  assert(a<=prev+1e-8);if(ratio<=.78)minCenterAlpha=Math.min(minCenterAlpha,a);if(ratio===1)maxEdgeAlpha=Math.max(maxEdgeAlpha,a);
+  assert(a<=prev+1e-8);if(ratio<=.83)minCenterAlpha=Math.min(minCenterAlpha,a);if(ratio===1)maxEdgeAlpha=Math.max(maxEdgeAlpha,a);
   prev=a;hazeChecks++;
  }
 }
@@ -321,4 +350,18 @@ assert(feedMesh.geometry.type==="CapsuleGeometry"&&feedMesh.children.length===1)
 assert(feedMesh.material.emissive.getHex()===0&&feedMesh.children[0].material.emissiveIntensity>0);
 assert(feedMesh.parent===oldParent&&dishMesh.geometry===oldDish&&supportMesh.geometry===oldSupport);
 assert.equal(refineSunsetReceiver(receiverRoot),false,"replacement idempotently guarded");
-console.log(JSON.stringify({receiverFeedPrecisionCheck:true,hazeChecks,hazeShaderChecks,maxEdgeAlpha,minCenterAlpha,minimumDecorOpacity:decoVisibility[0],medianDecorOpacity:decoVisibility[Math.floor(decoVisibility.length*.5)],soilDepth:underground.max.y-underground.min.y,soilThicknessPixelsAt6deg:thicknessPixels,pavedRatio,grassInteriorHits,grassRimHits,grassRimSamples,grassTufts:grass.tufts,grassBlades:grass.blades,grassHeightP10:heightP10,grassHeightP90:heightP90,bladeDensityRatio,grassSectorBlades:grass.sectorBlades,encroachingBlades:grass.encroaching,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,rimChips:stones.userData.rimChips,rimFragments:stones.userData.rimFragments,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndScreenSelfEmissionOn:true,cabinetCastLightOffInSunset:true,interiorPracticalOffInSunset:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+// Sky cue tracks the same key-light world direction, and disappears
+// from the focused interface. It never adds a Three scene light/mesh.
+const skyCamera=new T.OrthographicCamera(-10,10,6,-6,.1,100);
+const skyKey=v(-.92,1.29,.53);
+skyCamera.position.copy(v(Math.sin(settledYaw)*Math.cos(settledPitch),Math.sin(settledPitch),Math.cos(settledYaw)*Math.cos(settledPitch)).multiplyScalar(20));skyCamera.lookAt(v(0,0,0));skyCamera.updateMatrixWorld();
+const skyFront=sunsetSkyDirection(skyCamera,skyKey,0);
+skyCamera.position.x*=-1;skyCamera.position.z*=-1;skyCamera.lookAt(v(0,0,0));skyCamera.updateMatrixWorld();
+const skyBack=sunsetSkyDirection(skyCamera,skyKey,0);
+assert(skyFront.x<50&&skyBack.x>50&&skyFront.y<24&&skyBack.y<24);
+assert.equal(sunsetSkyDirection(skyCamera,skyKey,1).visibility,0);
+assert(skyFront.edgeX<0&&skyBack.edgeX>100&&skyFront.edgeVisibility>.9&&skyBack.edgeVisibility>.9,"only partial sky arc beyond respective corner");
+assert.equal(sunsetSkyDirection(skyCamera,skyKey,1).edgeVisibility,0);
+assert(sceneSource.includes("sunsetSkyDirection(camera,world.copy(key.position).sub(home),view.fit)"),"sky cue follows the actual unchanged key");
+assert(sceneSource.includes("ambient.intensity=dark?1.25:1.25")&&sceneSource.includes("key.intensity=dark?2.04:1.7")&&sceneSource.includes("rim.intensity=dark?.39:.28"),"V61 brightness unchanged");
+console.log(JSON.stringify({skyDirectionFront:skyFront,skyDirectionBack:skyBack,receiverFeedPrecisionCheck:true,hazeChecks,hazeShaderChecks,maxEdgeAlpha,minCenterAlpha,minimumDecorOpacity:decoVisibility[0],medianDecorOpacity:decoVisibility[Math.floor(decoVisibility.length*.5)],soilDepth:underground.max.y-underground.min.y,soilThicknessPixelsAt6deg:thicknessPixels,pavedRatio,newGrassArea,tongueSamples,tongueHits,visibleTongueSamples,tongueCorridorHits,jointTufts:grass.jointTufts,jointBlades:grass.jointBlades,grassInteriorHits,grassRimHits,grassRimSamples,grassTufts:grass.tufts,grassBlades:grass.blades,grassHeightP10:heightP10,grassHeightP90:heightP90,bladeDensityRatio,grassSectorBlades:grass.sectorBlades,encroachingBlades:grass.encroaching,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,rimChips:stones.userData.rimChips,rimFragments:stones.userData.rimFragments,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndScreenSelfEmissionOn:true,cabinetCastLightOffInSunset:true,interiorPracticalOffInSunset:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));

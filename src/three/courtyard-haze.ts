@@ -7,7 +7,7 @@ export function courtyardHazeAt(x:number,z:number){
  const dx=(x-COURTYARD_CX)/COURTYARD_XR,dz=(z-COURTYARD_CZ)/COURTYARD_ZR;
  const r=Math.hypot(dx,dz)/courtyardLandRadius(Math.atan2(dz,dx));
  const n=.63*Math.sin(x*.48+z*.19)+.37*Math.cos(z*.71-x*.26);
- return 1-T.MathUtils.smoothstep(r,.815+.012*n,.992+.008*n);
+ return 1-T.MathUtils.smoothstep(r,.845+.009*n,.992+.008*n);
 }
 type Layer="stone"|"grout"|"grass"|"blade"|"soil"|"spill";
 const glsl=`
@@ -19,7 +19,7 @@ const glsl=`
   float rad=1.0+.049*sin(a+.59)+.048*cos(2.0*a+.68)+.056*sin(3.0*a-.83)+.026*cos(5.0*a+.34)+.010*sin(11.0*a+1.0);
   float r=length(q)/rad;
   float n=.63*sin(p.x*.48+p.y*.19)+.37*cos(p.y*.71-p.x*.26);
-  return 1.0-smoothstep(.815+.012*n,.992+.008*n,r);
+  return 1.0-smoothstep(.845+.009*n,.992+.008*n,r);
  }
 `;
 // World-space fade begins after objects, then blends toward the existing

@@ -63,11 +63,13 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  type Item={m:T.Matrix4;color?:T.Color};
  type Batch={g:T.BufferGeometry;mat:T.Material;items:Item[];receive:boolean};
  const batches=new Map<string,Batch>();
+ let decorPose:T.Matrix4|undefined;
  const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
  function item(g:T.BufferGeometry,mat:T.Material,p:T.Vector3,s:T.Vector3,q=new T.Quaternion(),color?:number,receive=true) {
   const id=g.uuid+mat.uuid+receive;let b=batches.get(id);
   if(!b){b={g,mat,items:[],receive};batches.set(id,b)}
-  b.items.push({m:new T.Matrix4().compose(p,q,s),color:color===undefined?undefined:new T.Color(color)});
+  const matrix=new T.Matrix4().compose(p,q,s);if(decorPose)matrix.premultiply(decorPose);
+  b.items.push({m:matrix,color:color===undefined?undefined:new T.Color(color)});
  }
  const at=(mat:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,color?:number)=>
   item(box,mat,v(x,groundY+y,z),v(w,h,d),undefined,color);
@@ -143,16 +145,23 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
 
  // A broadside bench facing the original overview camera, not hidden
  // edge-on by the angle of the right wall. It stays outside click corridors.
- const bx=-7.9,bz=-3.65;
+ const bx=-7.47,bz=-3.55,benchYaw=.26;
+ const rotateAround=(x:number,z:number,yaw:number)=>new T.Matrix4().makeTranslation(x,0,z).multiply(new T.Matrix4().makeRotationY(yaw)).multiply(new T.Matrix4().makeTranslation(-x,0,-z));
+ const rotateGround=(x:number,z:number,cx:number,cz:number,yaw:number)=>{
+  const p=v(x,0,z).applyMatrix4(rotateAround(cx,cz,yaw));return [p.x,p.z] as const;
+ };
+ decorPose=rotateAround(bx,bz,benchYaw);
  for(let i=0;i<4;i++)at(oak,bx,.47,bz-.22+i*.14,1.88,.068,.128,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
  for(let i=0;i<3;i++)at(oak,bx,.57+i*.10,bz-.29,1.88,.085,.068,choose([0xb88e66,0xaa805a,0xb68b64]));
  for(const x of [bx-.73,bx+.73]){
   for(const z of [bz-.22,bz+.22])at(steel,x,.263,z,.08,.40,.08);
   at(steel,x,.65,bz-.32,.075,.42,.075);at(steel,x,.43,bz,.075,.067,.58);
  }
+ decorPose=undefined;
  // A slim parked city bicycle, viewed broadside from the street. No ride
  // mechanics, user actions, animated wheels or added collision.
- const cx=-3.45,cz=-6.28, wheelR=.39, wheelY=groundY+.46;
+ const cx=-8.94,cz=-3.95,bikeYaw=Math.PI*.47,wheelR=.39,wheelY=groundY+.46;
+ decorPose=rotateAround(cx,cz,bikeYaw);
  const wheelQ=new T.Quaternion();
  const back=v(cx-.65,wheelY,cz),front=v(cx+.65,wheelY,cz);
  for(const centre of [back,front]){
@@ -172,6 +181,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  rod(steel,crank,crank.clone().add(v(.08,-.10,.12)),.013);
  at(rubber,cx+.04,.34,cz+.13,.12,.029,.10);
  rod(steel,crank,p(.071,-.17,.16),.013); // kickstand
+ decorPose=undefined;
 
  // The wider land has three asymmetrical, low natural rest pockets.
  // No extra tall props or interaction objects. Curated concentrations,
@@ -251,14 +261,14 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   matrices.push(new T.Matrix4().compose(v(x,groundY+height+.002,z),q,v(w,d,1)));
  }
  for(const [x,z] of lampPositions){pool(glow,x,z,1.65,1.65);pool(contact,x,z,.35,.35);}
- for(const [x,z,w,d] of [[bx,bz,2.1,.95],[cx,cz,2.1,.62],[lowPlanter.x,lowPlanter.z,2.35,1.08],[tallPlanter.x,tallPlanter.z,2.25,1.1]]){
-  pool(contact,x,z,w,d);
-  pool(longShadow,x+.35,z-.39,w*1.24,d*1.46,.64);
+ for(const [x,z,w,d,yaw] of [[bx,bz,2.1,.95,benchYaw],[cx,cz,2.1,.62,bikeYaw],[lowPlanter.x,lowPlanter.z,2.35,1.08,0],[tallPlanter.x,tallPlanter.z,2.25,1.1,0]]){
+  pool(contact,x,z,w,d,yaw);
+  pool(longShadow,x+.35,z-.39,w*1.24,d*1.46,.64+yaw);
  }
  // Tighter shadows directly under the four bench legs and tyre contacts
  // keep the existing furniture from looking like floating primitives.
- for(const x of [bx-.73,bx+.73])for(const z of [bz-.22,bz+.22])pool(contact,x,z,.24,.24);
- for(const x of [cx-.65,cx+.65])pool(contact,x,cz,.31,.19);
+ for(const x of [bx-.73,bx+.73])for(const z of [bz-.22,bz+.22]){const [px,pz]=rotateGround(x,z,bx,bz,benchYaw);pool(contact,px,pz,.24,.24);}
+ for(const x of [cx-.65,cx+.65]){const [px,pz]=rotateGround(x,cz,cx,cz,bikeYaw);pool(contact,px,pz,.31,.19,bikeYaw);}
  for(const [x,z,r] of pots)pool(contact,x,z,r*3,r*3);
  // A slightly broader, soft shadow under each garden bed and low
  // oak seat grounds them on the grass plane instead of the paving height.
