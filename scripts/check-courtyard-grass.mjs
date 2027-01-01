@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import * as T from "three";
+import {COURTYARD_CX as CX,COURTYARD_CZ as CZ,COURTYARD_XR as XR,COURTYARD_ZR as ZR} from "../src/three/courtyard-haze.ts";
 import {createCourtyardGround,courtyardInside} from "../src/three/courtyard-ground.ts";
 const ground=createCourtyardGround(0),root=ground.root;
 const grass=root.getObjectByName("Courtyard · natural grass fringe"),turf=root.getObjectByName("Courtyard · asymmetric grass perimeter"),stone=ground.pavers;
 const s=grass.userData.growth,h=s.heights.slice().sort((a,b)=>a-b),soil=turf.userData.exposedSoil;
 const sparse=s.sectorBlades.filter(n=>n<=5).length,dense=s.sectorBlades.filter(n=>n>=100).length;
 const bareRatio=soil.filter(n=>n>.9).length/soil.length,lushRatio=soil.filter(n=>n<.25).length/soil.length;
-assert(sparse>=6&&dense>=5,"distinct dense colonies and genuinely sparse stretches");
-assert(bareRatio>.30&&bareRatio<.60&&lushRatio>.06,"bare earth alternates with substantial growth");
+assert(sparse<=4&&dense>=5,"low bridges join distinct dense colonies");
+assert(bareRatio>.08&&bareRatio<.20&&lushRatio>.25,"small earth openings alternate with soft connected meadow");
+const ribbon=Array(72).fill(1),turfPos=turf.geometry.attributes.position;
+for(let i=0;i<turfPos.count;i++){
+ const a=Math.atan2((turfPos.getZ(i)-CZ)/ZR,(turfPos.getX(i)-CX)/XR),s=((Math.round(a/(Math.PI*2)*72)%72)+72)%72;
+ ribbon[s]=Math.min(ribbon[s],soil[i]);
+}
+assert(ribbon.every(x=>x<.4),"each angular section has a low turf connector");
+const maxConnectorSoil=Math.max(...ribbon);
 assert(s.blades<1560&&s.blades>=650,"reallocate existing grass budget, do not increase");
 assert(h[Math.floor(h.length*.9)]/h[Math.floor(h.length*.1)]>3);
 assert(s.encroaching<s.blades*.12&&s.jointRoots.length>=15);
@@ -27,9 +35,16 @@ for(let i=0;i<pos.count;i+=15){
  rootChecks++;
 }
 const digest=createHash("sha256");
-for(const name of ["Courtyard · shallow underground profile","Courtyard · connected grout bed","Courtyard · contiguous irregular flagstones","Courtyard · asymmetric grass perimeter"]){
+for(const name of ["Courtyard · shallow underground profile","Courtyard · connected grout bed","Courtyard · asymmetric grass perimeter"]){
  const g=root.getObjectByName(name).geometry;
  digest.update(Buffer.from(g.attributes.position.array.buffer));
 }
-console.log(JSON.stringify({sparse,dense,bareRatio,lushRatio,blades:s.blades,tufts:s.tufts,sectorBlades:s.sectorBlades,jointRoots:s.jointRoots.length,rootChecks,unchangedGroundPositionHash:digest.digest("hex"),heightP10:h[Math.floor(h.length*.1)],heightP90:h[Math.floor(h.length*.9)]},null,2));
+const groundHash=digest.digest("hex");
+assert.equal(groundHash,"8109f68106a51fcf48dfd74dbb3c999775c59be9049e1da9c70b55d58e16144d","soil, grout and turf footprint positions identical to V74");
+const pp=stone.geometry.attributes.position,core=[];
+for(let i=0;i<pp.count;i++)if(courtyardInside(pp.getX(i),pp.getZ(i),.9))core.push([pp.getX(i),pp.getY(i),pp.getZ(i)].join(","));
+const coreHash=createHash("sha256").update(core.sort().join(";")).digest("hex");
+assert.equal(coreHash,"41f176a4d97daa1578fc3ba3930d6ae322743ef0b1c2a186ef3a21c3a8a65795","all inner stone vertices identical to V74");
+assert(stone.userData.softenedLipVertices>15&&stone.userData.sunkLipVertices>30,"localized softened/sunken rim");
+console.log(JSON.stringify({sparse,dense,bareRatio,lushRatio,maxConnectorSoil,blades:s.blades,tufts:s.tufts,sectorBlades:s.sectorBlades,jointRoots:s.jointRoots.length,rootChecks,unchangedGroundPositionHash:groundHash,unchangedCoreStoneHash:coreHash,softenedLipVertices:stone.userData.softenedLipVertices,sunkLipVertices:stone.userData.sunkLipVertices,heightP10:h[Math.floor(h.length*.1)],heightP90:h[Math.floor(h.length*.9)]},null,2));
 ground.dispose();

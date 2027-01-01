@@ -119,21 +119,21 @@ export function createCourtyardGround(groundY:number) {
  // sparse short clumps, and earth-only gaps. A separate seed makes the
  // grass pattern independent from the stone layout.
  const plantRandom=seeded(714011);
- // Deliberately uneven garden remnants: a few broad perennial colonies,
- // narrow trailing clumps and several contiguous stretches of bare earth.
+ // Deliberately uneven perennial colonies with low meadow bridges.
+ // Tall clumps thicken the connected carpet, rather than becoming islands.
  // The angles are world-space, not repeated around the oval.
  const patches:{a:number;t:number;wa:number;wt:number;vigor:number;density:number}[]=[
   {a:.22,t:.31,wa:.055,wt:.18,vigor:.48,density:.45},
   {a:.48,t:.30,wa:.15,wt:.24,vigor:.94,density:.98},
   {a:.75,t:.46,wa:.12,wt:.25,vigor:.88,density:.94},
   {a:.97,t:.23,wa:.085,wt:.14,vigor:.63,density:.68},
-  // Long worn interval across the foreground, with one short remnant.
+  // The thin front-center carpet links the higher clumps at both sides.
   {a:1.65,t:.33,wa:.035,wt:.10,vigor:.36,density:.26},
   {a:2.12,t:.55,wa:.085,wt:.19,vigor:.68,density:.71},
   {a:2.45,t:.29,wa:.19,wt:.25,vigor:.94,density:.99},
   {a:2.75,t:.52,wa:.13,wt:.24,vigor:.91,density:.95},
   {a:3.03,t:.19,wa:.07,wt:.13,vigor:.50,density:.57},
-  // A broad quiet side, a little sprout, then a dense rear bed.
+  // A narrow low side carpet, little sprout, then a dense rear bed.
   {a:3.76,t:.62,wa:.035,wt:.075,vigor:.33,density:.21},
   {a:4.18,t:.38,wa:.12,wt:.22,vigor:.85,density:.90},
   {a:4.39,t:.56,wa:.08,wt:.19,vigor:.75,density:.82},
@@ -141,14 +141,29 @@ export function createCourtyardGround(groundY:number) {
   {a:5.64,t:.50,wa:.095,wt:.19,vigor:.80,density:.83},
   {a:5.94,t:.18,wa:.055,wt:.11,vigor:.43,density:.40}
  ];
+ // A winding low meadow ribbon joins the colonies. Its transverse
+ // position and width wander independently, leaving irregular bare soil
+ // pockets near both lips rather than deleting whole angular sectors.
+ const carpetCenter=(a:number)=>.39+.103*Math.sin(3*a+.7)+.058*Math.cos(7*a-.4);
+ const carpetWidth=(a:number)=>.255+.062*Math.cos(4*a-.3)+.028*Math.sin(9*a+1.4);
+ const soilPockets=[
+  {a:1.25,t:.84,wa:.09,wt:.12},{a:1.92,t:.08,wa:.065,wt:.075},
+  {a:3.54,t:.79,wa:.105,wt:.13},{a:4.81,t:.09,wa:.075,wt:.10},
+  {a:6.02,t:.80,wa:.07,wt:.12}
+ ];
  const growth=(a:number,t:number)=>{
   let n=0;
   for(const p of patches){
    const d=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
    n=Math.max(n,p.density*Math.exp(-.5*((d/p.wa)**2+((t-p.t)/p.wt)**2)));
   }
-  // A fine irregular growth mask avoids a smooth straight boundary.
-  return T.MathUtils.clamp(n*(.88+.12*Math.sin(11*a+t*13)+.065*Math.cos(19*a-t*8)),0,1);
+  const carpet=.025+.64*Math.exp(-.5*((t-carpetCenter(a))/carpetWidth(a))**2);
+  let worn=0;
+  for(const p of soilPockets){
+   const d=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
+   worn=Math.max(worn,.88*Math.exp(-.5*((d/p.wa)**2+((t-p.t)/p.wt)**2)));
+  }
+  return T.MathUtils.clamp((1-(1-n)*(1-carpet))*(1-worn)*(.91+.10*Math.sin(11*a+t*13)+.045*Math.cos(19*a-t*8)),0,1);
  };
 
 
@@ -212,13 +227,37 @@ export function createCourtyardGround(groundY:number) {
  const groutMat=new T.MeshStandardMaterial({name:"Courtyard · warm mortar",vertexColors:true,map:stoneMaps.albedo,roughness:1});
  haze.apply(groutMat,"grout");mesh("Courtyard · connected grout bed",grout,groutMat).renderOrder=-.75;
 
+ // Leave every existing interaction approach free of even low blades.
+ // Margin includes the widest possible leaning leaf silhouette.
+ const accessCorridors=[[-7.85,-4.20,3.44,10],[3.85,5.75,3.46,10],[5.30,12,-3.10,-.55],[4.09,12,-.55,2.50],[-2,.05,-10,-2.85],[-12,-4.60,-1.70,.90]];
+ const nearAccess=(p:P)=>accessCorridors.some(([x0,x1,z0,z1])=>p.x>x0-.45&&p.x<x1+.45&&p.z>z0-.45&&p.z<z1+.45);
  // Non-lattice hand-laid paving: a deliberately unequal mix of large
  // rose/beige slabs, mid-sized taupe and soft-grey slabs and small chocks.
  const sites=stoneSites(random);
  const stones=buffer(),palette=[0xbba28e,0xaea095,0xb58e82,0xa3978d,0xb7aa9e,0xa88d80,0xb4a292].map(c=>new T.Color(c));
  const areas:number[]=[],colorSamples:number[]=[];
- let cells=0,rimChips=0,rimFragments=0;const seamSeeds:P[]=[];
+ let cells=0,rimChips=0,rimFragments=0,softenedLipVertices=0,sunkLipVertices=0;const seamSeeds:P[]=[];
  const yy=groundY+COURTYARD_FLOOR;
+ // A handful of outermost stone corners sink a few millimetres into lush
+ // earth, without lowering any inner slab or changing grout/terrain.
+ function stoneY(p:P){
+  if(courtyardInside(p.x,p.z,.916)||nearAccess(p))return yy;
+  const a=Math.atan2((p.z-CZ)/ZR,(p.x-CX)/XR);
+  const pocket=T.MathUtils.smoothstep(growth(a,.20),.63,.92)*T.MathUtils.smoothstep(Math.sin(a*17+.8),-.2,.85);
+  const sink=.007*pocket;
+  if(sink>.001)sunkLipVertices++;
+  return yy-sink;
+ }
+ // Apply a tiny exterior-only recess AFTER computing the original cell
+ // centroid/shrink. Thus inner vertices of those same rim slabs also
+ // retain their V74 positions, not just the central slabs.
+ function softenLip(p:P){
+  if(courtyardInside(p.x,p.z,.916)||nearAccess(p))return p;
+  const dx=p.x-CX,dz=p.z-CZ,len=Math.hypot(dx,dz),a=Math.atan2(dz/ZR,dx/XR);
+  const extra=.08*T.MathUtils.smoothstep(growth(a,.20),.61,.91)*T.MathUtils.smoothstep(Math.sin(a*13+p.z*.7),-.15,.88);
+  if(extra>.008)softenedLipVertices++;
+  return{x:p.x-dx/len*extra,z:p.z-dz/len*extra};
+ }
  for(const a of sites){
   let poly=inner;
   for(const b of sites){
@@ -241,7 +280,7 @@ export function createCourtyardGround(groundY:number) {
   const area=polygonArea(poly);if(area<.009)continue;
   for(const v of poly){
    const a=Math.atan2((v.z-CZ)/ZR,(v.x-CX)/XR);
-   if(tongueDepth(a)>.022&&courtyardInside(v.x,v.z,.923)&&!courtyardInside(v.x,v.z,.885))seamSeeds.push(v);
+   if(!nearAccess(v)&&courtyardInside(v.x,v.z,.923)&&!courtyardInside(v.x,v.z,.885)&&(tongueDepth(a)>.022||(!courtyardInside(v.x,v.z,.908)&&growth(a,.16)>.62)))seamSeeds.push(v);
   }
   const p=poly.reduce((s,v)=>({x:s.x+v.x/poly.length,z:s.z+v.z/poly.length}),{x:0,z:0});
   const rad=poly.reduce((s,v)=>s+Math.hypot(v.x-p.x,v.z-p.z)/poly.length,0);
@@ -250,23 +289,26 @@ export function createCourtyardGround(groundY:number) {
   // thick dark outline. Keep shared curves but trim every individual stone.
   const factor=Math.max(.60,1-(.014+random()*.009)/rad);
   const shrink=(v:P,k:number)=>({x:p.x+(v.x-p.x)*k,z:p.z+(v.z-p.z)*k});
-  const edge=poly.map(v=>shrink(v,factor)),face=poly.map(v=>shrink(v,Math.max(.55,factor-.008-random()*.011)));
+  const originalEdge=poly.map(v=>shrink(v,factor)),originalFace=poly.map(v=>shrink(v,Math.max(.55,factor-.008-random()*.011)));
+  const edge=originalEdge.map(softenLip),face=originalFace.map(softenLip);
   const field=T.MathUtils.clamp(.48+.23*Math.sin(p.x*.45+p.z*.33)+.13*Math.cos(p.z*.82-p.x*.25),0,1);
   const local=palette[Math.min(palette.length-1,Math.floor(field*palette.length))];
   const c=local.clone().lerp(palette[Math.floor(random()*palette.length)],.48).multiplyScalar(.95+random()*.09);
   const e=c.clone().multiplyScalar(.94+random()*.036);
   // Curved cells can be slightly concave. Triangulate robustly, rather than
   // creating overlapping triangles at the inward bend of a shared seam.
-  const contour=face.map(v=>new T.Vector2(v.x,v.z));
+  const contour=originalFace.map(v=>new T.Vector2(v.x,v.z));
   for(const [i,j,k] of T.ShapeUtils.triangulateShape(contour,[])){
    const a=face[i],b=face[j],d=face[k];
    const cross=(b.x-a.x)*(d.z-a.z)-(b.z-a.z)*(d.x-a.x);
-   if(cross>0)tri(stones,a,b,d,yy,c);else tri(stones,a,d,b,yy,c);
+   add(stones,a,stoneY(a),c);
+   if(cross>0){add(stones,d,stoneY(d),c);add(stones,b,stoneY(b),c);}
+   else{add(stones,b,stoneY(b),c);add(stones,d,stoneY(d),c);}
   }
   for(let i=0;i<poly.length;i++){
    const j=(i+1)%poly.length;
-   add(stones,face[i],yy,c);add(stones,edge[j],yy-.0025,e);add(stones,edge[i],yy-.0025,e);
-   add(stones,face[i],yy,c);add(stones,face[j],yy,c);add(stones,edge[j],yy-.0025,e);
+   add(stones,face[i],stoneY(face[i]),c);add(stones,edge[j],stoneY(edge[j])-.0025,e);add(stones,edge[i],stoneY(edge[i])-.0025,e);
+   add(stones,face[i],stoneY(face[i]),c);add(stones,face[j],stoneY(face[j]),c);add(stones,edge[j],stoneY(edge[j])-.0025,e);
   }
   for(const {p,dx,dz,size} of cutOffs){
    const q={x:p.x-dx*.021,z:p.z-dz*.021};
@@ -277,15 +319,11 @@ export function createCourtyardGround(groundY:number) {
  }
  const paverMat=new T.MeshStandardMaterial({name:"Courtyard · warm natural flagstone",vertexColors:true,map:stoneMaps.albedo,bumpMap:stoneMaps.micro,bumpScale:.010,roughnessMap:stoneMaps.micro,roughness:1});
  haze.apply(paverMat,"stone");const pavers=mesh("Courtyard · contiguous irregular flagstones",stones,paverMat);pavers.renderOrder=-.60;
- pavers.userData.cells=cells;pavers.userData.cellAreas=areas;pavers.userData.cellColors=colorSamples;pavers.userData.rimChips=rimChips;pavers.userData.rimFragments=rimFragments;
+ pavers.userData.cells=cells;pavers.userData.cellAreas=areas;pavers.userData.cellColors=colorSamples;pavers.userData.rimChips=rimChips;pavers.userData.rimFragments=rimFragments;pavers.userData.softenedLipVertices=softenedLipVertices;pavers.userData.sunkLipVertices=sunkLipVertices;
 
  // One geometry batch for every wild grass blade. Patches contain
  // varying numbers of tufts; growth bends and blade height are correlated
  // within each tuft, rather than giving the rim a machine-like comb.
- // Leave every existing interaction approach free of even low blades.
- // Margin includes the widest possible leaning leaf silhouette.
- const accessCorridors=[[-7.85,-4.20,3.44,10],[3.85,5.75,3.46,10],[5.30,12,-3.10,-.55],[4.09,12,-.55,2.50],[-2,.05,-10,-2.85],[-12,-4.60,-1.70,.90]];
- const nearAccess=(p:P)=>accessCorridors.some(([x0,x1,z0,z1])=>p.x>x0-.45&&p.x<x1+.45&&p.z>z0-.45&&p.z<z1+.45);
  const blades=buffer(),leafColors=[0x576c38,0x6e813c,0x7d924a,0x8c9654,0xa2a05e,0xb1a66b].map(c=>new T.Color(c));
  const grassStats={tufts:0,blades:0,encroaching:0,jointTufts:0,jointBlades:0,jointRoots:[] as P[],heights:[] as number[],sectorBlades:Array<number>(24).fill(0),sectorTufts:Array<number>(24).fill(0)};
  function blade(p:P,height:number,width:number,angle:number,lean:number,c:T.Color,t:number,joint=false){
@@ -304,7 +342,7 @@ export function createCourtyardGround(groundY:number) {
   grassStats.blades++;grassStats.heights.push(height);if(t<0)grassStats.encroaching++;if(joint){grassStats.jointBlades++;grassStats.jointRoots.push({...p})}
  }
  for(const p of patches){
-  const count=Math.round((12+plantRandom()*17)*p.density**1.4);
+  const count=Math.round((10+plantRandom()*15)*p.density**1.4);
   for(let n=0;n<count;n++){
    // Angular and transverse offsets are correlated in long, curved
    // pockets. Some seed points lie just inside the edge by <2 cm;
@@ -331,6 +369,25 @@ export function createCourtyardGround(groundY:number) {
     blade(pos,h,w,turn*.75+wind,.75+plantRandom()*.95,c,onStone?-.01:t);
     grassStats.sectorBlades[s]++;
    }
+  }
+ }
+ // Low, fine blade bridges are distributed along the wandering carpet.
+ // They replace part of the tall-colony budget, not an extra lawn layer.
+ for(let i=0;i<120;i++){
+  const a=(i+plantRandom()*.8)/120*TAU;
+  const t=T.MathUtils.clamp(carpetCenter(a)+(plantRandom()+plantRandom()-1)*carpetWidth(a)*1.5,.08,.86);
+  const density=growth(a,t),base=between(a,t);
+  if(nearAccess(base)||density<.34||density>.87)continue;
+  const sector=Math.floor((((a%TAU)+TAU)%TAU)/TAU*24);
+  const count=2+Math.floor(plantRandom()*2);
+  grassStats.tufts++;grassStats.sectorTufts[sector]++;
+  for(let k=0;k<count;k++){
+   const turn=plantRandom()*TAU,offset=.015+.030*plantRandom();
+   const pos={x:base.x+Math.cos(turn)*offset,z:base.z+Math.sin(turn)*offset};
+   if(nearAccess(pos)||!courtyardInside(pos.x,pos.z,1)||courtyardInside(pos.x,pos.z,.923))continue;
+   const c=leafColors[1+Math.floor(plantRandom()*4)];
+   blade(pos,.025+.045*plantRandom(),.0035+.003*plantRandom(),turn,.9+.9*plantRandom(),c,t);
+   grassStats.sectorBlades[sector]++;
   }
  }
  // Tiny seam growth only inside real, exposed mortar gaps next to a
