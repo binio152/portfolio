@@ -68,5 +68,5 @@ export function createSaturnHologram(room:RoomAsset,scene:T.Scene,pointSize=2.85
   sphere.rotation.y=angle;orbitAngle.value=angle; 
  };
  const dispose=()=>{scene.remove(group);sphere.geometry.dispose();ring.geometry.dispose();material.dispose();ringMaterial.dispose()};
- return{updateVisibility,anyVisible:()=>visible,tick,dispose};
+ return{updateVisibility,anyVisible:()=>visible,tick,dispose,setTheme(dark:boolean){material.opacity=dark?.62:.90;ringMaterial.opacity=dark?.69:.90}};
 }

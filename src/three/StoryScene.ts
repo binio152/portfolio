@@ -7,6 +7,7 @@ import {createStreetLamp} from "./StreetLamp";
 import {refineInteriorMaterials} from "./interior-materials";
 import {refineExteriorDetails} from "./exterior-details";
 import {createCourtyard} from "./courtyard";
+import {refineSunsetReceiver} from "./sunset-receiver";
 import {sunsetFinishes,sunsetDeviceShells} from "./sunset-materials";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
@@ -33,7 +34,7 @@ function makeGroundTexture(){
  }
  const tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
 }
-const initialYaw=.585,initialPitch=.515,settledYaw=.34,settledPitch=.228,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,maxGroundPitch=1.37;
+const initialYaw=.585,initialPitch=.515,settledYaw=.34,settledPitch=.228,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,minFreeOrbitPitch=Math.PI/30,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
  onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
@@ -449,10 +450,10 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);leftStreetLamp?.setTheme(dark);
   // Sunset experiment: a neutral warm fill, soft apricot key, subtle
   // mauve rim. Day keeps its previous lighting and device parameters.
-  ambient.intensity=dark?1.08:1.25;ambient.color.setHex(dark?0xffebdf:0xedf3fa);ambient.groundColor.setHex(dark?0xbba69e:0xb7b9b5);
+  ambient.intensity=dark?1.25:1.25;ambient.color.setHex(dark?0xffeee3:0xedf3fa);ambient.groundColor.setHex(dark?0xc1b2a8:0xb7b9b5);
   key.intensity=dark?2.04:1.7;key.color.setHex(dark?0xffd9b7:0xfffaf3);
   rim.intensity=dark?.39:.28;rim.color.setHex(dark?0xc5c0d8:0xc4dcf0);
-  groundMaterial.color.setHex(dark?0x65545c:0x2b3a45);groundMaterial.opacity=dark?.58:.83;shadowMaterial.opacity=dark?.30:.28;
+  groundMaterial.color.setHex(dark?0x8b7976:0x2b3a45);groundMaterial.opacity=dark?.42:.83;shadowMaterial.opacity=dark?.30:.28;
   exterior?.setTheme(dark);courtyard?.setTheme(dark);applySunset?.(dark);applyDeviceSunset?.(dark);
   if(room){
    ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);
@@ -465,22 +466,22 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   // existing emission without postprocessing or extra light/shadow passes.
   // Shared display materials are deduplicated and day restores base exactly.
   for(const [material,{base,night}] of screenEmissions)material.emissiveIntensity=base*(dark?night:1);
-  practicalLights.forEach(({light,base})=>light.intensity=base*(dark?1.32:.78));
+  practicalLights.forEach(({light,base})=>{light.intensity=dark?0:base*.78;light.visible=!dark;});
   // Keep roof-local reflection soft and bounded; reuse the authored roof
   // and projector practicals. Billboard bounce has no shadow allocation.
-  for(const {light,base,distance,night,nightDistance} of roofWashes){
-   light.intensity=base*(dark?night:.78);light.distance=dark?nightDistance:distance;
+  for(const {light,base,distance,nightDistance} of roofWashes){
+   light.intensity=dark?0:base*.78;light.visible=!dark;light.distance=dark?nightDistance:distance;
   }
-  if(billboardWash)billboardWash.intensity=dark?1.8:0;
+  if(billboardWash){billboardWash.intensity=0;billboardWash.visible=false;}
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
-   light.intensity=base*(dark?4.55:.78);light.target.updateMatrixWorld();
+   light.intensity=dark?0:base*.78;light.visible=!dark;light.target.updateMatrixWorld();
   }
   // Interior warm white practical: RGB strips are restrained accents only.
   if(deskWash){const {light,dayColor,base,distance}=deskWash;
    if(dark)light.color.setHex(0xffe6c3);else light.color.copy(dayColor);
-   light.intensity=base*(dark?4.65:.78);light.distance=dark?4.6:distance;
+   light.intensity=dark?0:base*.78;light.visible=!dark;light.distance=dark?4.6:distance;
   }
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
@@ -540,7 +541,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(!touchMoved&&Math.hypot(dx,dy)<9)return;
   touchMoved=true;if(active!==null||pending)return;
   orbitTargetYaw=anchor.yaw-dx/anchor.w*Math.PI*2;
-  orbitTargetPitch=clamp(anchor.pitch+dy/anchor.h*1.35,minGroundPitch,maxGroundPitch);
+  orbitTargetPitch=clamp(anchor.pitch+dy/anchor.h*1.35,minFreeOrbitPitch,maxGroundPitch);
   if(reduced.matches){orbitYaw=orbitTargetYaw;orbitPitch=orbitTargetPitch;stopOrbit();applyOrbit()}else if(!orbiting())orbitLast=performance.now();
   request();
  }
@@ -579,7 +580,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(!moved){cancel();moved=true}canvas.style.cursor="grabbing";
   // Keep yaw unwrapped until the next gesture, so crossing ±pi or making
   // a rapid full turn never reverses direction due to angle wrapping.
-  orbitTargetYaw=drag.yaw-dx/drag.w*Math.PI*2;orbitTargetPitch=clamp(drag.pitch+dy/drag.h*1.35,minGroundPitch,maxGroundPitch);
+  orbitTargetYaw=drag.yaw-dx/drag.w*Math.PI*2;orbitTargetPitch=clamp(drag.pitch+dy/drag.h*1.35,minFreeOrbitPitch,maxGroundPitch);
   if(reduced.matches){orbitYaw=orbitTargetYaw;orbitPitch=orbitTargetPitch;stopOrbit();applyOrbit()}else if(!orbiting())orbitLast=performance.now();
   request()
  }
@@ -638,6 +639,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
   exterior=refineExteriorDetails(asset,scene,floor);
   refineInteriorMaterials(asset.root);
+  refineSunsetReceiver(asset.root);
   applySunset=sunsetFinishes(asset.root);
   courtyard=createCourtyard(scene,floor);
   const shelfAnchor=asset.root.getObjectByName("light_interior_shelf")?.getWorldPosition(new T.Vector3());
@@ -682,18 +684,18 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    const isolate=(m:T.Material)=>m instanceof T.MeshStandardMaterial&&m.emissiveMap?m.clone():m;
    o.material=Array.isArray(o.material)?o.material.map(isolate):isolate(o.material);
   }});
-  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",1.20],["screen_arcade",1.20],["screen_certificates",1.15],["screen_contact",1.18]] as const){
+  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",1.20],["screen_arcade",1.20],["screen_certificates",1.15],["screen_contact",1.08]] as const){
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){for(const material of Array.isArray(o.material)?o.material:[o.material]){
     if(material instanceof T.MeshStandardMaterial&&material.emissiveMap&&Number.isFinite(material.emissiveIntensity)){
      const prior=screenEmissions.get(material);if(prior)prior.night=Math.max(prior.night,night);else screenEmissions.set(material,{base:material.emissiveIntensity,night});
     }
    }}});
   }
-  // The authored ceiling diffuser already exists: let its own surface read as a lit fixture.
+  // The authored ceiling diffuser remains physical but unlit in sunset.
   ;(asset.root.getObjectByName("Surface / 19 · neutral ceiling light")??asset.root.getObjectByName(T.PropertyBinding.sanitizeNodeName("Surface / 19 · neutral ceiling light")))?.traverse(o=>{if(o instanceof T.Mesh){
    for(const material of Array.isArray(o.material)?o.material:[o.material])
     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
-     screenEmissions.set(material,{base:material.emissiveIntensity,night:1.35});
+     screenEmissions.set(material,{base:material.emissiveIntensity,night:0});
   }});
   for(const [name,night] of [["GamingWorkstationCyanStrip",.58],["GamingWorkstationLilacStrip",.58]] as const)
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){
@@ -701,7 +703,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
       screenEmissions.set(material,{base:material.emissiveIntensity,night});
    }});
-  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",1.15],["ByteJuiceV2DisplayLight",.45],["LeftPrizeCabinet_lamp",.52],["BinioStudioBrandLights",.85]] as const)
+  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",1.15],["ByteJuiceV2DisplayLight",.45],["LeftPrizeCabinet_lamp",.52],["BinioStudioBrandLights",.72]] as const)
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material])
     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
      screenEmissions.set(material,{base:material.emissiveIntensity,night});

@@ -178,7 +178,7 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  pool(1.4,-2.5,5.7,4.4,0xe8c4ad,.035);
 
  return{
-  setTheme(dark:boolean){bulb.emissiveIntensity=0;for(const l of lamps){l.intensity=0;l.visible=false;}for(const f of fixtureLights){f.light.intensity=dark?f.night:f.day;f.light.color.setHex(dark?f.sunsetColor:f.dayColor);f.light.distance=dark?f.sunsetDistance:f.dayDistance;}for(const p of pools)p.mat.opacity=dark?p.opacity:0},
+  setTheme(dark:boolean){bulb.emissiveIntensity=0;for(const l of lamps){l.intensity=0;l.visible=false;}for(const f of fixtureLights){f.light.intensity=dark?0:f.day;f.light.visible=!dark;f.light.color.setHex(dark?f.sunsetColor:f.dayColor);f.light.distance=dark?f.sunsetDistance:f.dayDistance;}for(const p of pools)p.mat.opacity=0},
   dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},
  };
 }

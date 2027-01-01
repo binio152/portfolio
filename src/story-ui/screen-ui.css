@@ -405,7 +405,7 @@
 
 /* Experimental sunset stage; the authored camera and device overlays are untouched. */
 .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
- background:radial-gradient(ellipse 105% 125% at 4% 14%,#d79377 0%,#a47679 28%,#71606f 54%,#403b4d 82%,#282737 100%);
+ background:radial-gradient(ellipse 84% 80% at 14% 12%,rgba(217,171,144,.36),transparent 68%),linear-gradient(145deg,#92827e,#81747c);
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.

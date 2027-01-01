@@ -20,6 +20,8 @@ export function sunsetFinishes(root:T.Object3D) {
   "Rooftop · matte maintenance deck":[1.37,1.29,1.23],
   "Side awning · muted chalk woven canvas":[1.23,1.15,.99],
   "BINIO Contact easel · warm timber":[1.18,1.09,.91],
+  "Billboard · restrained navy-teal housing":[1.12,1.045,.94],
+  "Broadcast · enamel teal highlights":[1.09,1.02,.92],
  };
  const selected=new Map<T.MeshStandardMaterial,{base:T.Color;gain:T.Color}>();
  root.traverse(o=>{
@@ -46,8 +48,8 @@ export function sunsetDeviceShells(root:T.Object3D) {
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    if(!(m instanceof T.MeshStandardMaterial)||selected.has(m)||m.emissive.getHex()===0||m.emissiveMap)continue;
    const name=m.name;
-   const factor=/^(Machines · (?!original printed)|BYTE JUICE · (?!original selection|visible display LED)|Prize cabinet · (?!warm frosted)|Original left arcade · (?!powered static atlas))/.test(name)?.28:
-     /^(Billboard neon ·|Signal Halo ·|Projector · frosted cyan|Rooftop · cyan signal)/.test(name)?.42:undefined;
+   const factor=/^(CustomLamp ·|19 · neutral ceiling light|Projector · frosted cyan)/.test(name)?0:/^(Machines · (?!original printed)|BYTE JUICE · (?!original selection|visible display LED)|Prize cabinet · (?!warm frosted)|Original left arcade · (?!powered static atlas))/.test(name)?0:
+     /^(Billboard neon ·)/.test(name)?.31:/^(Signal Halo ·|Rooftop · cyan signal)/.test(name)?.42:undefined;
    if(factor!==undefined)selected.set(m,{base:m.emissiveIntensity,factor});
   }
  });

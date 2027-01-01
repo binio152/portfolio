@@ -138,7 +138,7 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
  };
  const motionVisible=()=>!!(saturn?.anyVisible()||fanVisible||antennaVisible);
  const decorationVisible=()=>!!(editor?.visible||skillVisible||pulse.some(p=>p.visible)||speakerVisible.some(Boolean));
- const setTheme=(value:boolean)=>{dark=value;resetPulse();};
+ const setTheme=(value:boolean)=>{dark=value;saturn?.setTheme(value);resetPulse();};
  const pause=()=>{
   if(running){resetPulse();for(let i=0;i<speakers.length;i++){speakers[i].opacity=.85;paintSpeaker(i,0)}running=false;}
   if(editor)editor.group.visible=false;

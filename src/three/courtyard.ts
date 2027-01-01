@@ -129,7 +129,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  }
  // Both planting groups are on the rear/claw side away from doors,
  // screens, machine aisles and the front wayfinding approach.
- const lowPlanter={x:-8.1,z:-5.1},tallPlanter={x:-5.9,z:-6.0};
+ const lowPlanter={x:-7.0,z:-4.65},tallPlanter={x:-5.75,z:-5.75};
  planter(lowPlanter.x,lowPlanter.z,2.10,.91,true);
  planter(tallPlanter.x,tallPlanter.z,1.95,.88);
  function pot(x:number,z:number,r:number,height:number,leaves:number) {
@@ -138,12 +138,12 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   item(cylinder,soil,v(x,groundY+.067+height,z),v(r*.87,.016,r*.87));
   foliage(v(x,groundY+.07+height,z),leaves,r*.9,r*1.75,1.04);
  }
- const pots=[[-6.84,-5.06,.22,.31,12],[-6.39,-5.07,.17,.18,9],[-5.0,-6.3,.25,.35,13],[-4.65,-5.8,.17,.21,9]] as const;
+ const pots=[[-5.73,-4.62,.22,.31,12],[-5.25,-4.63,.17,.18,9],[-4.85,-6.05,.25,.35,13],[-4.50,-5.55,.17,.21,9]] as const;
  for(const [x,z,r,h,n] of pots)pot(x,z,r,h,n);
 
  // A broadside bench facing the original overview camera, not hidden
  // edge-on by the angle of the right wall. It stays outside click corridors.
- const bx=-8.3,bz=-3.8;
+ const bx=-7.9,bz=-3.65;
  for(let i=0;i<4;i++)at(oak,bx,.47,bz-.22+i*.14,1.88,.068,.128,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
  for(let i=0;i<3;i++)at(oak,bx,.57+i*.10,bz-.29,1.88,.085,.068,choose([0xb88e66,0xaa805a,0xb68b64]));
  for(const x of [bx-.73,bx+.73]){
@@ -152,7 +152,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  }
  // A slim parked city bicycle, viewed broadside from the street. No ride
  // mechanics, user actions, animated wheels or added collision.
- const cx=-3.25,cz=-7.0, wheelR=.39, wheelY=groundY+.46;
+ const cx=-3.45,cz=-6.28, wheelR=.39, wheelY=groundY+.46;
  const wheelQ=new T.Quaternion();
  const back=v(cx-.65,wheelY,cz),front=v(cx+.65,wheelY,cz);
  for(const centre of [back,front]){
@@ -177,15 +177,15 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // No extra tall props or interaction objects. Curated concentrations,
  // with an open path between the house and every actual entrance.
  const turfPockets=[
-  {x:-11.48,z:7.94,turn:.66,scale:.91},
-  {x:9.39,z:8.57,turn:2.52,scale:.89},
-  {x:7.86,z:-7.92,turn:.74,scale:.93},
+  {x:-9.0,z:4.95,turn:.72,scale:.91},
+  {x:7.95,z:5.2,turn:2.52,scale:.89},
+  {x:6.9,z:-5.20,turn:.74,scale:.93},
  ];
  for(const {x,z,turn,scale} of turfPockets){
   const dx=Math.cos(turn),dz=Math.sin(turn);
   for(let n=0;n<4;n++){
    const along=(n-1.5)*.37*scale,side=(rnd()-.5)*.32;
-   const p=v(x+dx*along-dz*side,groundY+.082,z+dz*along+dx*side);
+   const p=v(x+dx*along-dz*side,groundY+.082+COURTYARD_FLOOR-.023,z+dz*along+dx*side);
    const q=new T.Quaternion().setFromAxisAngle(v(0,1,0),turn+.6*rnd());
    item(pebble,stone,p,v((.23+.07*rnd())*scale,.079+.045*rnd(),.135+.09*rnd()),q,choose([0x9f8b74,0xb5a391,0xa29a8a,0x907d6e]));
   }
@@ -197,14 +197,14 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
     const a=i*2.399+rnd()*.28,l=(.11+rnd()*.12)*scale,tilt=.45+rnd()*.87;
     const dir=v(Math.cos(a)*Math.sin(tilt),Math.cos(tilt),Math.sin(a)*Math.sin(tilt));
     const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),dir).multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),a));
-    item(leaf,leafMat,v(x1,groundY+.027,z1),v(l*.57,l,l*.78),q,choose(leafColors));
+    item(leaf,leafMat,v(x1,groundY+COURTYARD_FLOOR+.004,z1),v(l*.57,l,l*.78),q,choose(leafColors));
    }
   }
  }
  // Low secondary oak seat on the right-front grass pocket, parallel to
  // its elongated stone/plant bed. It is lower than the house step, and
  // deliberately removed from both the guide and door approach corridors.
- const rest={x:9.7,z:7.15,turn:.27},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
+ const rest={x:7.20,z:6.20,turn:.27},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
  function restPart(mat:T.Material,dx:number,y:number,dz:number,w:number,h:number,d:number,color?:number){
   const pos=v(dx,0,dz).applyQuaternion(restQ).add(v(rest.x,groundY+y+COURTYARD_FLOOR-.023,rest.z));
   item(box,mat,pos,v(w,h,d),restQ,color);
@@ -214,7 +214,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
 
  // Three small warm bollards, paired with painted light pools only.
  // No new light sources/shadow-map passes or render-loop work.
- const lampPositions=[[-9.7,-3.1],[7.7,-4.8],[8.1,4.8]] as const;
+ const lampPositions=[[-9.1,-3.0],[7.15,-4.3],[8.0,4.0]] as const;
  for(const [x,z] of lampPositions){
   item(cylinder,steel,v(x,groundY+.092,z),v(.114,.085,.114));
   item(cylinder,steel,v(x,groundY+.215,z),v(.079,.21,.079));
@@ -241,6 +241,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const contact=new T.MeshBasicMaterial({name:"Courtyard · soft foot contact",map:contactMap,color:0x493a39,transparent:true,depthWrite:false,opacity:.50});
  const longShadow=new T.MeshBasicMaterial({name:"Courtyard · sunset penumbra",map:contactMap,color:0x66504d,transparent:true,depthWrite:false,opacity:.23});
  mats.add(glow);mats.add(contact);mats.add(longShadow);
+ for(const mat of [glow,contact,longShadow])ground.haze.apply(mat,"spill");
  // One batched transparent plane set per effect, not a draw per light or
  // contact shadow. These are already-grounded static lighting accents.
  const poolData=new Map<T.Material,T.Matrix4[]>();
@@ -261,7 +262,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  for(const [x,z,r] of pots)pool(contact,x,z,r*3,r*3);
  // A slightly broader, soft shadow under each garden bed and low
  // oak seat grounds them on the grass plane instead of the paving height.
- for(const {x,z,turn,scale} of turfPockets)pool(contact,x,z,1.85*scale,.82*scale,turn,.023);
+ for(const {x,z,turn,scale} of turfPockets)pool(contact,x,z,1.85*scale,.82*scale,turn,COURTYARD_FLOOR);
  pool(contact,rest.x,rest.z,1.65,.73,rest.turn,COURTYARD_FLOOR);
  for(const [mat,matrices] of poolData){
   const batch=new T.InstancedMesh(poolGeo,mat,matrices.length);matrices.forEach((m,i)=>batch.setMatrixAt(i,m));
@@ -270,7 +271,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  let disposed=false;
  return {
   root,
-  setTheme(dark:boolean){glass.emissiveIntensity=dark?.75:.43;glow.opacity=dark?.11:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
+  setTheme(dark:boolean){ground.haze.setTheme(dark);glass.emissiveIntensity=dark?.75:.43;glow.opacity=dark?.11:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
   dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();glowMap.dispose();contactMap.dispose();oakMaps.albedo.dispose();oakMaps.micro.dispose();leafMap.dispose()},
  };
 }
