@@ -1,6 +1,6 @@
 import * as T from "three";
 import {createStoneTextures,createGrassTexture} from "./courtyard-textures.ts";
-import {courtyardLandRadius,COURTYARD_CX,COURTYARD_CZ,COURTYARD_XR,COURTYARD_ZR,createCourtyardHaze,meadowTongues,baseInnerRatio,tongueDepth,innerRatio} from "./courtyard-haze.ts";
+import {courtyardLandRadius,COURTYARD_CX,COURTYARD_CZ,COURTYARD_XR,COURTYARD_ZR,createCourtyardHaze,baseInnerRatio,tongueDepth,innerRatio} from "./courtyard-haze.ts";
 
 type P={x:number;z:number};
 type Site=P&{r:number;weight:number};
@@ -119,32 +119,42 @@ export function createCourtyardGround(groundY:number) {
  // sparse short clumps, and earth-only gaps. A separate seed makes the
  // grass pattern independent from the stone layout.
  const plantRandom=seeded(714011);
- const patches:{a:number;t:number;wa:number;wt:number; vigor:number; density:number}[]=[];
- let a=.13;
- for(let i=0;i<25;i++){
-  const r=plantRandom();
-  a+=.13+plantRandom()*.30;
-  if(a>TAU-.10)break;
-  const vigor=.28+.72*plantRandom();
-  patches.push({a,t:.10+plantRandom()*.68,wa:.035+plantRandom()*.105,wt:.09+plantRandom()*.19,vigor,density:r<.19?.18:.45+plantRandom()*.50});
- }
- // Stronger, asymmetric foreground growth, with a deliberately thin
- // bare interval near the opposite side.
- patches.push({a:.86,t:.31,wa:.16,wt:.22,vigor:.95,density:.97},{a:2.57,t:.52,wa:.11,wt:.19,vigor:.83,density:.89});
- for(const p of meadowTongues)patches.push({a:p.a,t:.20,wa:p.w*.70,wt:.17,vigor:p.vigor,density:.94});
+ // Deliberately uneven garden remnants: a few broad perennial colonies,
+ // narrow trailing clumps and several contiguous stretches of bare earth.
+ // The angles are world-space, not repeated around the oval.
+ const patches:{a:number;t:number;wa:number;wt:number;vigor:number;density:number}[]=[
+  {a:.22,t:.31,wa:.055,wt:.18,vigor:.48,density:.45},
+  {a:.48,t:.30,wa:.15,wt:.24,vigor:.94,density:.98},
+  {a:.75,t:.46,wa:.12,wt:.25,vigor:.88,density:.94},
+  {a:.97,t:.23,wa:.085,wt:.14,vigor:.63,density:.68},
+  // Long worn interval across the foreground, with one short remnant.
+  {a:1.65,t:.33,wa:.035,wt:.10,vigor:.36,density:.26},
+  {a:2.12,t:.55,wa:.085,wt:.19,vigor:.68,density:.71},
+  {a:2.45,t:.29,wa:.19,wt:.25,vigor:.94,density:.99},
+  {a:2.75,t:.52,wa:.13,wt:.24,vigor:.91,density:.95},
+  {a:3.03,t:.19,wa:.07,wt:.13,vigor:.50,density:.57},
+  // A broad quiet side, a little sprout, then a dense rear bed.
+  {a:3.76,t:.62,wa:.035,wt:.075,vigor:.33,density:.21},
+  {a:4.18,t:.38,wa:.12,wt:.22,vigor:.85,density:.90},
+  {a:4.39,t:.56,wa:.08,wt:.19,vigor:.75,density:.82},
+  {a:5.39,t:.29,wa:.17,wt:.23,vigor:.96,density:.99},
+  {a:5.64,t:.50,wa:.095,wt:.19,vigor:.80,density:.83},
+  {a:5.94,t:.18,wa:.055,wt:.11,vigor:.43,density:.40}
+ ];
  const growth=(a:number,t:number)=>{
   let n=0;
   for(const p of patches){
    const d=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
    n=Math.max(n,p.density*Math.exp(-.5*((d/p.wa)**2+((t-p.t)/p.wt)**2)));
   }
-  return n;
+  // A fine irregular growth mask avoids a smooth straight boundary.
+  return T.MathUtils.clamp(n*(.88+.12*Math.sin(11*a+t*13)+.065*Math.cos(19*a-t*8)),0,1);
  };
 
 
  // Preserve the courtyard framing, but soften its asymmetrical grass/soil
  // boundary into the mauve stage with varying density and color.
- const turf=buffer(),grout=buffer(),turfColors:number[]=[];
+ const turf=buffer(),grout=buffer(),turfColors:number[]=[],turfSoil:number[]=[];
  const grassA=new T.Color(0x617840),grassB=new T.Color(0x9a9a53),soilEdge=new T.Color(0xa48e76);
  const center={x:CX,z:CZ};
  // Subdivide the wide fringe at four interior bands: the pigment is a
@@ -155,7 +165,8 @@ export function createCourtyardGround(groundY:number) {
   const fadeStart=.90+.042*Math.sin(a*3+.25)+.027*Math.cos(a*5-.8);
   const alpha=1-T.MathUtils.smoothstep(t,fadeStart,1);
   const density=growth(a,t);
-  const exposedSoil=T.MathUtils.clamp(.77*(1-density)**1.8+(f-.48)*.21+.24*(1-alpha),0,.88);
+  const exposedSoil=T.MathUtils.clamp(.94*(1-density)**1.9+(f-.48)*.15+.07*Math.sin(17*a+t*7)+.10*(1-alpha),0,1);
+  turfSoil.push(exposedSoil);
   const c=grassA.clone().lerp(grassB,.22+.61*f).lerp(soilEdge,exposedSoil);
   add(turf,p,groundY+.046,c);turfColors.push(c.r,c.g,c.b,alpha);
  }
@@ -170,7 +181,7 @@ export function createCourtyardGround(groundY:number) {
  }
  const turfMat=new T.MeshStandardMaterial({name:"Courtyard · soft soil-to-grass fringe",vertexColors:true,map:grassMap,bumpMap:grassMap,bumpScale:.009,roughness:.98,transparent:true,depthWrite:false});
  const turfMesh=mesh("Courtyard · asymmetric grass perimeter",turf,turfMat);
- turfMesh.geometry.setAttribute("color",new T.Float32BufferAttribute(turfColors,4));haze.apply(turfMat,"grass");turfMesh.renderOrder=-.45;
+ turfMesh.geometry.setAttribute("color",new T.Float32BufferAttribute(turfColors,4));haze.apply(turfMat,"grass");turfMesh.renderOrder=-.45;turfMesh.userData.exposedSoil=turfSoil;
  // Soil thickness is entirely DOWNWARD, beneath the existing top.
  // The rounded shoulder tapers into the same world-space haze.
  const subsoil=buffer(),subsoilRGBA:number[]=[];
@@ -271,6 +282,10 @@ export function createCourtyardGround(groundY:number) {
  // One geometry batch for every wild grass blade. Patches contain
  // varying numbers of tufts; growth bends and blade height are correlated
  // within each tuft, rather than giving the rim a machine-like comb.
+ // Leave every existing interaction approach free of even low blades.
+ // Margin includes the widest possible leaning leaf silhouette.
+ const accessCorridors=[[-7.85,-4.20,3.44,10],[3.85,5.75,3.46,10],[5.30,12,-3.10,-.55],[4.09,12,-.55,2.50],[-2,.05,-10,-2.85],[-12,-4.60,-1.70,.90]];
+ const nearAccess=(p:P)=>accessCorridors.some(([x0,x1,z0,z1])=>p.x>x0-.45&&p.x<x1+.45&&p.z>z0-.45&&p.z<z1+.45);
  const blades=buffer(),leafColors=[0x576c38,0x6e813c,0x7d924a,0x8c9654,0xa2a05e,0xb1a66b].map(c=>new T.Color(c));
  const grassStats={tufts:0,blades:0,encroaching:0,jointTufts:0,jointBlades:0,jointRoots:[] as P[],heights:[] as number[],sectorBlades:Array<number>(24).fill(0),sectorTufts:Array<number>(24).fill(0)};
  function blade(p:P,height:number,width:number,angle:number,lean:number,c:T.Color,t:number,joint=false){
@@ -289,7 +304,7 @@ export function createCourtyardGround(groundY:number) {
   grassStats.blades++;grassStats.heights.push(height);if(t<0)grassStats.encroaching++;if(joint){grassStats.jointBlades++;grassStats.jointRoots.push({...p})}
  }
  for(const p of patches){
-  const count=Math.round((5+plantRandom()*14)*p.density);
+  const count=Math.round((12+plantRandom()*17)*p.density**1.4);
   for(let n=0;n<count;n++){
    // Angular and transverse offsets are correlated in long, curved
    // pockets. Some seed points lie just inside the edge by <2 cm;
@@ -298,7 +313,7 @@ export function createCourtyardGround(groundY:number) {
    const t=T.MathUtils.clamp(p.t+(plantRandom()+plantRandom()-1)*p.wt*2.1,-.018,.92);
    const s=Math.floor((((a%TAU)+TAU)%TAU)/TAU*24);
    const base=between(a,t),f=grassField(base);
-   const tuftHeight=(.045+.19*p.vigor**1.5)*(.67+plantRandom()*.64);
+   const tuftHeight=(.035+.205*p.vigor**1.55)*(.52+plantRandom()*.83);
    const spread=.022+.035*p.vigor,wind=a*.31+.72+plantRandom()*.4;
    const tint=leafColors[Math.min(leafColors.length-1,Math.floor((.25+f*.62)*leafColors.length))];
    const bladeCount=4+Math.floor(plantRandom()*8*p.density);
@@ -308,7 +323,7 @@ export function createCourtyardGround(groundY:number) {
     const pos={x:base.x+Math.cos(turn)*offset,z:base.z+Math.sin(turn)*offset};
     // Check the true individual root, not just its seed point, at the
     // inner edge. Allow only a thin irregular lip on the stone rim.
-    if(!courtyardInside(pos.x,pos.z,1)||courtyardInside(pos.x,pos.z,.920))continue;
+    if(nearAccess(pos)||!courtyardInside(pos.x,pos.z,1)||courtyardInside(pos.x,pos.z,.920)||growth(a,t)<.14)continue;
     const onStone=courtyardInside(pos.x,pos.z,.923);
     const h=T.MathUtils.clamp(tuftHeight*(.38+plantRandom()*.82)*(plantRandom()<.76?.60:1.04),.021,.28);
     const w=(.004+.008*plantRandom())*(.70+.75*p.vigor);
@@ -329,12 +344,13 @@ export function createCourtyardGround(groundY:number) {
  }
  for(const seed of seamSeeds){
   if(grassStats.jointTufts>=26)break;
-  if(used.some(p=>Math.hypot(seed.x-p.x,seed.z-p.z)<.38)||plantRandom()>.45||!openJoint(seed))continue;
+  const angle=Math.atan2((seed.z-CZ)/ZR,(seed.x-CX)/XR);
+  if(nearAccess(seed)||growth(angle,.10)<.19||used.some(p=>Math.hypot(seed.x-p.x,seed.z-p.z)<.38)||plantRandom()>.45||!openJoint(seed))continue;
   used.push(seed);grassStats.jointTufts++;
   const a=Math.atan2((seed.z-CZ)/ZR,(seed.x-CX)/XR),sector=Math.floor((((a%TAU)+TAU)%TAU)/TAU*24);
   for(let i=0;i<3+Math.floor(plantRandom()*3);i++){
    const turn=plantRandom()*TAU,off=.008*plantRandom(),p={x:seed.x+Math.cos(turn)*off,z:seed.z+Math.sin(turn)*off};
-   if(!openJoint(p))continue;
+   if(nearAccess(p)||!openJoint(p))continue;
    blade(p,.025+plantRandom()*.049,.0035+plantRandom()*.0035,turn,1+plantRandom()*.8,leafColors[1+Math.floor(plantRandom()*3)],-.01,true);
    grassStats.sectorBlades[sector]++;
   }
