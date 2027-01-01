@@ -28,7 +28,7 @@ courtyard.root.traverse(o=>{
   const count=o instanceof T.InstancedMesh?o.count:1;
   objects++;instances+=count;triangles+=count*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
   if(o.castShadow){staticCasters++;assert(o instanceof T.InstancedMesh&&!o.material.transparent,"only the static opaque props cast into the existing shadow map");}
-  if(o instanceof T.InstancedMesh)props.push(o);else {assert.equal(o.castShadow,false);assert(new T.Box3().setFromObject(o).max.y<.25,"static ground surfaces must stay below all screens");}
+  if(o instanceof T.InstancedMesh)props.push(o);else {assert.equal(o.castShadow,false);assert(new T.Box3().setFromObject(o).max.y<(o.name==="Courtyard · natural grass fringe"?.38:.25),"static ground surfaces must stay below all screens");}
  }
 });
 assert.equal(lights,0,"no new light/shadow passes");
@@ -91,7 +91,7 @@ for(const mesh of props.filter(m=>m.castShadow)){
 // Real geometry coverage, not simply an area inferred from a bounding box.
 const stones=courtyard.root.getObjectByName("Courtyard · contiguous irregular flagstones");
 const grout=courtyard.root.getObjectByName("Courtyard · connected grout bed");
-assert(stones.userData.cells>=330&&stones.userData.cells<=480,"natural mix of human-scale differently sized stones");
+assert(stones.userData.cells>=250&&stones.userData.cells<=360,"natural mix of human-scale differently sized stones");
 const areas=stones.userData.cellAreas.slice().sort((a,b)=>a-b),q=t=>areas[Math.floor(t*(areas.length-1))];
 const areaRatio=q(.90)/q(.10);
 assert(areaRatio>3.5,"genuine variation between small and large slabs instead of a near-uniform tessellation");
@@ -136,12 +136,12 @@ const perimeterVisible=projected.filter(p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1).l
 const groundWidth=(Math.max(...projected.map(p=>p.x))-Math.min(...projected.map(p=>p.x)))/2;
 const groundHeight=(Math.max(...projected.map(p=>p.y))-Math.min(...projected.map(p=>p.y)))/2;
 assert(perimeterVisible>0&&perimeterVisible<projected.length,"the deliberately expanded land exceeds unchanged default overview");
-assert(groundWidth>1.2&&groundHeight>.30,"courtyard extends outside the default scene edges");
+assert(groundWidth>.98&&groundHeight>.30,"courtyard extends outside the default scene edges");
 const perimeter=courtyardPerimeter();
 const extents=points=>({x:Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x)),z:Math.max(...points.map(p=>p.z))-Math.min(...points.map(p=>p.z))});
 const previous=Array.from({length:72},(_,i)=>{const a=i/72*Math.PI*2,r=1+.017*Math.cos(3*a+.5)+.012*Math.sin(5*a+.35)+.018*Math.cos(2*a-.55)+.013*Math.sin(9*a+1.3)+.007*Math.cos(15*a-.5);return {x:-.55+10.55*Math.cos(a)*r,z:.36+7.68*Math.sin(a)*r}});
 const old=extents(previous),expanded=extents(perimeter),landScale={x:expanded.x/old.x,z:expanded.z/old.z};
-assert(Math.abs(landScale.x-1.8)<.06&&Math.abs(landScale.z-1.5)<.06,"independent land footprint expansion approximately 1.8 × 1.5");
+assert(Math.abs(landScale.x-1.35)<.04&&Math.abs(landScale.z-1.5)<.06,"independent land footprint expansion approximately 1.35 × 1.5");
 function visibleAt(yaw,pitch,zoom){
  const h=half*(.83*1.12)/zoom;
  camera.left=-h;camera.right=h;camera.top=h/aspect;camera.bottom=-h/aspect;
@@ -171,6 +171,21 @@ for(let z=-13;z<13;z+=.5)for(let x=-21;x<21;x+=.5){
 }
 assert.equal(grassInteriorHits,0,"no grass surface inside the paved courtyard");
 assert(grassRimHits/grassRimSamples>.95,"the terrain rim is continuously grass outside the stones");
+const meadow=courtyard.root.getObjectByName("Courtyard · natural grass fringe");
+const grass=meadow.userData.growth,heights=grass.heights.slice().sort((a,b)=>a-b);
+const heightP10=heights[Math.floor(heights.length*.1)],heightP90=heights[Math.floor(heights.length*.9)];
+const bladeDensityRatio=Math.max(...grass.sectorBlades)/Math.max(1,Math.min(...grass.sectorBlades.filter(n=>n>0)));
+assert(heightP90/heightP10>3,"several clearly distinguishable grass heights");
+assert(grass.tufts>100&&grass.blades>650&&grass.blades<1700,"bounded but rich clustered growth");
+assert(grass.sectorBlades.some(n=>n<=5)&&bladeDensityRatio>8,"natural bare gaps and variable dense areas");
+assert(grass.encroaching<grass.blades*.08,"only slight blade overlap at paved edge");
+const verts=meadow.geometry.attributes.position;
+// Every blade consists of 9 vertices. First two form its root crosspiece.
+for(let i=0;i<verts.count;i+=9){
+ const x=(verts.getX(i)+verts.getX(i+1))*.5,z=(verts.getZ(i)+verts.getZ(i+1))*.5;
+ assert(!courtyardInside(x,z,.920),"no grass blades rooted deep inside the paving");
+}
+
 
 const pathLight=courtyard.root.getObjectByName("Courtyard · amber path light");
 assert(pathLight.material.emissiveIntensity>0,"low garden bollards remain lit initially");
@@ -226,4 +241,4 @@ for(const dark of [true,false,true]){
  shells(dark);assert.equal(shell.emissiveIntensity,dark?.56:2);assert.equal(neon.emissiveIntensity,dark?.84:2);
  assert.equal(screen.emissiveIntensity,2);assert.equal(indoor.emissiveIntensity,2);
 }
-console.log(JSON.stringify({pavedRatio,grassInteriorHits,grassRimHits,grassRimSamples,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+console.log(JSON.stringify({pavedRatio,grassInteriorHits,grassRimHits,grassRimSamples,grassTufts:grass.tufts,grassBlades:grass.blades,grassHeightP10:heightP10,grassHeightP90:heightP90,bladeDensityRatio,grassSectorBlades:grass.sectorBlades,encroachingBlades:grass.encroaching,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));

@@ -177,9 +177,9 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // No extra tall props or interaction objects. Curated concentrations,
  // with an open path between the house and every actual entrance.
  const turfPockets=[
-  {x:-15.13,z:7.94,turn:.64,scale:1.00},
-  {x:12.70,z:8.57,turn:2.65,scale:1.08},
-  {x:10.66,z:-7.92,turn:.62,scale:.93},
+  {x:-11.48,z:7.94,turn:.66,scale:.91},
+  {x:9.39,z:8.57,turn:2.52,scale:.89},
+  {x:7.86,z:-7.92,turn:.74,scale:.93},
  ];
  for(const {x,z,turn,scale} of turfPockets){
   const dx=Math.cos(turn),dz=Math.sin(turn);
