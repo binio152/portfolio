@@ -17,7 +17,7 @@ for(const [name,layer] of [["Courtyard · contiguous irregular flagstones","ston
  assert(!shader.fragmentShader.includes("courtyardVisibility"),"paving has no haze shader");
 }
 const inner=courtyardPavedPerimeter(),outer=courtyardPerimeter(),levels=[0,.1,.25,.5,.65,.8,.95,1];
-const ranges=levels.map(t=>({t,alpha:[],colorMix:[]}));
+const ranges=levels.map(t=>({t,alpha:[],colorMix:[],previousAlpha:[],previousColorMix:[]}));
 for(let i=0;i<inner.length;i++){
  const j=(i+1)%inner.length;
  // Sample all angular chords including irregular grass tongues.
@@ -30,6 +30,12 @@ for(let i=0;i<inner.length;i++){
   for(const [k,t] of levels.entries()){
    const x=T.MathUtils.lerp(a.x,b.x,t),z=T.MathUtils.lerp(a.z,b.z,t),h=courtyardHazeProfileAt(x,z);
    assert(h.alpha<=lastAlpha+1e-7&&h.colorMix>=lastTint-1e-7);
+   // Compare against V68 at the same real world point, including noise.
+   const n=.63*Math.sin(x*.48+z*.19)+.37*Math.cos(z*.71-x*.26);
+   const oldAlpha=1-T.MathUtils.smoothstep(h.t,.56+.055*n,1);
+   const oldTint=.095*T.MathUtils.smoothstep(h.t,.08,.54+.035*n)+.35*T.MathUtils.smoothstep(h.t,.54+.035*n,1);
+   assert(h.alpha>=oldAlpha-1e-9&&h.colorMix<=oldTint+1e-9,"V69 mist is never stronger than V68");
+   ranges[k].previousAlpha.push(oldAlpha);ranges[k].previousColorMix.push(oldTint);
    if(t===0){assert.equal(h.alpha,1);assert.equal(h.colorMix,0)}
    if(t===1)assert(h.alpha<1e-8);
    lastAlpha=h.alpha;lastTint=h.colorMix;radialChecks++;
@@ -50,8 +56,9 @@ for(const name of ["Courtyard · shallow underground profile","Courtyard · asym
  const shader={uniforms:{},vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader};mat.onBeforeCompile(shader);
  assert.equal(shader.uniforms.courtyardRimRadii.value.length,72);
  assert(shader.fragmentShader.includes("courtyardRimRadii[(i+1)%72]")&&shader.fragmentShader.includes("diffuseColor.a*=courtyardAlpha"));
+ assert(shader.fragmentShader.includes("smoothstep(.64+.045*n,1.0,t)")&&shader.fragmentShader.includes(".055*smoothstep(.10,.60+.035*n,t)+.24*smoothstep(.60+.035*n,1.0,t)"));
  shaderLayers++;
 }
 court.dispose();
 const bounds=a=>[Math.min(...a),Math.max(...a)];
-console.log(JSON.stringify({stoneVertices,groutVertices,grassVertices,clearGrassVertices,radialChecks,shaderLayers,ranges:ranges.map(r=>({t:r.t,alpha:bounds(r.alpha),colorMix:bounds(r.colorMix)}))},null,2));
+console.log(JSON.stringify({stoneVertices,groutVertices,grassVertices,clearGrassVertices,radialChecks,shaderLayers,ranges:ranges.map(r=>({t:r.t,alpha:bounds(r.alpha),colorMix:bounds(r.colorMix),previousAlpha:bounds(r.previousAlpha),previousColorMix:bounds(r.previousColorMix)}))},null,2));

@@ -47,8 +47,8 @@ export function courtyardHazeProfileAt(x:number,z:number,layer:Layer="grass"){
  const n=.63*Math.sin(x*.48+z*.19)+.37*Math.cos(z*.71-x*.26);
  // The near grass has only a light atmospheric tint. It stays opaque
  // through most of its width; only the extreme terrain lip dissolves.
- const alpha=1-T.MathUtils.smoothstep(t,.56+.055*n,1);
- const colorMix=.095*T.MathUtils.smoothstep(t,.08,.54+.035*n)+.35*T.MathUtils.smoothstep(t,.54+.035*n,1);
+ const alpha=1-T.MathUtils.smoothstep(t,.64+.045*n,1);
+ const colorMix=.055*T.MathUtils.smoothstep(t,.10,.60+.035*n)+.24*T.MathUtils.smoothstep(t,.60+.035*n,1);
  return {alpha,colorMix,t};
 }
 export function courtyardHazeAt(x:number,z:number){return courtyardHazeProfileAt(x,z).alpha}
@@ -66,16 +66,16 @@ const glsl=`
   vec2 bounds=lo*hi*sin(${STEP})/(hi*sin((1.0-f)*${STEP})+lo*sin(f*${STEP}));
   float t=(length(q)-bounds.x)/max(.00001,bounds.y-bounds.x);
   float n=.63*sin(p.x*.48+p.y*.19)+.37*cos(p.y*.71-p.x*.26);
-  float alpha=1.0-smoothstep(.56+.055*n,1.0,t);
-  float colorMix=.095*smoothstep(.08,.54+.035*n,t)+.35*smoothstep(.54+.035*n,1.0,t);
+  float alpha=1.0-smoothstep(.64+.045*n,1.0,t);
+  float colorMix=.055*smoothstep(.10,.60+.035*n,t)+.24*smoothstep(.60+.035*n,1.0,t);
   return vec2(alpha,colorMix);
  }
 `;
 export function createCourtyardHaze(){
- const air={value:new T.Color(0x90807d)},rimUniform={value:radii};
+ const air={value:new T.Color(0x9c857b)},rimUniform={value:radii};
  function apply(material:T.MeshStandardMaterial|T.MeshBasicMaterial,layer:Layer){
   material.transparent=true;material.depthWrite=false;material.forceSinglePass=true;
-  material.customProgramCacheKey=()=>`courtyard-air-v6:${layer}`;
+  material.customProgramCacheKey=()=>`courtyard-air-v7:${layer}`;
   // Stone and grout are explicitly exempt, including tiny protruding
   // fragments outside the grout polygon. No tint/opacity shader at all.
   if(layer==="stone"||layer==="grout")return;
@@ -98,5 +98,5 @@ export function createCourtyardHaze(){
    `);
   };
  }
- return {apply,setTheme(dark:boolean){air.value.setHex(dark?0x90807d:0xbfc8d0)}};
+ return {apply,setTheme(dark:boolean){air.value.setHex(dark?0x9c857b:0xbfc8d0)}};
 }
