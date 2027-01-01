@@ -1,5 +1,6 @@
 import * as T from "three";
 import {createCourtyardGround,COURTYARD_FLOOR} from "./courtyard-ground.ts";
+import {createWoodTextures,createLeafTexture,radialTexture} from "./courtyard-textures.ts";
 
 /**
  * Decorative courtyard, in world-space metres around the authored studio.
@@ -19,27 +20,40 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const track=<G extends T.BufferGeometry>(g:G):G=>{geos.add(g);return g};
  const box=track(new T.BoxGeometry(1,1,1));
  const cylinder=track(new T.CylinderGeometry(1,1,1,10));
+ const tapered=track(new T.CylinderGeometry(.52,1,1,9));
  const ring=track(new T.TorusGeometry(1,.075,6,28));
  const rimRing=track(new T.TorusGeometry(1,.035,6,28));
- // A folded, curved lanceolate leaf rather than a round foliage blob.
- const leaf=track(new T.BufferGeometry());
- leaf.setAttribute("position",new T.Float32BufferAttribute([
-  0,0,0, -.27,.25,0, -.40,.53,.04, -.25,.80,.01, 0,1,-.15,
-  .25,.80,.01,.40,.53,.04,.27,.25,0, 0,.43,.16,0,.79,.11,
- ],3));
- leaf.setIndex([0,1,8,0,8,7,1,2,8,2,3,8,3,9,8,3,4,9,4,5,9,5,8,9,5,6,8,6,7,8]);
- leaf.computeVertexNormals();
+ // Curved asymmetric blade: broad shoulders, narrow petiole and pointed
+ // tip, a continuous raised midrib. Shared smooth geometry and leaf UV map
+ // (not separate tiny decals for every leaf).
+ const leaf=track(new T.BufferGeometry()),leafPositions:number[]=[],leafUV:number[]=[],leafIndices:number[]=[];
+ const point=(x:number,y:number,z:number,u:number)=>{leafPositions.push(x,y,z);leafUV.push(u,y)};
+ point(0,0,0,.5);
+ const stations=[[.20,.17,.15,.03],[.42,.34,.30,.083],[.67,.29,.32,.070],[.86,.16,.13,.011]] as const;
+ for(const [y,l,r,rib] of stations){
+  point(-l,y,rib-.072,0);point(.012*Math.sin(y*Math.PI),y,rib,.5);point(r,y,rib-.056,1);
+ }
+ point(.018,1,-.135,.5);
+ leafIndices.push(0,1,2,0,2,3);
+ for(let k=0;k<stations.length-1;k++){
+  const a=1+k*3,b=a+3;
+  leafIndices.push(a,b,b+1,a,b+1,a+1,a+1,b+1,b+2,a+1,b+2,a+2);
+ }
+ leafIndices.push(10,13,11,11,13,12);
+ leaf.setAttribute("position",new T.Float32BufferAttribute(leafPositions,3));
+ leaf.setAttribute("uv",new T.Float32BufferAttribute(leafUV,2));leaf.setIndex(leafIndices);leaf.computeVertexNormals();
+ const leafMap=createLeafTexture(),oakMaps=createWoodTextures();
  const soil=standard("Courtyard · warm soil",0x51483a,.97);
- const border=standard("Courtyard · stone edging",0x9d8e81,.88);
- const oak=standard("Courtyard · oiled oak",0xffffff,.72);
- const steel=standard("Courtyard · graphite steel",0x394148,.51,.46);
+ const border=standard("Courtyard · hand-finished concrete",0xb0a092,.90);
+ const oak=standard("Courtyard · oiled oak grain",0xffffff,1);oak.map=oakMaps.albedo;oak.bumpMap=oakMaps.micro;oak.bumpScale=.006;oak.roughnessMap=oakMaps.micro;
+ const steel=standard("Courtyard · satin graphite steel",0x3a4043,.52,.35);
  const terracotta=standard("Courtyard · earthenware",0xb56d4a,.83);
- const bike=standard("Courtyard · muted sea-green enamel",0x527f76,.40,.24);
- const rubber=standard("Courtyard · dark rubber",0x26292b,.94);
- const alloy=standard("Courtyard · light alloy",0xa9a8a0,.46,.65);
- const seat=standard("Courtyard · bicycle leather",0x644d43,.86);
- const leafMat=standard("Courtyard · layered foliage",0xffffff,.87);
- leafMat.side=T.DoubleSide;
+ const bike=standard("Courtyard · warm ivory painted enamel",0xd4c5a5,.43,.10);
+ const rubber=standard("Courtyard · matte dark rubber",0x292829,.97);
+ const alloy=standard("Courtyard · brushed light alloy",0xb8b5ab,.35,.48);
+ const seat=standard("Courtyard · bicycle leather",0x795a45,.87);
+ const leafMat=standard("Courtyard · soft veined foliage",0xffffff,.77);
+ leafMat.side=T.DoubleSide;leafMat.map=leafMap;leafMat.emissive.setHex(0x243015);leafMat.emissiveIntensity=.12;
  const stem=standard("Courtyard · stems",0x5c6340,.88);
  const bark=standard("Courtyard · shrub bark",0x735c42,.91);
  const glass=standard("Courtyard · amber path light",0xffefd8,.53);
@@ -57,7 +71,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   item(box,mat,v(x,groundY+y,z),v(w,h,d),undefined,color);
  function rod(mat:T.Material,a:T.Vector3,b:T.Vector3,r:number) {
   const delta=b.clone().sub(a);const length=delta.length();if(length<.001)return;
-  item(cylinder,mat,a.clone().add(b).multiplyScalar(.5),v(r,length,r),new T.Quaternion().setFromUnitVectors(v(0,1,0),delta.divideScalar(length)));
+  item((mat===bark||mat===stem)?tapered:cylinder,mat,a.clone().add(b).multiplyScalar(.5),v(r,length,r),new T.Quaternion().setFromUnitVectors(v(0,1,0),delta.divideScalar(length)));
  }
  let seed=47383;
  function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -67,10 +81,11 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // underneath the authored plinth. It has its own grass/grout/stone geometry
  // and never touches model bounds, screen picks or camera calculations.
  const ground=createCourtyardGround(groundY);root.add(ground.root);
+ border.map=ground.stoneMaps.albedo;border.bumpMap=ground.stoneMaps.micro;border.bumpScale=.009;border.roughnessMap=ground.stoneMaps.micro;
 
  // Two fuller layered clusters, with a low foreground trough and a taller
  // side shrub placed away from every authored display approach.
- const leafColors=[0x536839,0x69764a,0x7d8950,0x8d955a,0xa0a56b,0x8b7e47] as const;
+ const leafColors=[0x506538,0x677a43,0x7f914a,0x8b9c56,0xa0a361,0x888148] as const;
  function foliage(base:T.Vector3,amount:number,minLength:number,maxLength:number,spread:number){
   for(let i=0;i<amount;i++){
    const angle=i*2.399+(rnd()-.5)*.4,tilt=.36+rnd()*spread,length=minLength+rnd()*(maxLength-minLength);
@@ -78,8 +93,8 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
    const tip=base.clone().addScaledVector(dir,length*.24);
    rod(stem,base,tip,.008);
    const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),dir);
-   q.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),angle+.5));
-   item(leaf,leafMat,tip,v(length*.42,length,.25),q,choose(leafColors));
+   q.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),angle+.25+Math.sin(i*1.7+angle)*.38));
+   item(leaf,leafMat,tip,v(length*(.56+.19*(.5+.5*Math.sin(i*2.37))),length,length*.79),q,choose(leafColors));
   }
  }
  function planter(x:number,z:number,w:number,d:number,low=false) {
@@ -98,11 +113,13 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
    // Branches rise in three staggered levels and carry separate pointed
    // leaves instead of round foliage spheres.
    const trunk=v(x,groundY+.32,z);
-   const top=v(x+.10,groundY+1.02,z-.05);rod(bark,trunk,top,.034);
+   const top=v(x+.10,groundY+1.02,z-.05),knee=trunk.clone().lerp(top,.48).add(v(-.045,0,.035));
+   rod(bark,trunk,knee,.036);rod(bark,knee,top,.024);
    for(let i=0;i<7;i++){
     const angle=i*2.399,branchBase=trunk.clone().lerp(top,.28+i*.08);
     const branchTip=branchBase.clone().add(v(Math.cos(angle)*(.34-i*.022),.16+(.06*(i%2)),Math.sin(angle)*(.27-i*.013)));
-    rod(bark,branchBase,branchTip,.019);foliage(branchTip,10,.18,.30,1.05);
+    const bend=branchBase.clone().lerp(branchTip,.56).add(v(Math.cos(angle)*.018,.035,Math.sin(angle)*.018));
+    rod(bark,branchBase,bend,.019);rod(bark,bend,branchTip,.012);foliage(branchTip,10,.18,.30,1.05);
    }
    foliage(top,10,.19,.28,1.1);
   }
@@ -171,17 +188,12 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   mesh.name=b.mat.name;mesh.castShadow=false;mesh.receiveShadow=b.receive;
   mesh.raycast=()=>{};mesh.computeBoundingSphere();root.add(mesh);
  }
- const n=48,bytes=new Uint8Array(n*n*4);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const r=Math.hypot((x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2)),i=(y*n+x)*4;
-  bytes[i]=bytes[i+1]=bytes[i+2]=255;bytes[i+3]=Math.round(255*(1-T.MathUtils.smoothstep(r,.10,.97)));
- }
- const feather=new T.DataTexture(bytes,n,n,T.RGBAFormat);feather.colorSpace=T.SRGBColorSpace;feather.needsUpdate=true;
- feather.magFilter=feather.minFilter=T.LinearFilter;
+ const glowMap=radialTexture("Courtyard · warm inverse-distance lamp falloff",64,"glow");
+ const contactMap=radialTexture("Courtyard · soft contact penumbra",48,"contact");
  const poolGeo=track(new T.PlaneGeometry(1,1));
- const glow=new T.MeshBasicMaterial({name:"Courtyard · amber spill",map:feather,color:0xffbf65,transparent:true,depthWrite:false,opacity:.55,toneMapped:false});
- const contact=new T.MeshBasicMaterial({name:"Courtyard · soft foot contact",map:feather,color:0x443139,transparent:true,depthWrite:false,opacity:.50});
- const longShadow=new T.MeshBasicMaterial({name:"Courtyard · sunset penumbra",map:feather,color:0x64464c,transparent:true,depthWrite:false,opacity:.22});
+ const glow=new T.MeshBasicMaterial({name:"Courtyard · amber spill",map:glowMap,color:0xffbe73,transparent:true,depthWrite:false,opacity:.31,toneMapped:false,blending:T.AdditiveBlending});
+ const contact=new T.MeshBasicMaterial({name:"Courtyard · soft foot contact",map:contactMap,color:0x493a39,transparent:true,depthWrite:false,opacity:.50});
+ const longShadow=new T.MeshBasicMaterial({name:"Courtyard · sunset penumbra",map:contactMap,color:0x66504d,transparent:true,depthWrite:false,opacity:.23});
  mats.add(glow);mats.add(contact);mats.add(longShadow);
  // One batched transparent plane set per effect, not a draw per light or
  // contact shadow. These are already-grounded static lighting accents.
@@ -191,11 +203,15 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.PI/2).multiply(new T.Quaternion().setFromAxisAngle(v(0,0,1),angle));
   matrices.push(new T.Matrix4().compose(v(x,groundY+COURTYARD_FLOOR+.002,z),q,v(w,d,1)));
  }
- for(const [x,z] of lampPositions){pool(glow,x,z,1.70,1.70);pool(contact,x,z,.40,.40);}
+ for(const [x,z] of lampPositions){pool(glow,x,z,1.65,1.65);pool(contact,x,z,.35,.35);}
  for(const [x,z,w,d] of [[bx,bz,2.1,.95],[cx,cz,2.1,.62],[-3.4,6.15,2.35,1.08],[7.72,-2.55,2.25,1.1]]){
   pool(contact,x,z,w,d);
-  pool(longShadow,x+.32,z-.37,w*1.18,d*1.8,.24);
+  pool(longShadow,x+.35,z-.39,w*1.24,d*1.46,.64);
  }
+ // Tighter shadows directly under the four bench legs and tyre contacts
+ // keep the existing furniture from looking like floating primitives.
+ for(const x of [bx-.73,bx+.73])for(const z of [bz-.22,bz+.22])pool(contact,x,z,.24,.24);
+ for(const x of [cx-.65,cx+.65])pool(contact,x,cz,.31,.19);
  for(const [x,z,r] of [[-2.15,6.21,.22],[-1.69,6.18,.17],[6.68,-2.81,.25],[6.48,-2.25,.17]])pool(contact,x,z,r*3,r*3);
  for(const [mat,matrices] of poolData){
   const batch=new T.InstancedMesh(poolGeo,mat,matrices.length);matrices.forEach((m,i)=>batch.setMatrixAt(i,m));
@@ -204,7 +220,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  let disposed=false;
  return {
   root,
-  setTheme(dark:boolean){glass.emissiveIntensity=dark?2.6:.43;glow.opacity=dark?.55:.15;contact.opacity=dark?.46:.34;longShadow.opacity=dark?.22:.14},
-  dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();feather.dispose()},
+  setTheme(dark:boolean){glass.emissiveIntensity=dark?2.6:.43;glow.opacity=dark?.33:.08;contact.opacity=dark?.50:.35;longShadow.opacity=dark?.23:.14},
+  dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();glowMap.dispose();contactMap.dispose();oakMaps.albedo.dispose();oakMaps.micro.dispose();leafMap.dispose()},
  };
 }

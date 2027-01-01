@@ -449,9 +449,9 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);leftStreetLamp?.setTheme(dark);
   // Sunset experiment: a neutral warm fill, soft apricot key, subtle
   // mauve rim. Day keeps its previous lighting and device parameters.
-  ambient.intensity=dark?1.28:1.25;ambient.color.setHex(dark?0xffe5d8:0xedf3fa);ambient.groundColor.setHex(dark?0xaf9390:0xb7b9b5);
-  key.intensity=dark?1.73:1.7;key.color.setHex(dark?0xffc799:0xfffaf3);
-  rim.intensity=dark?.45:.28;rim.color.setHex(dark?0xc5c0d8:0xc4dcf0);
+  ambient.intensity=dark?1.13:1.25;ambient.color.setHex(dark?0xffeadf:0xedf3fa);ambient.groundColor.setHex(dark?0xb3a098:0xb7b9b5);
+  key.intensity=dark?1.89:1.7;key.color.setHex(dark?0xffd1ac:0xfffaf3);
+  rim.intensity=dark?.39:.28;rim.color.setHex(dark?0xc5c0d8:0xc4dcf0);
   groundMaterial.color.setHex(dark?0x65545c:0x2b3a45);groundMaterial.opacity=dark?.58:.83;shadowMaterial.opacity=dark?.30:.28;
   exterior?.setTheme(dark);courtyard?.setTheme(dark);applySunset?.(dark);
   if(room){ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);}
