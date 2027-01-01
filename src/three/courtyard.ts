@@ -1,4 +1,5 @@
 import * as T from "three";
+import {createCourtyardGround,COURTYARD_FLOOR} from "./courtyard-ground.ts";
 
 /**
  * Decorative courtyard, in world-space metres around the authored studio.
@@ -17,18 +18,6 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  };
  const track=<G extends T.BufferGeometry>(g:G):G=>{geos.add(g);return g};
  const box=track(new T.BoxGeometry(1,1,1));
- // Chamfered paving perimeter with several broad, irregular outlines.
- // Artists' stone faces remain clean at the room's miniature scale.
- const stoneFaces=[
-  [[-.50,-.34],[-.34,-.50],[.25,-.50],[.50,-.31],[.50,.30],[.34,.50],[-.28,.50],[-.50,.27]],
-  [[-.50,-.22],[-.28,-.50],[.36,-.50],[.50,-.38],[.46,.20],[.27,.50],[-.32,.50],[-.50,.36]],
-  [[-.50,-.31],[-.38,-.50],[.31,-.50],[.50,-.22],[.50,.35],[.18,.50],[-.35,.47],[-.50,.17]],
- ] as const;
- const flagstones=stoneFaces.map(points=>{
-  const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
-  const geo=new T.ExtrudeGeometry(shape,{depth:1,steps:1,bevelEnabled:false});
-  geo.rotateX(-Math.PI/2);geo.translate(0,-.5,0);geo.computeVertexNormals();return track(geo);
- });
  const cylinder=track(new T.CylinderGeometry(1,1,1,10));
  const ring=track(new T.TorusGeometry(1,.075,6,28));
  const rimRing=track(new T.TorusGeometry(1,.035,6,28));
@@ -41,8 +30,6 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  leaf.setIndex([0,1,8,0,8,7,1,2,8,2,3,8,3,9,8,3,4,9,4,5,9,5,8,9,5,6,8,6,7,8]);
  leaf.computeVertexNormals();
  const soil=standard("Courtyard · warm soil",0x51483a,.97);
- const stone=standard("Courtyard · sand-grey pavers",0xffffff,.94);
- const grout=standard("Courtyard · grout bed",0x79716d,.97);
  const border=standard("Courtyard · stone edging",0x9d8e81,.88);
  const oak=standard("Courtyard · oiled oak",0xffffff,.72);
  const steel=standard("Courtyard · graphite steel",0x394148,.51,.46);
@@ -54,6 +41,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const leafMat=standard("Courtyard · layered foliage",0xffffff,.87);
  leafMat.side=T.DoubleSide;
  const stem=standard("Courtyard · stems",0x5c6340,.88);
+ const bark=standard("Courtyard · shrub bark",0x735c42,.91);
  const glass=standard("Courtyard · amber path light",0xffefd8,.53);
  glass.emissive.setHex(0xffb975);glass.emissiveIntensity=.8;
  type Item={m:T.Matrix4;color?:T.Color};
@@ -75,107 +63,103 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const choose=<A>(values:readonly A[]):A=>values[Math.floor(rnd()*values.length)];
 
- // Four low independent extensions; their tops are ~0.062 above floor,
- // lower than every authored sidewalk, guide/easel base, and doorway step.
- // New stone shapes do not extend below the actual authored plinth.
- const tiles=[0xc3ad99,0xbaab9b,0xcbbbaf,0xb9a99b,0xbaada3,0xd2c1af,0xc7b3a3] as const;
- function paving(x0:number,x1:number,z0:number,z1:number,cols:number,rows:number) {
-  const dx=(x1-x0)/cols,dz=(z1-z0)/rows;
-  at(grout,(x0+x1)/2,.027,(z0+z1)/2,x1-x0,.040,z1-z0);
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-   item(choose(flagstones),stone,v(x0+(i+.5)*dx,groundY+.052,z0+(j+.5)*dz),
-    v(dx-.016,.018,dz-.016),new T.Quaternion().setFromAxisAngle(v(0,1,0),rnd()>.5?Math.PI:0),choose(tiles));
+ // The visible courtyard is one complete connected organic oval, including
+ // underneath the authored plinth. It has its own grass/grout/stone geometry
+ // and never touches model bounds, screen picks or camera calculations.
+ const ground=createCourtyardGround(groundY);root.add(ground.root);
+
+ // Two fuller layered clusters, with a low foreground trough and a taller
+ // side shrub placed away from every authored display approach.
+ const leafColors=[0x536839,0x69764a,0x7d8950,0x8d955a,0xa0a56b,0x8b7e47] as const;
+ function foliage(base:T.Vector3,amount:number,minLength:number,maxLength:number,spread:number){
+  for(let i=0;i<amount;i++){
+   const angle=i*2.399+(rnd()-.5)*.4,tilt=.36+rnd()*spread,length=minLength+rnd()*(maxLength-minLength);
+   const dir=v(Math.cos(angle)*Math.sin(tilt),Math.cos(tilt),Math.sin(angle)*Math.sin(tilt));
+   const tip=base.clone().addScaledVector(dir,length*.24);
+   rod(stem,base,tip,.008);
+   const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),dir);
+   q.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),angle+.5));
+   item(leaf,leafMat,tip,v(length*.42,length,.25),q,choose(leafColors));
   }
  }
- paving(-4.58,5.62,3.44,5.33,17,3); // front apron below existing contact sign
- paving(5.64,7.52,-3.40,5.33,3,15); // side seating, clear of device approach
- paving(-5.62,5.62,-4.76,-3.76,20,2); // compact rear edge
- paving(-6.70,-5.64,-3.40,1.91,2,10); // left strip stops before guide
- at(border,.52,.031,5.35,10.24,.048,.055);
- at(border,7.54,.031,.96,.055,.048,8.67);
- at(border,0,.031,-4.79,11.30,.048,.055);
- at(border,-6.73,.031,-.74,.055,.048,5.36);
-
- // Two restrained planting groups; soil and leaf layers stay under ~0.8m tall.
- const leafColors=[0x536839,0x69764a,0x7d8950,0x8d955a,0xa0a56b,0x8b7e47] as const;
  function planter(x:number,z:number,w:number,d:number,low=false) {
-  const lift=low?-.085:0;
+  const lift=low?-.08:0;
   at(border,x,.18+lift/2,z,w,.24+lift,d);
   at(soil,x,.307+lift,z,w-.14,.024,d-.14);
-  // Fine stone rim around the soil, not a floating graphic.
   at(border,x,.31+lift,z-d/2+.035,w,.09,.07);
   at(border,x,.31+lift,z+d/2-.035,w,.09,.07);
   at(border,x-w/2+.035,.31+lift,z,.07,.09,d-.14);
   at(border,x+w/2-.035,.31+lift,z,.07,.09,d-.14);
-  for(let n=0;n<5;n++) {
-   const px=x-w*.37+n*w*.185+(rnd()-.5)*.07,pz=z+(rnd()-.5)*d*.54;
-   const base=v(px,groundY+.32+lift,pz);
-   for(let i=0;i<5;i++){
-    const angle=i*Math.PI*2/5+n*.67+(rnd()-.5)*.30,tilt=.42+rnd()*.64,length=(low?.17:.23)+rnd()*(low?.10:.15);
-    const dir=v(Math.cos(angle)*Math.sin(tilt),Math.cos(tilt),Math.sin(angle)*Math.sin(tilt));
-    const tip=base.clone().addScaledVector(dir,.095);
-    rod(stem,base,tip,.011);
-    const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),dir);
-    q.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),angle+.4));
-    item(leaf,leafMat,tip,v(.16+rnd()*.08,length,.20),q,choose(leafColors));
+  for(let n=0;n<10;n++){
+   const px=x-w*.40+(n%5)*w*.20+(rnd()-.5)*.10,pz=z+(n<5?-1:1)*d*.20+(rnd()-.5)*.09;
+   foliage(v(px,groundY+.32+lift,pz),8,low?.15:.20,low?.25:.34,1.04);
+  }
+  if(!low){
+   // Branches rise in three staggered levels and carry separate pointed
+   // leaves instead of round foliage spheres.
+   const trunk=v(x,groundY+.32,z);
+   const top=v(x+.10,groundY+1.02,z-.05);rod(bark,trunk,top,.034);
+   for(let i=0;i<7;i++){
+    const angle=i*2.399,branchBase=trunk.clone().lerp(top,.28+i*.08);
+    const branchTip=branchBase.clone().add(v(Math.cos(angle)*(.34-i*.022),.16+(.06*(i%2)),Math.sin(angle)*(.27-i*.013)));
+    rod(bark,branchBase,branchTip,.019);foliage(branchTip,10,.18,.30,1.05);
    }
+   foliage(top,10,.19,.28,1.1);
   }
  }
- planter(-2.45,4.88,1.5,.60,true);
- planter(6.64,-2.90,1.40,.64);
- // Small pots belonging to those two clusters, not more scattered scenery.
- function pot(x:number,z:number,r:number) {
-  const geo=track(new T.CylinderGeometry(r,r*.73,.22,10));
-  item(geo,terracotta,v(x,groundY+.17,z),v(1,1,1));
-  item(cylinder,soil,v(x,groundY+.285,z),v(r*.87,.016,r*.87));
-  for(let k=0;k<6;k++){
-   const angle=k*Math.PI/3+.2,dir=v(.57*Math.cos(angle),.82,.57*Math.sin(angle)).normalize();
-   item(leaf,leafMat,v(x,groundY+.29,z),v(.15,.30+rnd()*.08,.18),new T.Quaternion().setFromUnitVectors(v(0,1,0),dir),choose(leafColors));
-  }
+ // At the foreground left a deliberately low planting group protects the
+ // lowest wayfinding board even from the shallowest existing orbit.
+ planter(-3.40,6.15,2.10,.91,true);
+ planter(7.72,-2.55,1.95,.88);
+ function pot(x:number,z:number,r:number,height:number,leaves:number) {
+  const geo=track(new T.CylinderGeometry(r,r*.73,height,12));
+  item(geo,terracotta,v(x,groundY+.067+height/2,z),v(1,1,1));
+  item(cylinder,soil,v(x,groundY+.067+height,z),v(r*.87,.016,r*.87));
+  foliage(v(x,groundY+.07+height,z),leaves,r*.9,r*1.75,1.04);
  }
- pot(-1.48,4.92,.155);pot(7.08,-2.37,.155);
+ pot(-2.15,6.21,.22,.31,12);pot(-1.69,6.18,.17,.18,9);
+ pot(6.68,-2.81,.25,.35,13);pot(6.48,-2.25,.17,.21,9);
 
- // Side seating lives forward of the right device planes (z<-.72).
- // Backrest is only .78 high, leaving the sign/display corridors clear.
- const bx=6.63,bz=.95;
- for(let i=0;i<4;i++)at(oak,bx-.21+i*.14,.455,bz,.12,.065,1.62,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
- for(let i=0;i<3;i++)at(oak,bx+.28,.55+i*.095,bz,.065,.080,1.62,choose([0xb88e66,0xaa805a,0xb68b64]));
- for(const z of [bz-.62,bz+.62]) {
-  for(const x of [bx-.22,bx+.21])at(steel,x,.245,z,.075,.37,.075);
-  at(steel,bx+.31,.62,z,.07,.39,.07);
-  at(steel,bx,.42,z,.54,.065,.065);
+ // A broadside bench facing the original overview camera, not hidden
+ // edge-on by the angle of the right wall. It stays outside click corridors.
+ const bx=7.43,bz=.6;
+ for(let i=0;i<4;i++)at(oak,bx,.47,bz-.22+i*.14,1.88,.068,.128,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
+ for(let i=0;i<3;i++)at(oak,bx,.57+i*.10,bz-.29,1.88,.085,.068,choose([0xb88e66,0xaa805a,0xb68b64]));
+ for(const x of [bx-.73,bx+.73]){
+  for(const z of [bz-.22,bz+.22])at(steel,x,.263,z,.08,.40,.08);
+  at(steel,x,.65,bz-.32,.075,.42,.075);at(steel,x,.43,bz,.075,.067,.58);
  }
  // A slim parked city bicycle, viewed broadside from the street. No ride
  // mechanics, user actions, animated wheels or added collision.
- const cx=6.82,cz=3.13, wheelR=.34, wheelY=groundY+.40;
- const wheelQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.PI/2);
- const back=v(cx,wheelY,cz-.57),front=v(cx,wheelY,cz+.57);
+ const cx=7.15,cz=3.16, wheelR=.39, wheelY=groundY+.46;
+ const wheelQ=new T.Quaternion();
+ const back=v(cx-.65,wheelY,cz),front=v(cx+.65,wheelY,cz);
  for(const centre of [back,front]){
   item(ring,rubber,centre,v(wheelR,wheelR,wheelR),wheelQ);
   item(rimRing,alloy,centre,v(wheelR*.91,wheelR*.91,wheelR*.91),wheelQ);
-  rod(steel,centre.clone().add(v(-.07,0,0)),centre.clone().add(v(.07,0,0)),.032);
-  for(let k=0;k<8;k++){
-   const a=k*Math.PI/4;const outer=centre.clone().add(v(0,Math.sin(a)*wheelR*.9,Math.cos(a)*wheelR*.9));
+  rod(steel,centre.clone().add(v(0,0,-.07)),centre.clone().add(v(0,0,.07)),.032);
+  for(let k=0;k<12;k++){
+   const a=k*Math.PI/6;const outer=centre.clone().add(v(Math.cos(a)*wheelR*.9,Math.sin(a)*wheelR*.9,0));
    rod(alloy,centre,outer,.0038);
   }
  }
- const p=(y:number,z:number,x=0)=>v(cx+x,groundY+y,cz+z);
- const crank=p(.38,-.03),post=p(.79,-.29),head=p(.75,.39);
+ const p=(y:number,x:number,z=0)=>v(cx+x,groundY+y,cz+z);
+ const crank=p(.44,-.03),post=p(.91,-.31),head=p(.85,.44);
  for(const [a,b] of [[back,post],[back,crank],[crank,post],[crank,head],[post,head],[head,front]] as [T.Vector3,T.Vector3][])rod(bike,a,b,.023);
- rod(steel,post,p(.91,-.29),.020);at(seat,cx,.93,cz-.31,.13,.07,.24);
- rod(steel,head,p(.91,.34),.021);rod(steel,p(.91,.34,-.13),p(.91,.34,.13),.018);
- rod(steel,crank,crank.clone().add(v(.11,-.09,.07)),.013);
- at(rubber,cx+.12,.29,cz+.04,.09,.028,.12);
- rod(steel,crank,p(.08,-.17,.16),.013); // kickstand
+ rod(steel,post,p(1.02,-.31),.020);at(seat,cx-.32,1.04,cz,.25,.07,.13);
+ rod(steel,head,p(1.02,.39),.021);rod(steel,p(1.02,.39,-.15),p(1.02,.39,.15),.018);
+ rod(steel,crank,crank.clone().add(v(.08,-.10,.12)),.013);
+ at(rubber,cx+.04,.34,cz+.13,.12,.029,.10);
+ rod(steel,crank,p(.071,-.17,.16),.013); // kickstand
 
  // Three small warm bollards, paired with painted light pools only.
  // No new light sources/shadow-map passes or render-loop work.
- const lampPositions=[[-.98,5.05],[7.18,4.76],[-2.48,-4.41]] as const;
+ const lampPositions=[[-.50,6.52],[6.12,5.85],[-3.58,-6.16]] as const;
  for(const [x,z] of lampPositions){
-  item(cylinder,steel,v(x,groundY+.092,z),v(.11,.085,.11));
-  item(cylinder,steel,v(x,groundY+.215,z),v(.065,.21,.065));
-  item(cylinder,glass,v(x,groundY+.347,z),v(.081,.09,.081));
-  item(cylinder,steel,v(x,groundY+.401,z),v(.10,.025,.10));
+  item(cylinder,steel,v(x,groundY+.092,z),v(.114,.085,.114));
+  item(cylinder,steel,v(x,groundY+.215,z),v(.079,.21,.079));
+  item(cylinder,glass,v(x,groundY+.347,z),v(.100,.09,.100));
+  item(cylinder,steel,v(x,groundY+.401,z),v(.116,.025,.116));
  }
 
  // All repeated objects are batched by geometry/material. Their lack of
@@ -195,20 +179,32 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const feather=new T.DataTexture(bytes,n,n,T.RGBAFormat);feather.colorSpace=T.SRGBColorSpace;feather.needsUpdate=true;
  feather.magFilter=feather.minFilter=T.LinearFilter;
  const poolGeo=track(new T.PlaneGeometry(1,1));
- const glow=new T.MeshBasicMaterial({name:"Courtyard · amber spill",map:feather,color:0xffca89,transparent:true,depthWrite:false,opacity:.31,toneMapped:false});
- const contact=new T.MeshBasicMaterial({name:"Courtyard · soft foot contact",map:feather,color:0x40362e,transparent:true,depthWrite:false,opacity:.31});
- mats.add(glow);mats.add(contact);
- function pool(mat:T.Material,x:number,z:number,w:number,d:number) {
-  const mesh=new T.Mesh(poolGeo,mat);mesh.position.set(x,groundY+.064,z);
-  mesh.rotation.x=-Math.PI/2;mesh.scale.set(w,d,1);mesh.raycast=()=>{};root.add(mesh);
+ const glow=new T.MeshBasicMaterial({name:"Courtyard · amber spill",map:feather,color:0xffbf65,transparent:true,depthWrite:false,opacity:.55,toneMapped:false});
+ const contact=new T.MeshBasicMaterial({name:"Courtyard · soft foot contact",map:feather,color:0x443139,transparent:true,depthWrite:false,opacity:.50});
+ const longShadow=new T.MeshBasicMaterial({name:"Courtyard · sunset penumbra",map:feather,color:0x64464c,transparent:true,depthWrite:false,opacity:.22});
+ mats.add(glow);mats.add(contact);mats.add(longShadow);
+ // One batched transparent plane set per effect, not a draw per light or
+ // contact shadow. These are already-grounded static lighting accents.
+ const poolData=new Map<T.Material,T.Matrix4[]>();
+ function pool(mat:T.Material,x:number,z:number,w:number,d:number,angle=0) {
+  let matrices=poolData.get(mat);if(!matrices){matrices=[];poolData.set(mat,matrices)}
+  const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.PI/2).multiply(new T.Quaternion().setFromAxisAngle(v(0,0,1),angle));
+  matrices.push(new T.Matrix4().compose(v(x,groundY+COURTYARD_FLOOR+.002,z),q,v(w,d,1)));
  }
- for(const [x,z] of lampPositions)pool(glow,x,z,.95,.95);
- pool(contact,bx,bz,1.05,1.9);pool(contact,cx,cz,.53,1.93);
- pool(contact,-2.45,4.88,1.73,.82);pool(contact,6.64,-2.90,1.63,.86);
+ for(const [x,z] of lampPositions){pool(glow,x,z,1.70,1.70);pool(contact,x,z,.40,.40);}
+ for(const [x,z,w,d] of [[bx,bz,2.1,.95],[cx,cz,2.1,.62],[-3.4,6.15,2.35,1.08],[7.72,-2.55,2.25,1.1]]){
+  pool(contact,x,z,w,d);
+  pool(longShadow,x+.32,z-.37,w*1.18,d*1.8,.24);
+ }
+ for(const [x,z,r] of [[-2.15,6.21,.22],[-1.69,6.18,.17],[6.68,-2.81,.25],[6.48,-2.25,.17]])pool(contact,x,z,r*3,r*3);
+ for(const [mat,matrices] of poolData){
+  const batch=new T.InstancedMesh(poolGeo,mat,matrices.length);matrices.forEach((m,i)=>batch.setMatrixAt(i,m));
+  batch.name=mat.name;batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.raycast=()=>{};batch.renderOrder=mat===glow?3:2;root.add(batch);
+ }
  let disposed=false;
  return {
   root,
-  setTheme(dark:boolean){glass.emissiveIntensity=dark?1.9:.43;glow.opacity=dark?.38:.12;contact.opacity=dark?.28:.20},
-  dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();feather.dispose()},
+  setTheme(dark:boolean){glass.emissiveIntensity=dark?2.6:.43;glow.opacity=dark?.55:.15;contact.opacity=dark?.46:.34;longShadow.opacity=dark?.22:.14},
+  dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();feather.dispose()},
  };
 }

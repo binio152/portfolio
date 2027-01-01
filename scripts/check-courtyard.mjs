@@ -5,6 +5,7 @@ import fs from "node:fs";
 import * as T from "three";
 import {createCourtyard} from "../src/three/courtyard.ts";
 import {sunsetFinishes} from "../src/three/sunset-materials.ts";
+import {courtyardInside,courtyardPerimeter} from "../src/three/courtyard-ground.ts";
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const bytes=fs.readFileSync(new URL("../public/art/room.glb",import.meta.url));
 const glb=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
@@ -16,7 +17,7 @@ const courtyard=createCourtyard(scene,-.018);
 scene.updateMatrixWorld(true);
 assert(originalBounds.equals(new T.Box3().setFromObject(room)),"court must not enlarge room bounds");
 assert(courtyard.root.parent===scene,"court is a scene sibling");
-assert(new T.Box3().setFromObject(courtyard.root).max.y<1.01,"keep decorative props low");
+assert(new T.Box3().setFromObject(courtyard.root).max.y<1.45,"keep decorative props low");
 const props=[];
 let objects=0,triangles=0,instances=0,lights=0;
 courtyard.root.traverse(o=>{
@@ -25,11 +26,11 @@ courtyard.root.traverse(o=>{
   const count=o instanceof T.InstancedMesh?o.count:1;
   objects++;instances+=count;triangles+=count*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
   assert.equal(o.castShadow,false);
-  if(o instanceof T.InstancedMesh)props.push(o);
+  if(o instanceof T.InstancedMesh)props.push(o);else assert(new T.Box3().setFromObject(o).max.y<.25,"static ground surfaces must stay below all screens");
  }
 });
 assert.equal(lights,0,"no new light/shadow passes");
-assert(objects<=40&&triangles<=26000,"small static geometry budget");
+assert(objects<=40&&triangles<=34000,"small static geometry budget");
 const pick=new T.Raycaster(v(0,3,4.5),v(0,-1,0));
 assert.equal(pick.intersectObject(courtyard.root,true).length,0,"all courtyard geometry must be decorative");
 
@@ -61,6 +62,51 @@ for(let yaw=0;yaw<360;yaw+=2){
  }
 }
 for(const [name,p,normal] of samples)check(name,p,normal,normal,3);
+// Real geometry coverage, not simply an area inferred from a bounding box.
+const stones=courtyard.root.getObjectByName("Courtyard · contiguous irregular flagstones");
+const grout=courtyard.root.getObjectByName("Courtyard · connected grout bed");
+assert(stones.userData.cells>=300,"actual irregular individual tiles");
+let floorSamples=0,floorCovered=0,stoneCovered=0;
+const vertical=new T.Raycaster();
+for(let z=-8;z<8;z+=.32)for(let x=-11;x<10;x+=.32){
+ if(!courtyardInside(x,z,.90))continue;
+ floorSamples++;vertical.set(v(x,2,z),v(0,-1,0));
+ const a=[],b=[];T.Mesh.prototype.raycast.call(stones,vertical,a);T.Mesh.prototype.raycast.call(grout,vertical,b);
+ if(a.length)stoneCovered++;
+ if(b.length)floorCovered++;
+}
+assert.equal(floorCovered,floorSamples,"continuous grout foundation throughout the oval");
+assert(stoneCovered/floorSamples>.89,"stones occupy the broad connected area except seams");
+// Reconstruct actual room AABB from glTF mesh accessor extrema and authored
+// transforms. Replicate the untouched StoryScene desktop fit at 16:9.
+const authoredBounds=new T.Box3();
+function nodeBounds(i,parent=new T.Matrix4()){
+ const n=glb.nodes[i],m=new T.Matrix4();
+ if(n.matrix)m.fromArray(n.matrix);else m.compose(new T.Vector3(...(n.translation??[0,0,0])),new T.Quaternion(...(n.rotation??[0,0,0,1])),new T.Vector3(...(n.scale??[1,1,1])));
+ m.premultiply(parent);
+ if(n.mesh!=null)for(const p of glb.meshes[n.mesh].primitives){
+  const a=glb.accessors[p.attributes.POSITION];authoredBounds.union(new T.Box3(new T.Vector3(...a.min),new T.Vector3(...a.max)).applyMatrix4(m));
+ }
+ for(const child of n.children??[])nodeBounds(child,m);
+}
+for(const i of glb.scenes[glb.scene??0].nodes)nodeBounds(i);
+const home=authoredBounds.getCenter(v(0,0,0)),size=authoredBounds.getSize(v(0,0,0));
+const aspect=16/9,initialYaw=.585,initialPitch=.515,settledYaw=.34,settledPitch=.228;
+const right=v(Math.cos(initialYaw),0,-Math.sin(initialYaw)),up=v(-Math.sin(initialYaw)*Math.sin(initialPitch),Math.cos(initialPitch),-Math.cos(initialYaw)*Math.sin(initialPitch));
+let half=0;
+for(const x of [authoredBounds.min.x,authoredBounds.max.x])for(const y of [authoredBounds.min.y,authoredBounds.max.y])for(const z of [authoredBounds.min.z,authoredBounds.max.z]){
+ const rel=v(x,y,z).sub(home);half=Math.max(half,Math.abs(rel.dot(right)),Math.abs(rel.dot(up))*aspect);
+}
+half*=1.075/(.83*1.12);
+const camera=new T.OrthographicCamera(-half,half,half/aspect,-half/aspect,.025,Math.max(80,size.length()*8));
+camera.position.copy(home).add(v(Math.sin(settledYaw)*Math.cos(settledPitch),Math.sin(settledPitch),Math.cos(settledYaw)*Math.cos(settledPitch)).multiplyScalar(Math.max(4,size.length()*3)));
+camera.lookAt(home);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+const projected=courtyardPerimeter().map(p=>v(p.x,0,p.z).project(camera));
+const perimeterVisible=projected.filter(p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1).length;
+const groundWidth=(Math.max(...projected.map(p=>p.x))-Math.min(...projected.map(p=>p.x)))/2;
+const groundHeight=(Math.max(...projected.map(p=>p.y))-Math.min(...projected.map(p=>p.y)))/2;
+assert.equal(perimeterVisible,projected.length,"whole oval perimeter inside unchanged desktop view");
+assert(groundWidth>.66&&groundHeight>.20,"courtyard is visually broad, not perimeter strips");
 courtyard.setTheme(true);courtyard.setTheme(false);courtyard.dispose();courtyard.dispose();
 assert.equal(scene.children.length,1,"dispose clears only courtyard");
 assert(originalBounds.equals(new T.Box3().setFromObject(room)));
@@ -70,4 +116,4 @@ const base=mat.color.clone(),emission=lit.color.clone(),trans=glass.color.clone(
 apply(true);const warm=mat.color.clone();assert(!warm.equals(base));apply(true);assert(mat.color.equals(warm),"reapply is stable");
 assert(lit.color.equals(emission)&&glass.color.equals(trans),"emission and glass must stay unchanged");
 apply(false);assert(mat.color.equals(base),"day palette restored");
-console.log(JSON.stringify({objects,instances,triangles,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+console.log(JSON.stringify({objects,instances,triangles,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,floorSamples,floorCovered,stoneCovered,perimeterVisible,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
