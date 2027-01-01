@@ -61,7 +61,7 @@ export function courtyardHazeProfileAt(x:number,z:number,layer:Layer="grass"){
  // The near grass has only a light atmospheric tint. It stays opaque
  // through most of its width; only the extreme terrain lip dissolves.
  const alpha=1-T.MathUtils.smoothstep(t,.64+.045*n,1);
- const colorMix=.055*T.MathUtils.smoothstep(t,.10,.60+.035*n)+.24*T.MathUtils.smoothstep(t,.60+.035*n,1);
+ const colorMix=.04125*T.MathUtils.smoothstep(t,.10,.60+.035*n)+.18*T.MathUtils.smoothstep(t,.60+.035*n,1);
  return {alpha,colorMix,t};
 }
 export function courtyardHazeAt(x:number,z:number){return courtyardHazeProfileAt(x,z).alpha}
@@ -83,7 +83,7 @@ const glsl=`
   float t=(length(q)-bounds.x)/max(.00001,bounds.y-bounds.x);
   float n=.63*sin(p.x*.48+p.y*.19)+.37*cos(p.y*.71-p.x*.26);
   float alpha=1.0-smoothstep(.64+.045*n,1.0,t);
-  float colorMix=.055*smoothstep(.10,.60+.035*n,t)+.24*smoothstep(.60+.035*n,1.0,t);
+  float colorMix=.04125*smoothstep(.10,.60+.035*n,t)+.18*smoothstep(.60+.035*n,1.0,t);
   return vec3(alpha,colorMix,t);
  }
  vec3 courtyardAtmosphere(vec2 p,float t){
@@ -97,7 +97,7 @@ export function createCourtyardHaze(){
  const air={value:new T.Color(SUNSET_AIR)},sunAir={value:new T.Color(SUNSET_SUN)},shadeAir={value:new T.Color(SUNSET_SHADE)},sunDirection={value:SUNWARD},rimUniform={value:radii};
  function apply(material:T.MeshStandardMaterial|T.MeshBasicMaterial,layer:Layer){
   material.transparent=true;material.depthWrite=false;material.forceSinglePass=true;
-  material.customProgramCacheKey=()=>`courtyard-air-v8:${layer}`;
+  material.customProgramCacheKey=()=>`courtyard-air-v9:${layer}`;
   // Stone and grout are explicitly exempt, including tiny protruding
   // fragments outside the grout polygon. No tint/opacity shader at all.
   if(layer==="stone"||layer==="grout")return;

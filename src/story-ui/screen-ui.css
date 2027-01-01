@@ -410,9 +410,9 @@
   * beyond the top corner. The physical scene lighting remains unchanged. */
  --sun-edge-radius:clamp(24px,3.3vw,58px);
  background:
-  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.48)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.29)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
-  radial-gradient(ellipse 26% 20% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.23)),rgba(231,183,153,calc(var(--sun-visibility,0)*.085)) 45%,transparent 100%),
-  radial-gradient(ellipse 56% 44% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.10)),transparent 74%),
+  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.55)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.34)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
+  radial-gradient(ellipse 26% 20% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.27)),rgba(231,183,153,calc(var(--sun-visibility,0)*.095)) 45%,transparent 100%),
+  radial-gradient(ellipse 56% 44% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.112)),transparent 74%),
   radial-gradient(ellipse 84% 80% at 14% 12%,rgba(217,171,144,.18),transparent 68%),linear-gradient(145deg,#92827e,#81747c);
 }
 

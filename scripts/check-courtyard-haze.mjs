@@ -35,7 +35,8 @@ for(let i=0;i<inner.length;i++){
    const oldAlpha=1-T.MathUtils.smoothstep(h.t,.56+.055*n,1);
    const oldTint=.095*T.MathUtils.smoothstep(h.t,.08,.54+.035*n)+.35*T.MathUtils.smoothstep(h.t,.54+.035*n,1);
    assert.equal(h.alpha,1-T.MathUtils.smoothstep(h.t,.64+.045*n,1),"V69 opacity retained exactly");
-   assert.equal(h.colorMix,.055*T.MathUtils.smoothstep(h.t,.10,.60+.035*n)+.24*T.MathUtils.smoothstep(h.t,.60+.035*n,1),"V69 tint amount retained exactly");
+   const priorTint=.055*T.MathUtils.smoothstep(h.t,.10,.60+.035*n)+.24*T.MathUtils.smoothstep(h.t,.60+.035*n,1);
+   assert(Math.abs(h.colorMix-priorTint*.75)<1e-10,"V71 reduces V70 mist tint by 25% without changing fade");
    assert(h.alpha>=oldAlpha-1e-9&&h.colorMix<=oldTint+1e-9,"V69 mist is never stronger than V68");
    ranges[k].previousAlpha.push(oldAlpha);ranges[k].previousColorMix.push(oldTint);
    if(t===0){assert.equal(h.alpha,1);assert.equal(h.colorMix,0)}
@@ -76,7 +77,7 @@ for(const name of ["Courtyard · shallow underground profile","Courtyard · asym
  const shader={uniforms:{},vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader};mat.onBeforeCompile(shader);
  assert.equal(shader.uniforms.courtyardRimRadii.value.length,72);
  assert(shader.fragmentShader.includes("courtyardRimRadii[(i+1)%72]")&&shader.fragmentShader.includes("diffuseColor.a*=courtyardAlpha"));
- assert(shader.fragmentShader.includes("smoothstep(.64+.045*n,1.0,t)")&&shader.fragmentShader.includes(".055*smoothstep(.10,.60+.035*n,t)+.24*smoothstep(.60+.035*n,1.0,t)"));
+ assert(shader.fragmentShader.includes("smoothstep(.64+.045*n,1.0,t)")&&shader.fragmentShader.includes(".04125*smoothstep(.10,.60+.035*n,t)+.18*smoothstep(.60+.035*n,1.0,t)"));
  assert(shader.fragmentShader.includes("smoothstep(-1.0,1.0,facing)")&&shader.fragmentShader.includes("smoothstep(.30,.85,t)"));
  assert.equal(shader.uniforms.courtyardSunAir.value.getHex(),0xc6aa95);
  assert.equal(shader.uniforms.courtyardShadeAir.value.getHex(),0x89818e);
