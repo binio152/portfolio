@@ -410,8 +410,8 @@
   * beyond the top corner. The physical scene lighting remains unchanged. */
  --sun-edge-radius:clamp(24px,3.3vw,58px);
  background:
-  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.61)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.38)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
-  radial-gradient(ellipse 26% 20% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.30)),rgba(231,183,153,calc(var(--sun-visibility,0)*.107)) 45%,transparent 100%),
+  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,234,210,calc(var(--sun-edge-visibility,0)*.675)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,220,189,calc(var(--sun-edge-visibility,0)*.405)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
+  radial-gradient(ellipse 26% 20% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,216,184,calc(var(--sun-visibility,0)*.333)),rgba(231,183,153,calc(var(--sun-visibility,0)*.107)) 45%,transparent 100%),
   radial-gradient(ellipse 56% 44% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.125)),transparent 74%),
   /* Low-contrast plum field with broad coral reflected sunset. The
      direction follows the same projected key as the existing sun cue. */
