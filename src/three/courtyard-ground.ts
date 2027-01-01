@@ -1,6 +1,6 @@
 import * as T from "three";
 import {createStoneTextures,createGrassTexture} from "./courtyard-textures.ts";
-import {courtyardLandRadius,COURTYARD_CX,COURTYARD_CZ,COURTYARD_XR,COURTYARD_ZR,createCourtyardHaze} from "./courtyard-haze.ts";
+import {courtyardLandRadius,COURTYARD_CX,COURTYARD_CZ,COURTYARD_XR,COURTYARD_ZR,createCourtyardHaze,meadowTongues,baseInnerRatio,tongueDepth,innerRatio} from "./courtyard-haze.ts";
 
 type P={x:number;z:number};
 type Site=P&{r:number;weight:number};
@@ -14,22 +14,6 @@ export const COURTYARD_FLOOR=0.068;
 const radius=courtyardLandRadius;
 // A few unequal inward meadow tongues, chosen away from actual machine,
 // guide and door approach corridors. All other rim sections keep V61.
-const meadowTongues=[
- {a:.71,w:.105,d:.100,vigor:.86},{a:1.68,w:.052,d:.083,vigor:.51},
- {a:2.86,w:.085,d:.070,vigor:.94},{a:5.47,w:.11,d:.080,vigor:.75},
-] as const;
-function baseInnerRatio(a:number){return .899+.033*Math.sin(a+.78)+.029*Math.cos(3*a+.2)+.015*Math.sin(7*a+1.3)+.007*Math.cos(11*a-.6)}
-function tongueDepth(a:number){
- let depth=0;
- for(const p of meadowTongues){
-  const delta=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a))/p.w;
-  if(Math.abs(delta)>2.4)continue;
-  const irregular=.78+.22*Math.cos(delta*1.6)+.075*Math.sin(delta*4.2+p.a*3);
-  depth=Math.max(depth,p.d*Math.exp(-.5*delta*delta)*irregular);
- }
- return depth;
-}
-function innerRatio(a:number){return baseInnerRatio(a)-tongueDepth(a)}
 function boundary(a:number,ratio:number){
  const inner=innerRatio(a);
  const k=ratio<=.923?ratio/.923*inner:ratio<=1?T.MathUtils.lerp(inner,1,(ratio-.923)/.077):ratio;

@@ -287,7 +287,7 @@ for(const name of layers){
  const shader={uniforms:{},vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader};
  m.onBeforeCompile(shader);
  assert(shader.vertexShader.includes("vCourtyardXZ=(modelMatrix*courtWorld).xz")&&shader.vertexShader.includes("instanceMatrix*courtWorld"));
- assert(shader.fragmentShader.includes("courtyardVisibility(vCourtyardXZ)")&&shader.fragmentShader.includes("diffuseColor.a*=courtyardAlpha"));
+ if(name==="Courtyard · connected grout bed"||name==="Courtyard · contiguous irregular flagstones")assert(!shader.fragmentShader.includes("courtyardVisibility"));else assert(shader.fragmentShader.includes("courtyardVisibility(vCourtyardXZ)")&&shader.fragmentShader.includes("diffuseColor.a*=courtyardAlpha"));
  hazeShaderChecks++;
 }
 const soilProfile=courtyard.root.getObjectByName("Courtyard · shallow underground profile"),underground=new T.Box3().setFromObject(soilProfile);
