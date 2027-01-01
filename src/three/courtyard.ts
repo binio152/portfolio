@@ -11,7 +11,7 @@ import {createWoodTextures,createLeafTexture,radialTexture} from "./courtyard-te
  * pavement x ±5.62; guide to x -7.53/z 3.44; contact x 4.07..5.47/z
  * 3.48..4.34. Low new tiles are under the existing step, never replacing it.
  */
-export function createCourtyard(scene:T.Scene,groundY:number) {
+export function createCourtyard(scene:T.Scene,groundY:number,audit=false) {
  const root=new T.Group();root.name="BINIO · sunset creative courtyard";scene.add(root);
  const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();
  const standard=(name:string,color:number,roughness=.82,metalness=0)=>{
@@ -63,13 +63,28 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  type Item={m:T.Matrix4;color?:T.Color};
  type Batch={g:T.BufferGeometry;mat:T.Material;items:Item[];receive:boolean};
  const batches=new Map<string,Batch>();
- let decorPose:T.Matrix4|undefined;
+ let decorPose:T.Matrix4|undefined,decorGroup="";
+ const decorBounds=new Map<string,T.Box3>(),solidBounds=new Map<string,T.Box3>(),decorFeet:{group:string;x:number;z:number;y:number}[]=[],contactCenters:{x:number;z:number;w:number;d:number;angle:number}[]=[];
+ if(audit)root.userData.disposition={bounds:decorBounds,solids:solidBounds,feet:decorFeet,contactCenters};
  const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
  function item(g:T.BufferGeometry,mat:T.Material,p:T.Vector3,s:T.Vector3,q=new T.Quaternion(),color?:number,receive=true) {
   const id=g.uuid+mat.uuid+receive;let b=batches.get(id);
   if(!b){b={g,mat,items:[],receive};batches.set(id,b)}
   const matrix=new T.Matrix4().compose(p,q,s);if(decorPose)matrix.premultiply(decorPose);
   b.items.push({m:matrix,color:color===undefined?undefined:new T.Color(color)});
+  if(audit&&decorGroup){
+   if(!g.boundingBox)g.computeBoundingBox();
+   const part=g.boundingBox!.clone().applyMatrix4(matrix);
+   const prior=decorBounds.get(decorGroup);if(prior)prior.union(part);else decorBounds.set(decorGroup,part.clone());
+   if(mat!==leafMat&&mat!==stem&&mat!==bark){const solid=solidBounds.get(decorGroup);if(solid)solid.union(part);else solidBounds.set(decorGroup,part.clone());}
+   const foot=(decorGroup==="bench"&&mat===steel&&s.y===.40)||
+    (decorGroup==="bike"&&g===ring&&mat===rubber)||
+    (decorGroup.startsWith("planter")&&mat===border&&s.y>.15)||
+    (decorGroup.startsWith("pot")&&mat===terracotta)||
+    (decorGroup==="seat"&&mat===border)||
+    (decorGroup.startsWith("lamp")&&mat===steel&&s.y===.085);
+   if(foot){const center=part.getCenter(new T.Vector3());decorFeet.push({group:decorGroup,x:center.x,z:center.z,y:part.min.y});}
+  }
  }
  const at=(mat:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,color?:number)=>
   item(box,mat,v(x,groundY+y,z),v(w,h,d),undefined,color);
@@ -131,26 +146,26 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  }
  // Both planting groups are on the rear/claw side away from doors,
  // screens, machine aisles and the front wayfinding approach.
- const lowPlanter={x:-7.0,z:-4.65},tallPlanter={x:-5.75,z:-5.75};
- planter(lowPlanter.x,lowPlanter.z,2.10,.91,true);
- planter(tallPlanter.x,tallPlanter.z,1.95,.88);
+ const lowPlanter={x:-5.72,z:-4.95},tallPlanter={x:-4.75,z:-6.55};
+ decorGroup="planter-low";planter(lowPlanter.x,lowPlanter.z,2.10,.91,true);
+ decorGroup="planter-tall";planter(tallPlanter.x,tallPlanter.z,1.95,.88);
  function pot(x:number,z:number,r:number,height:number,leaves:number) {
   const geo=track(new T.CylinderGeometry(r,r*.73,height,12));
   item(geo,terracotta,v(x,groundY+.067+height/2,z),v(1,1,1));
   item(cylinder,soil,v(x,groundY+.067+height,z),v(r*.87,.016,r*.87));
   foliage(v(x,groundY+.07+height,z),leaves,r*.9,r*1.75,1.04);
  }
- const pots=[[-5.73,-4.62,.22,.31,12],[-5.25,-4.63,.17,.18,9],[-4.85,-6.05,.25,.35,13],[-4.50,-5.55,.17,.21,9]] as const;
- for(const [x,z,r,h,n] of pots)pot(x,z,r,h,n);
+ const pots=[[-4.30,-4.45,.22,.31,12],[-3.70,-4.20,.17,.18,9],[-3.10,-6.55,.25,.35,13],[-2.55,-6.05,.17,.21,9]] as const;
+ for(const [i,[x,z,r,h,n]] of pots.entries()){decorGroup="pot-"+i;pot(x,z,r,h,n);}
 
  // A broadside bench facing the original overview camera, not hidden
  // edge-on by the angle of the right wall. It stays outside click corridors.
- const bx=-7.47,bz=-3.55,benchYaw=.26;
+ const bx=-7.66,bz=-3.55,benchYaw=0;
  const rotateAround=(x:number,z:number,yaw:number)=>new T.Matrix4().makeTranslation(x,0,z).multiply(new T.Matrix4().makeRotationY(yaw)).multiply(new T.Matrix4().makeTranslation(-x,0,-z));
  const rotateGround=(x:number,z:number,cx:number,cz:number,yaw:number)=>{
   const p=v(x,0,z).applyMatrix4(rotateAround(cx,cz,yaw));return [p.x,p.z] as const;
  };
- decorPose=rotateAround(bx,bz,benchYaw);
+ decorGroup="bench";decorPose=rotateAround(bx,bz,benchYaw);
  for(let i=0;i<4;i++)at(oak,bx,.47,bz-.22+i*.14,1.88,.068,.128,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
  for(let i=0;i<3;i++)at(oak,bx,.57+i*.10,bz-.29,1.88,.085,.068,choose([0xb88e66,0xaa805a,0xb68b64]));
  for(const x of [bx-.73,bx+.73]){
@@ -160,8 +175,8 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  decorPose=undefined;
  // A slim parked city bicycle, viewed broadside from the street. No ride
  // mechanics, user actions, animated wheels or added collision.
- const cx=-8.94,cz=-3.95,bikeYaw=Math.PI*.47,wheelR=.39,wheelY=groundY+.46;
- decorPose=rotateAround(cx,cz,bikeYaw);
+ const cx=-9.45,cz=-3.8,bikeYaw=Math.PI/2,wheelR=.39,wheelY=groundY+.46;
+ decorGroup="bike";decorPose=rotateAround(cx,cz,bikeYaw);
  const wheelQ=new T.Quaternion();
  const back=v(cx-.65,wheelY,cz),front=v(cx+.65,wheelY,cz);
  for(const centre of [back,front]){
@@ -191,8 +206,8 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
   {x:7.95,z:5.2,turn:2.52,scale:.89},
   {x:6.9,z:-5.20,turn:.74,scale:.93},
  ];
- for(const {x,z,turn,scale} of turfPockets){
-  const dx=Math.cos(turn),dz=Math.sin(turn);
+ for(const [i,{x,z,turn,scale}] of turfPockets.entries()){
+  decorGroup="garden-"+i;const dx=Math.cos(turn),dz=Math.sin(turn);
   for(let n=0;n<4;n++){
    const along=(n-1.5)*.37*scale,side=(rnd()-.5)*.32;
    const p=v(x+dx*along-dz*side,groundY+.082+COURTYARD_FLOOR-.023,z+dz*along+dx*side);
@@ -214,19 +229,20 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // Low secondary oak seat on the right-front grass pocket, parallel to
  // its elongated stone/plant bed. It is lower than the house step, and
  // deliberately removed from both the guide and door approach corridors.
- const rest={x:7.20,z:6.20,turn:.27},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
+ const rest={x:6.45,z:6.35,turn:0},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
  function restPart(mat:T.Material,dx:number,y:number,dz:number,w:number,h:number,d:number,color?:number){
   const pos=v(dx,0,dz).applyQuaternion(restQ).add(v(rest.x,groundY+y+COURTYARD_FLOOR-.023,rest.z));
   item(box,mat,pos,v(w,h,d),restQ,color);
  }
+ decorGroup="seat";
  for(let k=0;k<3;k++)restPart(oak,0,.32,(k-1)*.135,1.28,.075,.122,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
  for(const dx of [-.46,.46])restPart(border,dx,.16,0,.145,.27,.36);
 
  // Three small warm bollards, paired with painted light pools only.
  // No new light sources/shadow-map passes or render-loop work.
- const lampPositions=[[-9.1,-3.0],[7.15,-4.3],[8.0,4.0]] as const;
- for(const [x,z] of lampPositions){
-  item(cylinder,steel,v(x,groundY+.092,z),v(.114,.085,.114));
+ const lampPositions=[[-9.5,1.65],[8.5,-4.8],[9.0,2.95]] as const;
+ for(const [i,[x,z]] of lampPositions.entries()){
+  decorGroup="lamp-"+i;item(cylinder,steel,v(x,groundY+.092,z),v(.114,.085,.114));
   item(cylinder,steel,v(x,groundY+.215,z),v(.079,.21,.079));
   item(cylinder,glass,v(x,groundY+.347,z),v(.100,.09,.100));
   item(cylinder,steel,v(x,groundY+.401,z),v(.116,.025,.116));
@@ -257,6 +273,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const poolData=new Map<T.Material,T.Matrix4[]>();
  function pool(mat:T.Material,x:number,z:number,w:number,d:number,angle=0,height=COURTYARD_FLOOR) {
   let matrices=poolData.get(mat);if(!matrices){matrices=[];poolData.set(mat,matrices)}
+  if(audit&&mat===contact)contactCenters.push({x,z,w,d,angle});
   const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.PI/2).multiply(new T.Quaternion().setFromAxisAngle(v(0,0,1),angle));
   matrices.push(new T.Matrix4().compose(v(x,groundY+height+.002,z),q,v(w,d,1)));
  }

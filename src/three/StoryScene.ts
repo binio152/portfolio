@@ -37,7 +37,7 @@ function makeGroundTexture(){
 }
 const initialYaw=.585,initialPitch=.515,settledYaw=.34,settledPitch=.228,minZoom=.85/1.3,maxZoom=3.4,minGroundPitch=.08,minFreeOrbitPitch=Math.PI/30,maxGroundPitch=1.37;
 export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean)=>void,
- onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
+ onFocus:(id:ScreenId|null,source:SceneSelectionSource,trusted:boolean)=>void=()=>{},onProjection:(projection:ScreenProjection|null)=>void=()=>{},options:{initiallyInteractive?:boolean;onIntroStart?:()=>void;onIntroSettle?:()=>void;onLoadProgress?:(progress:RoomLoadProgress|{phase:"frame"})=>void}={}):StoryScene|null{
  const mobile=mobileRenderProfile(),quality=mobile?new MobileRenderBudget():undefined;
  // Open 20% larger than V6.17 on both desktop and touch.
  const initialZoom=mobile ? .83*1.2 : .83;
@@ -73,13 +73,14 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let interactive=options.initiallyInteractive!==false;
  // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
  // and constant overview frustum remain the exact destination.
- let introPlayed=interactive,introAt=0;
+ let introPlayed=interactive,introAt=0,introSettleEmitted=false;
  const introDuration=2500,settleDuration=800;
  function finishIntro(){if(!introAt)return;introAt=0;orbitYaw=orbitTargetYaw=settledYaw;orbitPitch=orbitTargetPitch=settledPitch;view.zoom=zoomTarget=settledZoom;applyOrbit();canvas.style.cursor="grab";projectionDirty=true}
  function advanceIntro(now:number){
   if(!introAt)return;
   const elapsed=now-introAt;
   if(elapsed>=introDuration+settleDuration){finishIntro();return}
+  if(elapsed>=introDuration&&!introSettleEmitted){introSettleEmitted=true;try{options.onIntroSettle?.()}catch{/* optional sound only */}}
   const t=clamp(elapsed/introDuration,0,1),ease=.5-.5*Math.cos(Math.PI*t);
   orbitYaw=initialYaw-Math.PI*(1-ease);
   // First arrive at the old angle; then ease into the lower, narrower
@@ -734,7 +735,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   if(interactive===enabled)return;interactive=enabled;
   if(enabled){
    if(!introPlayed&&room){introPlayed=true;if(!reduced.matches&&inView&&!document.hidden){
-    stopOrbit();stopZoom();view.zoom=zoomTarget=initialZoom;orbitYaw=initialYaw-Math.PI;orbitPitch=initialPitch;applyOrbit();introAt=performance.now();canvas.style.cursor="default";
+    stopOrbit();stopZoom();view.zoom=zoomTarget=initialZoom;orbitYaw=initialYaw-Math.PI;orbitPitch=initialPitch;applyOrbit();introSettleEmitted=false;introAt=performance.now();canvas.style.cursor="default";
+    try{options.onIntroStart?.()}catch{/* optional audio must never interrupt the orbit */}
    }}
    request();
   }else{finishIntro();releaseDrag();stopZoom(true);stopOrbit(true);stop()}

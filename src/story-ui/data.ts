@@ -27,4 +27,7 @@ export const PROJECTS=[
  {name:"Hepi Store",desc:{vi:"Ứng dụng quản lý cửa hàng.",en:"Store management app.",ko:"매장 관리 앱."}},
  {name:"Hepi Bike",desc:{vi:"Ứng dụng hỗ trợ thuê xe đạp.",en:"Bicycle rental app.",ko:"자전거 대여 앱."}},
  {name:"Hepi Warehouse",desc:{vi:"Ứng dụng hỗ trợ thuê kho bãi.",en:"Warehouse rental app.",ko:"창고 대여 앱."}},
+ {name:"Hepi Habit",desc:{vi:"Theo dõi thói quen và mục tiêu.",en:"Track habits and daily or weekly goals.",ko:"습관과 일간·주간 목표 관리."}},
+ {name:"Hepi Merge",desc:{vi:"Trộn dữ liệu Excel, tạo tài liệu và thư hàng loạt.",en:"Excel mail merge and bulk documents.",ko:"엑셀 데이터로 문서 및 메일 일괄 생성."}},
+ {name:"Hepi Files",desc:{vi:"Đối soát và đổi tên tệp hàng loạt.",en:"Reconcile and rename files in bulk.",ko:"파일 대조 및 일괄 이름 변경."}},
 ] as const;

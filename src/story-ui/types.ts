@@ -8,7 +8,7 @@ export type Theme="light"|"dark";
 export type NavigationRequest={chapter:Chapter;key:number;source:SceneSelectionSource|"navigate"};
 export interface StoryState {
  chapter:Chapter;index:number;progress:number;locale:Lang;theme:Theme;reducedMotion:boolean;
- started:boolean;start:(trusted:boolean)=>void;
+ started:boolean;start:(trusted:boolean)=>void;onIntroStart:()=>void;onIntroSettle:()=>void;
  resetKey:number;request:NavigationRequest|null;
  onArrive:(key:number,success:boolean)=>void;goTo:(chapter:Chapter,trusted?:boolean)=>void;showDetails:(chapter:Chapter,source:SceneSelectionSource,trusted:boolean)=>void;playAction:(cue:StudioSfxCue,trusted:boolean)=>void;startScreenEntry:(id:Chapter)=>void;
 }

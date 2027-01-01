@@ -206,6 +206,7 @@
 @container (max-width:300px){.tx-arcade-app-grid{grid-template-columns:1fr}}
 
 .tx-app-icon[data-project="6"]{background:#476f8a}.tx-app-icon[data-project="7"]{background:#476e56}.tx-app-icon[data-project="8"]{background:#755c86}
+.tx-app-icon[data-project="9"]{background:#527c6c}.tx-app-icon[data-project="10"]{background:#756a97}.tx-app-icon[data-project="11"]{background:#486e91}
 
 /* Pixel kiosk cards remain static introductions, not simulated buttons. */
 .tx-native-screen .tx-arcade-app-grid article{border-radius:0;border:2px solid #536e8f;box-shadow:inset 0 -3px #0c192b,inset 0 2px #ffffff09}
@@ -220,16 +221,16 @@
 .tx-native-screen .tx-project-placeholder p{color:#91a9bf}
 @container (max-width:540px){.tx-native-screen .tx-arcade-app-grid article{min-height:120px}}
 
-/* The physical arcade has a fixed 3×3 full catalog and half-sized decorative
+/* The physical arcade has a fixed 3×4 full catalog and half-sized decorative
    teaser row. No scrolling is needed or offered on the projected screen. */
 .tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-device-scroll{overflow:hidden;padding:clamp(10px,1.65cqw,25px)}
 .tx-device-host[data-mapped=true] .tx-project-list{height:100%;min-height:0;display:flex;flex-direction:column}
 .tx-device-host[data-mapped=true] .tx-app-catalog-heading{flex:0 0 auto;margin-bottom:clamp(6px,1.1cqh,12px);padding-bottom:clamp(5px,1cqh,10px)}
-.tx-device-host[data-mapped=true] .tx-arcade-app-grid{flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr)) minmax(0,.47fr);gap:clamp(6px,1.05cqw,14px)}
-.tx-device-host[data-mapped=true] .tx-native-screen .tx-arcade-app-grid article{min-height:0;padding:clamp(7px,1.2cqh,13px) clamp(9px,1.35cqw,18px);gap:clamp(4px,.65cqh,8px);overflow:hidden;justify-content:flex-start}
+.tx-device-host[data-mapped=true] .tx-arcade-app-grid{flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr)) minmax(0,.47fr);gap:clamp(4px,.80cqw,11px)}
+.tx-device-host[data-mapped=true] .tx-native-screen .tx-arcade-app-grid article{min-height:0;padding:clamp(4px,.82cqh,10px) clamp(6px,1.05cqw,14px);gap:clamp(3px,.52cqh,7px);overflow:hidden;justify-content:flex-start}
 .tx-device-host[data-mapped=true] .tx-arcade-app-grid article .tx-app-icon{flex:none;width:clamp(29px,5.0cqh,48px)}
-.tx-device-host[data-mapped=true] .tx-arcade-app-grid article h3{font-size:clamp(14px,2.35cqh,22px);line-height:1.15;margin:0 0 3px}
-.tx-device-host[data-mapped=true] .tx-arcade-app-grid article p{font-size:clamp(11px,1.95cqh,17px);line-height:1.25}
+.tx-device-host[data-mapped=true] .tx-arcade-app-grid article h3{font-size:clamp(11px,1.85cqh,18px);line-height:1.15;margin:0 0 2px}
+.tx-device-host[data-mapped=true] .tx-arcade-app-grid article p{font-size:clamp(9.5px,1.65cqh,15px);line-height:1.18;overflow-wrap:anywhere}
 .tx-device-host[data-mapped=true] .tx-project-placeholder .tx-app-icon{width:clamp(22px,3.4cqh,34px)}
 .tx-device-host[data-mapped=true] .tx-project-placeholder p{display:none}
 .tx-device-host[data-mapped=true] .tx-project-placeholder{opacity:.8}
@@ -244,7 +245,7 @@
 .tx-editor-tracks .tx-track-label{border-right:1px solid #66758c;background:#1b2435}
 /* Larger pixel sprites, centered within each fixed selection tile without
    increasing its vertical footprint or hiding real descriptions. */
-.tx-device-host[data-mapped=true] .tx-native-screen .tx-arcade-app-grid article:not(.tx-project-placeholder){display:grid;grid-template-columns:clamp(42px,8cqh,68px) minmax(0,1fr);align-content:center;align-items:center;gap:clamp(8px,1.05cqw,15px)}
+.tx-device-host[data-mapped=true] .tx-native-screen .tx-arcade-app-grid article:not(.tx-project-placeholder){display:grid;grid-template-columns:clamp(29px,6.4cqh,56px) minmax(0,1fr);align-content:center;align-items:center;gap:clamp(5px,.75cqw,11px)}
 .tx-device-host[data-mapped=true] .tx-arcade-app-grid article:not(.tx-project-placeholder) .tx-app-icon{width:100%;border-color:#88a5c5;box-shadow:inset 0 -4px #121d3480,3px 3px #111d31}
 .tx-device-host[data-mapped=true] .tx-arcade-app-grid article:not(.tx-project-placeholder) .tx-app-icon svg{width:80%;height:80%}
 .tx-device-host[data-mapped=true] .tx-native-screen .tx-arcade-app-grid article.tx-project-placeholder{display:grid;grid-template-columns:clamp(22px,3.4cqh,34px) minmax(0,1fr);align-content:center;align-items:center;gap:8px}
@@ -409,9 +410,9 @@
   * beyond the top corner. The physical scene lighting remains unchanged. */
  --sun-edge-radius:clamp(24px,3.3vw,58px);
  background:
-  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.34)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.19)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
-  radial-gradient(ellipse 31% 24% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.27)),rgba(231,183,153,calc(var(--sun-visibility,0)*.11)) 45%,transparent 100%),
-  radial-gradient(ellipse 72% 56% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.17)),transparent 74%),
+  radial-gradient(circle at var(--sun-edge-x,-1.1%) calc(var(--sun-edge-radius)*-.72),rgba(255,228,199,calc(var(--sun-edge-visibility,0)*.48)) 0 calc(var(--sun-edge-radius)*.72),rgba(255,215,180,calc(var(--sun-edge-visibility,0)*.29)) calc(var(--sun-edge-radius)*.85),transparent var(--sun-edge-radius)),
+  radial-gradient(ellipse 26% 20% at var(--sun-x,26%) var(--sun-y,13%),rgba(255,211,177,calc(var(--sun-visibility,0)*.23)),rgba(231,183,153,calc(var(--sun-visibility,0)*.085)) 45%,transparent 100%),
+  radial-gradient(ellipse 56% 44% at var(--sun-x,26%) var(--sun-y,13%),rgba(221,172,145,calc(var(--sun-visibility,0)*.10)),transparent 74%),
   radial-gradient(ellipse 84% 80% at 14% 12%,rgba(217,171,144,.18),transparent 68%),linear-gradient(145deg,#92827e,#81747c);
 }
 
@@ -425,12 +426,12 @@
 .tx-native-screen[data-screen=projects] .tx-app-catalog-heading>span{background:#102e3c;padding:3px 7px;border:1px solid #71baaf;color:#b3f4df}
 .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article:not(.tx-project-placeholder){background:linear-gradient(135deg,#2a4560,#192e49 65%);border:2px solid #6e9db8;box-shadow:inset 2px 2px #d4f2fb1f,inset -3px -3px #0c182e,2px 2px #0c182e}
 .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article:not(.tx-project-placeholder) h3{font-family:"BINIO Arcade Pixel",ui-monospace,monospace;font-weight:400;text-transform:uppercase;letter-spacing:0;line-height:1.23;text-shadow:1px 1px #0a192c;color:#e5fff4;overflow-wrap:anywhere}
-.tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article:not(.tx-project-placeholder) h3{font-size:clamp(12px,2.05cqh,20px)}
+.tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article:not(.tx-project-placeholder) h3{font-size:clamp(10.5px,1.78cqh,18px)}
 .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article:not(.tx-project-placeholder) .tx-app-icon{border-color:#90bdc5;box-shadow:inset 2px 2px #c3f9f32a,inset -4px -4px #0b142e54,3px 3px #111c31}
 .tx-native-screen[data-screen=projects] .tx-arcade-app-grid .tx-project-placeholder{border:2px dashed #6287a4;background:#16283e}
-.tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article.tx-project-placeholder{grid-template-columns:clamp(16px,3cqh,30px) minmax(0,1fr);gap:clamp(5px,1cqw,11px);padding:3px clamp(6px,1cqw,12px);align-content:center}
+.tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article.tx-project-placeholder{grid-template-columns:clamp(14px,2.6cqh,26px) minmax(0,1fr);gap:clamp(4px,.8cqw,9px);padding:2px clamp(5px,.8cqw,10px);align-content:center}
 .tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article.tx-project-placeholder .tx-app-icon{width:100%;max-width:30px;min-width:0;height:auto;aspect-ratio:1;flex:none;box-shadow:none;border-color:#6287a4}
-.tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article.tx-project-placeholder h3{font-family:system-ui,sans-serif;font-weight:650;font-size:clamp(10px,1.72cqh,15px);line-height:1.15;letter-spacing:0;margin:0;color:#c0d8e9;overflow-wrap:anywhere}
+.tx-device-host[data-mapped=true] .tx-native-screen[data-screen=projects] .tx-arcade-app-grid article.tx-project-placeholder h3{font-family:system-ui,sans-serif;font-weight:650;font-size:clamp(9px,1.52cqh,13px);line-height:1.15;letter-spacing:0;margin:0;color:#c0d8e9;overflow-wrap:anywhere}
 /* The cabinet has one stable touch-screen shell. Only the interior viewport
    swaps during the original glitch; certificate cards scroll inside it. */
 .tx-native-screen[data-screen=certificates] .tx-device-scroll{display:flex;overflow:hidden;min-height:0}

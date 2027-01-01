@@ -6,14 +6,14 @@ import {startStudioAmbience,type StudioAmbience} from "./StudioAmbience";
 export const STUDIO_SFX_CUES = [
   'guide', 'device', 'navigate', 'about', 'experience', 'skills',
   'certificates', 'projects', 'contact', 'back',
-  'about-entry','experience-entry','skills-entry',
+  'about-entry','experience-entry','skills-entry','intro-whoosh','intro-settle',
 ] as const;
 export type StudioSfxCue = (typeof STUDIO_SFX_CUES)[number];
 export type StudioSfxStorage = Pick<Storage, 'getItem'|'setItem'>;
 export type StudioSfxOptions = {
   contextFactory?: () => AudioContext;
   storage?: StudioSfxStorage | null;
-  /** Linear gain. Conservative default .15, hard cap .18. */
+  /** Linear gain. Conservative default .27, hard cap .32. */
   volume?: number;
   initiallyMuted?: boolean;
 };
@@ -30,6 +30,7 @@ export interface StudioSfx {
 const MUTE_KEY = 'binio-studio.sfx.muted.v1';
 const CUES = new Set<string>(STUDIO_SFX_CUES);
 const EPS = 0.0001;
+export const STUDIO_MASTER_GAIN=.27,STUDIO_MASTER_CAP=.32;
 const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
 function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   let buffer = noiseCache.get(ctx);
@@ -67,7 +68,7 @@ function tone(ctx: BaseAudioContext, output: AudioNode, t: number, duration: num
 function texture(ctx: BaseAudioContext, output: AudioNode, t: number, duration: number,
   peak: number, startHz: number, endHz=startHz, q=.7, attack=.003): Voice {
   const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
-  source.buffer=noiseBuffer(ctx);filter.type='bandpass';filter.Q.value=q;
+  source.buffer=noiseBuffer(ctx);source.loop=duration>source.buffer.duration;filter.type='bandpass';filter.Q.value=q;
   filter.frequency.setValueAtTime(startHz,t);
   filter.frequency.exponentialRampToValueAtTime(endHz,t+duration);
   env(gain.gain,t,duration,peak,attack);
@@ -93,6 +94,9 @@ export function scheduleStudioCue(ctx: BaseAudioContext, output: AudioNode,
     case 'guide':        N(.046,.36,1130,670,1.15);T(.055,310,195,.23,'triangle');break;
     case 'device':       N(.034,.29,900,530,1.0);T(.058,385,245,.20,'triangle');break;
     case 'navigate':     N(.192,.31,280,1650,.55,.035);break;
+    // Warm, non-musical filtered air swell for the one-time intro orbit.
+    case 'intro-whoosh': N(1.30,.15,250,630,.65,.32);N(1.38,.095,115,280,.45,.37,.025);break;
+    case 'intro-settle': N(.58,.10,390,145,.60,.15);break;
     // Entry wakes are original short device textures, not music.
     // Terminal has a quiet CRT wake, followed by 14 physical keystrokes
     // at precisely the CSS character boundaries (200 + 66*n milliseconds).
@@ -142,7 +146,7 @@ export function createStudioSfx(options: StudioSfxOptions={}): StudioSfx {
   const storage=options.storage===undefined?defaultStorage():options.storage;
   let muted=options.initiallyMuted??false;
   try{const v=storage?.getItem(MUTE_KEY);if(v==='1'||v==='0')muted=v==='1'}catch{/* restricted storage */}
-  const volume=Number.isFinite(options.volume)?Math.min(.18,Math.max(0,options.volume!)):.15;
+  const volume=Number.isFinite(options.volume)?Math.min(STUDIO_MASTER_CAP,Math.max(0,options.volume!)):STUDIO_MASTER_GAIN;
   const factory=options.contextFactory??defaultContext;
   let context:AudioContext|null=null, master:GainNode|null=null, active:CueHandle|null=null;
   let disposed=false, unlocking:Promise<boolean>|null=null, authorized=false,visible=true,ambienceRequested=false;

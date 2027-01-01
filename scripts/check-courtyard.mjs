@@ -18,7 +18,7 @@ const scene=new T.Scene(),room=new T.Group();
 room.add(new T.Mesh(new T.BoxGeometry(9.16,.30,6.86),new T.MeshBasicMaterial()));
 scene.add(room);
 const originalBounds=new T.Box3().setFromObject(room);
-const courtyard=createCourtyard(scene,-.018);
+const courtyard=createCourtyard(scene,-.018,true);
 scene.updateMatrixWorld(true);
 assert(originalBounds.equals(new T.Box3().setFromObject(room)),"court must not enlarge room bounds");
 assert(courtyard.root.parent===scene,"court is a scene sibling");
@@ -147,6 +147,42 @@ half*=1.075/(.83*1.12);
 const camera=new T.OrthographicCamera(-half,half,half/aspect,-half/aspect,.025,Math.max(80,size.length()*8));
 camera.position.copy(home).add(v(Math.sin(settledYaw)*Math.cos(settledPitch),Math.sin(settledPitch),Math.cos(settledYaw)*Math.cos(settledPitch)).multiplyScalar(Math.max(4,size.length()*3)));
 camera.lookAt(home);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+// V64 audit of the actual placed solid objects and default projection.
+const audit=courtyard.root.userData.disposition;
+assert.equal(audit.bounds.size,15);assert.equal(audit.solids.size,15);
+let solidPairs=0;
+const solid=[...audit.solids];
+for(let i=0;i<solid.length;i++)for(let j=0;j<i;j++){
+ const [name,a]=solid[i],[other,b]=solid[j];
+ assert(!a.intersectsBox(b),`solid props overlap: ${name} / ${other}`);solidPairs++;
+}
+const projectedGroups=new Map();
+for(const [name,b] of audit.bounds){
+ const points=[];
+ for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])points.push(v(x,y,z).project(camera));
+ projectedGroups.set(name,{l:Math.min(...points.map(p=>p.x)),r:Math.max(...points.map(p=>p.x)),b:Math.min(...points.map(p=>p.y)),t:Math.max(...points.map(p=>p.y))});
+}
+function projectedGap(a,b){return Math.hypot(Math.max(0,a.l-b.r,b.l-a.r)*960,Math.max(0,a.b-b.t,b.b-a.t)*540)}
+let lampViewChecks=0,minLampGap=Infinity;
+for(const [name,a] of projectedGroups)if(name.startsWith("lamp"))for(const [other,b] of projectedGroups){
+ if(name===other)continue;let gap=projectedGap(a,b);lampViewChecks++;minLampGap=Math.min(minLampGap,gap);
+ assert(gap>5,`path lamp overlaps ${other} in default view`);
+}
+const bikeBenchGap=projectedGap(projectedGroups.get("bike"),projectedGroups.get("bench"));
+assert(bikeBenchGap>5,"bike and main bench are individually readable");
+let groundedFeet=0,maxFootError=0;
+for(const foot of audit.feet){
+ const error=Math.abs(foot.y-(-.018+.068));maxFootError=Math.max(maxFootError,error);
+ assert(error<.035,`${foot.group} is floating or sunken`);
+ assert(courtyardInside(foot.x,foot.z,.923),"foot sits on paved land");
+ assert(audit.contactCenters.some(p=>{
+  const dx=foot.x-p.x,dz=foot.z-p.z,c=Math.cos(p.angle),s=Math.sin(p.angle);
+  return Math.abs(c*dx-s*dz)<=p.w/2+.025&&Math.abs(s*dx+c*dz)<=p.d/2+.025;
+ }),`${foot.group} contact shadow must follow its physical foot`);
+ groundedFeet++;
+}
+const benchFeet=audit.feet.filter(f=>f.group==="bench");
+assert(benchFeet.length===4&&new Set(benchFeet.map(f=>f.y.toFixed(6))).size===1&&new Set(benchFeet.map(f=>f.x.toFixed(6))).size===2&&new Set(benchFeet.map(f=>f.z.toFixed(6))).size===2,"bench is level and square to the courtyard axes");
 const projected=courtyardPerimeter().map(p=>v(p.x,0,p.z).project(camera));
 const perimeterVisible=projected.filter(p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1).length;
 const groundWidth=(Math.max(...projected.map(p=>p.x))-Math.min(...projected.map(p=>p.x)))/2;
@@ -364,4 +400,4 @@ assert(skyFront.edgeX<0&&skyBack.edgeX>100&&skyFront.edgeVisibility>.9&&skyBack.
 assert.equal(sunsetSkyDirection(skyCamera,skyKey,1).edgeVisibility,0);
 assert(sceneSource.includes("sunsetSkyDirection(camera,world.copy(key.position).sub(home),view.fit)"),"sky cue follows the actual unchanged key");
 assert(sceneSource.includes("ambient.intensity=dark?1.25:1.25")&&sceneSource.includes("key.intensity=dark?2.04:1.7")&&sceneSource.includes("rim.intensity=dark?.39:.28"),"V61 brightness unchanged");
-console.log(JSON.stringify({skyDirectionFront:skyFront,skyDirectionBack:skyBack,receiverFeedPrecisionCheck:true,hazeChecks,hazeShaderChecks,maxEdgeAlpha,minCenterAlpha,minimumDecorOpacity:decoVisibility[0],medianDecorOpacity:decoVisibility[Math.floor(decoVisibility.length*.5)],soilDepth:underground.max.y-underground.min.y,soilThicknessPixelsAt6deg:thicknessPixels,pavedRatio,newGrassArea,tongueSamples,tongueHits,visibleTongueSamples,tongueCorridorHits,jointTufts:grass.jointTufts,jointBlades:grass.jointBlades,grassInteriorHits,grassRimHits,grassRimSamples,grassTufts:grass.tufts,grassBlades:grass.blades,grassHeightP10:heightP10,grassHeightP90:heightP90,bladeDensityRatio,grassSectorBlades:grass.sectorBlades,encroachingBlades:grass.encroaching,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,rimChips:stones.userData.rimChips,rimFragments:stones.userData.rimFragments,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndScreenSelfEmissionOn:true,cabinetCastLightOffInSunset:true,interiorPracticalOffInSunset:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+console.log(JSON.stringify({solidPairs,lampViewChecks,minLampGap,bikeBenchGap,groundedFeet,maxFootError,skyDirectionFront:skyFront,skyDirectionBack:skyBack,receiverFeedPrecisionCheck:true,hazeChecks,hazeShaderChecks,maxEdgeAlpha,minCenterAlpha,minimumDecorOpacity:decoVisibility[0],medianDecorOpacity:decoVisibility[Math.floor(decoVisibility.length*.5)],soilDepth:underground.max.y-underground.min.y,soilThicknessPixelsAt6deg:thicknessPixels,pavedRatio,newGrassArea,tongueSamples,tongueHits,visibleTongueSamples,tongueCorridorHits,jointTufts:grass.jointTufts,jointBlades:grass.jointBlades,grassInteriorHits,grassRimHits,grassRimSamples,grassTufts:grass.tufts,grassBlades:grass.blades,grassHeightP10:heightP10,grassHeightP90:heightP90,bladeDensityRatio,grassSectorBlades:grass.sectorBlades,encroachingBlades:grass.encroaching,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,rimChips:stones.userData.rimChips,rimFragments:stones.userData.rimFragments,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndScreenSelfEmissionOn:true,cabinetCastLightOffInSunset:true,interiorPracticalOffInSunset:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));

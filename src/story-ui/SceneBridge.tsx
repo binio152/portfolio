@@ -34,7 +34,7 @@ export function SceneBridge({state}:{state:StoryState}){
   import("../three/StoryScene").then(({createStoryScene})=>{
    if(!live)return;
    const scene=createStoryScene(el,ready=>{if(live){window.clearTimeout(timeout);setStatus(ready?"ready":"fallback");if(!ready)setProjection(null)}},
-    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)},{initiallyInteractive:latest.current.started,onLoadProgress:progress=>{if(live){if(progress.phase==="prepare"||progress.phase==="frame"||(progress.phase==="download"&&progress.loaded>lastLoaded)){if(progress.phase==="download")lastLoaded=progress.loaded;arm()}setLoadProgress(progress)}}});
+    (id,source,trusted)=>{if(live)latest.current.showDetails(id??"overview",source,trusted)},p=>{if(live)setProjection(p)},{initiallyInteractive:latest.current.started,onIntroStart:()=>{if(live)latest.current.onIntroStart()},onIntroSettle:()=>{if(live)latest.current.onIntroSettle()},onLoadProgress:progress=>{if(live){if(progress.phase==="prepare"||progress.phase==="frame"||(progress.phase==="download"&&progress.loaded>lastLoaded)){if(progress.phase==="download")lastLoaded=progress.loaded;arm()}setLoadProgress(progress)}}});
    if(!scene){window.clearTimeout(timeout);setStatus("fallback");return}renderer.current=scene;scene.setTheme(latest.current.theme);
   }).catch(()=>{if(live){window.clearTimeout(timeout);setStatus("fallback")}});
   return()=>{live=false;window.clearTimeout(timeout);renderer.current?.dispose();renderer.current=null};
