@@ -329,7 +329,7 @@ const neon=new T.MeshStandardMaterial({name:"Billboard neon · cyan glass tube",
 for(const m of [shell,screen,indoor,neon])deviceRoot.add(new T.Mesh(new T.BoxGeometry(),m));
 const shells=sunsetDeviceShells(deviceRoot);
 for(const dark of [true,false,true]){
- shells(dark);assert.equal(shell.emissiveIntensity,dark?0:2);assert.equal(neon.emissiveIntensity,dark?.62:2);
+ shells(dark);assert.equal(shell.emissiveIntensity,dark?0:2);assert.equal(neon.emissiveIntensity,dark?.48:2);
  assert.equal(screen.emissiveIntensity,2);assert.equal(indoor.emissiveIntensity,dark?0:2);
 }
 // Exercise the exact receiver node/material predicate and ensure other meshes

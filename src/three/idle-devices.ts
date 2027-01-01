@@ -18,8 +18,8 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
  const targets=[
   ["PriorArtShelfLabelDetails",.42,4100,.13,.23],
   ["DirectionalStationSignalStatus",.42,3600,.61,.25],
-  ["BillboardTourCyanStatus",.42,5200,.36,.24],
-  ["BillboardTourWarmStatus",.42,6200,.81,.20],
+  ["BillboardTourCyanStatus",.34,5200,.36,.24],
+  ["BillboardTourWarmStatus",.34,6200,.81,.20],
   ["GamingWorkstationCyanStrip",.58,5700,.12,.13],
   ["GamingWorkstationLilacStrip",.58,5700,.58,.13],
   ["DesktopPCChairCyanAccents",.58,5700,.12,.10],

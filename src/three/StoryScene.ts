@@ -698,7 +698,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    const isolate=(m:T.Material)=>m instanceof T.MeshStandardMaterial&&m.emissiveMap?m.clone():m;
    o.material=Array.isArray(o.material)?o.material.map(isolate):isolate(o.material);
   }});
-  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",1.20],["screen_arcade",1.20],["screen_certificates",1.15],["screen_contact",1.08]] as const){
+  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",1.20],["screen_arcade",1.20],["screen_certificates",1.15],["screen_contact",.98]] as const){
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){for(const material of Array.isArray(o.material)?o.material:[o.material]){
     if(material instanceof T.MeshStandardMaterial&&material.emissiveMap&&Number.isFinite(material.emissiveIntensity)){
      const prior=screenEmissions.get(material);if(prior)prior.night=Math.max(prior.night,night);else screenEmissions.set(material,{base:material.emissiveIntensity,night});
@@ -717,7 +717,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
      if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
       screenEmissions.set(material,{base:material.emissiveIntensity,night});
    }});
-  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",1.15],["ByteJuiceV2DisplayLight",.45],["LeftPrizeCabinet_lamp",.52],["BinioStudioBrandLights",.72]] as const)
+  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",1.15],["ByteJuiceV2DisplayLight",.45],["LeftPrizeCabinet_lamp",.52],["BinioStudioBrandLights",.64]] as const)
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material])
     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
      screenEmissions.set(material,{base:material.emissiveIntensity,night});

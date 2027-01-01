@@ -49,7 +49,7 @@ export function sunsetDeviceShells(root:T.Object3D) {
    if(!(m instanceof T.MeshStandardMaterial)||selected.has(m)||m.emissive.getHex()===0||m.emissiveMap)continue;
    const name=m.name;
    const factor=/^(CustomLamp ·|19 · neutral ceiling light|Projector · frosted cyan)/.test(name)?0:/^(Machines · (?!original printed)|BYTE JUICE · (?!original selection|visible display LED)|Prize cabinet · (?!warm frosted)|Original left arcade · (?!powered static atlas))/.test(name)?0:
-     /^(Billboard neon ·)/.test(name)?.31:/^(Signal Halo ·|Rooftop · cyan signal)/.test(name)?.42:undefined;
+     /^(Billboard neon ·)/.test(name)?.24:/^(Signal Halo ·|Rooftop · cyan signal)/.test(name)?.42:undefined;
    if(factor!==undefined)selected.set(m,{base:m.emissiveIntensity,factor});
   }
  });
