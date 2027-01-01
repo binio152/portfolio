@@ -656,7 +656,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   refineInteriorMaterials(asset.root);
   refineSunsetReceiver(asset.root);
   applySunset=sunsetFinishes(asset.root);
-  courtyard=createCourtyard(scene,floor);
+  courtyard=createCourtyard(scene,floor);courtyard.applyGroundAir(groundMaterial);
   const shelfAnchor=asset.root.getObjectByName("light_interior_shelf")?.getWorldPosition(new T.Vector3());
   const deskAnchor=asset.root.getObjectByName("light_interior")?.getWorldPosition(new T.Vector3());
   const crtAnchor=asset.root.getObjectByName("screen_about")?.getWorldPosition(new T.Vector3());

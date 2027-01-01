@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as T from "three";
-import {courtyardHazeProfileAt,courtyardRimPositionAt,courtyardAirAt,COURTYARD_CX,COURTYARD_CZ} from "../src/three/courtyard-haze.ts";
+import {courtyardHazeProfileAt,courtyardRimPositionAt,courtyardAirAt,courtyardGroundAirMix,COURTYARD_CX,COURTYARD_CZ} from "../src/three/courtyard-haze.ts";
 import {courtyardPerimeter,courtyardPavedPerimeter} from "../src/three/courtyard-ground.ts";
 import {createCourtyard} from "../src/three/courtyard.ts";
 const scene=new T.Scene(),court=createCourtyard(scene,-.018),root=court.root;
@@ -58,9 +58,22 @@ for(const name of ["Courtyard · asymmetric grass perimeter","Courtyard · natur
 const sunAngle=Math.atan2(.53,-.92),angleColors=[];
 const sunward=(a,t,dark=true)=>courtyardAirAt(COURTYARD_CX+10*Math.cos(a),COURTYARD_CZ+10*Math.sin(a),t,dark);
 const sun=sunward(sunAngle,.85),shade=sunward(sunAngle+Math.PI,.85);
-assert.equal(sun.getHex(),0xc6aa95);
-assert.equal(shade.getHex(),0x89818e);
+assert.equal(sun.getHex(),0xe4c49b);
+assert.equal(shade.getHex(),0x9b8ba4);
 assert(sun.r>shade.r&&sun.g>shade.g&&shade.b>shade.r);
+const rose=sunward(sunAngle+Math.PI/2,.85);
+assert.equal(rose.getHex(),0xc69c9e);
+assert(rose.r>rose.g&&rose.b>rose.g);
+assert.equal(courtyardGroundAirMix(0),0);assert.equal(courtyardGroundAirMix(2.15),0);
+assert(courtyardGroundAirMix(.85)>.8&&courtyardGroundAirMix(1)>.8);
+// Representative compositing check: when grass transparency exposes the
+// existing ground plane, the local backdrop also carries the same palette.
+// No alpha changes are required to make the sunset colors distinguishable.
+const canvasBg=new T.Color(0x92827e),planeBase=new T.Color(0x8b7976),grassBase=new T.Color(0x9a9a53);
+const viaBlend=(a,t,planeAlpha=.3,grassAlpha=.2)=>canvasBg.clone().lerp(planeBase.clone().lerp(sunward(a,t),courtyardGroundAirMix(t)),planeAlpha).lerp(grassBase.clone().lerp(sunward(a,t),.16),grassAlpha);
+const composite=[sunAngle,sunAngle+Math.PI/2,sunAngle+Math.PI].map(a=>viaBlend(a,.85).getHexString());
+assert.equal(new Set(composite).size,3);
+
 let maxAngularStep=0;
 for(let i=0;i<=360;i++){
  const a=sunAngle+i*Math.PI/180,c=sunward(a,.85);
@@ -69,7 +82,7 @@ for(let i=0;i<=360;i++){
  if(i)maxAngularStep=Math.max(maxAngularStep,...["r","g","b"].map(k=>Math.abs(c[k]-angleColors[i-1][k])));
  angleColors.push(c);
 }
-assert(maxAngularStep<.008,"soft continuous angular change");
+assert(maxAngularStep<.012,"soft continuous angular change");
 assert(["r","g","b"].every(k=>Math.abs(angleColors[0][k]-angleColors[360][k])<1e-8));
 let shaderLayers=0;
 for(const name of ["Courtyard · shallow underground profile","Courtyard · asymmetric grass perimeter","Courtyard · natural grass fringe","Courtyard · soft foot contact","Courtyard · sunset penumbra","Courtyard · amber spill"]){
@@ -78,17 +91,25 @@ for(const name of ["Courtyard · shallow underground profile","Courtyard · asym
  assert.equal(shader.uniforms.courtyardRimRadii.value.length,72);
  assert(shader.fragmentShader.includes("courtyardRimRadii[(i+1)%72]")&&shader.fragmentShader.includes("diffuseColor.a*=courtyardAlpha"));
  assert(shader.fragmentShader.includes("smoothstep(.64+.045*n,1.0,t)")&&shader.fragmentShader.includes(".04125*smoothstep(.10,.60+.035*n,t)+.18*smoothstep(.60+.035*n,1.0,t)"));
- assert(shader.fragmentShader.includes("smoothstep(-1.0,1.0,facing)")&&shader.fragmentShader.includes("smoothstep(.30,.85,t)"));
- assert.equal(shader.uniforms.courtyardSunAir.value.getHex(),0xc6aa95);
- assert.equal(shader.uniforms.courtyardShadeAir.value.getHex(),0x89818e);
+ assert(shader.fragmentShader.includes("smoothstep(-1.0,0.0,facing)")&&shader.fragmentShader.includes("smoothstep(.30,.85,t)"));
+ assert.equal(shader.uniforms.courtyardSunAir.value.getHex(),0xe4c49b);
+ assert.equal(shader.uniforms.courtyardShadeAir.value.getHex(),0x9b8ba4);
  assert(shader.uniforms.courtyardSunDirection.value.dot(new T.Vector2(-.92,.53).normalize())>.999999);
  shaderLayers++;
 }
+const underlay=new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.42});
+court.applyGroundAir(underlay);
+const underlayShader={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader};
+underlay.onBeforeCompile(underlayShader);
+assert(underlayShader.fragmentShader.includes("rimAirMix")&&!underlayShader.fragmentShader.includes("diffuseColor.a*=courtyardAlpha"));
+assert.equal(underlay.opacity,.42);assert.equal(underlayShader.uniforms.courtyardSunset.value,1);
 court.setTheme(false);
+assert.equal(underlayShader.uniforms.courtyardSunset.value,0);assert.equal(courtyardGroundAirMix(.85,false),0);
+underlay.dispose();
 const daylightMat=root.getObjectByName("Courtyard · asymmetric grass perimeter").material;
 const daylightShader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
 daylightMat.onBeforeCompile(daylightShader);
-for(const u of ["courtyardAir","courtyardSunAir","courtyardShadeAir"])assert.equal(daylightShader.uniforms[u].value.getHex(),0xbfc8d0);
+for(const u of ["courtyardAir","courtyardSunAir","courtyardShadeAir","courtyardRoseAir"])assert.equal(daylightShader.uniforms[u].value.getHex(),0xbfc8d0);
 court.dispose();
 const bounds=a=>[Math.min(...a),Math.max(...a)];
-console.log(JSON.stringify({stoneVertices,groutVertices,grassVertices,clearGrassVertices,radialChecks,shaderLayers,angularChecks:361,maxAngularStep,sunAir:sun.getHexString(),shadeAir:shade.getHexString(),ranges:ranges.map(r=>({t:r.t,alpha:bounds(r.alpha),colorMix:bounds(r.colorMix),previousAlpha:bounds(r.previousAlpha),previousColorMix:bounds(r.previousColorMix)}))},null,2));
+console.log(JSON.stringify({stoneVertices,groutVertices,grassVertices,clearGrassVertices,radialChecks,shaderLayers,angularChecks:361,maxAngularStep,sunAir:sun.getHexString(),shadeAir:shade.getHexString(),roseAir:rose.getHexString(),composite,ranges:ranges.map(r=>({t:r.t,alpha:bounds(r.alpha),colorMix:bounds(r.colorMix),previousAlpha:bounds(r.previousAlpha),previousColorMix:bounds(r.previousColorMix)}))},null,2));
