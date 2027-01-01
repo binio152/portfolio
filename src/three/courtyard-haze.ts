@@ -6,6 +6,9 @@ export function courtyardLandRadius(a:number){
 // Three overlapping, smooth depth stages replace the short perimeter
 // ramp. Near turf only loses a little contrast, the middle distance
 // stays nearly solid, and only the distant outer edge dissolves fully.
+// Keep the land outline unchanged; compress the visual haze band toward
+// its outer edge by 25% so more of the grass reads clearly.
+export const COURTYARD_HAZE_SPAN=.75;
 type Band=readonly [start:number,end:number,startNoise:number,endNoise:number,amount:number];
 const opacityBands:readonly Band[]=[
  [.60,.84,.012,.006,.018],
@@ -21,7 +24,8 @@ const sumBands=(r:number,n:number,bands:readonly Band[])=>bands.reduce((sum,[a,b
  sum+amount*T.MathUtils.smoothstep(r,a+an*n,b+bn*n),0);
 export function courtyardHazeProfileAt(x:number,z:number){
  const dx=(x-COURTYARD_CX)/COURTYARD_XR,dz=(z-COURTYARD_CZ)/COURTYARD_ZR;
- const r=Math.hypot(dx,dz)/courtyardLandRadius(Math.atan2(dz,dx));
+ const radial=Math.hypot(dx,dz)/courtyardLandRadius(Math.atan2(dz,dx));
+ const r=1+(radial-1)/COURTYARD_HAZE_SPAN;
  const n=.63*Math.sin(x*.48+z*.19)+.37*Math.cos(z*.71-x*.26);
  return {alpha:T.MathUtils.clamp(1-sumBands(r,n,opacityBands),0,1),colorMix:sumBands(r,n,colorBands)};
 }
@@ -37,7 +41,8 @@ const glsl=`
   vec2 q=(p-vec2(${COURTYARD_CX},${COURTYARD_CZ}))/vec2(${COURTYARD_XR},${COURTYARD_ZR});
   float a=dot(q,q)<.00000001?0.0:atan(q.y,q.x);
   float rad=1.0+.049*sin(a+.59)+.048*cos(2.0*a+.68)+.056*sin(3.0*a-.83)+.026*cos(5.0*a+.34)+.010*sin(11.0*a+1.0);
-  float r=length(q)/rad;
+  float radial=length(q)/rad;
+  float r=1.0+(radial-1.0)/${COURTYARD_HAZE_SPAN};
   float n=.63*sin(p.x*.48+p.y*.19)+.37*cos(p.y*.71-p.x*.26);
   float alpha=clamp(1.0-(${glslBands(opacityBands)}),0.0,1.0);
   float colorMix=${glslBands(colorBands)};
@@ -50,7 +55,7 @@ export function createCourtyardHaze(){
  const air={value:new T.Color(0x90807d)};
  function apply(material:T.MeshStandardMaterial|T.MeshBasicMaterial,layer:Layer){
   material.transparent=true;material.depthWrite=false;material.forceSinglePass=true;
-  material.customProgramCacheKey=()=>`courtyard-air-v3:${layer}`;
+  material.customProgramCacheKey=()=>`courtyard-air-v4:${layer}`;
   material.onBeforeCompile=shader=>{
    shader.uniforms.courtyardAir=air;
    shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vCourtyardXZ;").replace("#include <project_vertex>",`
