@@ -65,6 +65,29 @@ for(let yaw=0;yaw<360;yaw+=2){
  }
 }
 for(const [name,p,normal] of samples)check(name,p,normal,normal,3);
+// Keep the physical decor away from the authored interaction corridors.
+// Exclusions extend outward from guide/contact and machine faces and doors.
+const corridors=[
+ ["front guide boards",-7.85,-4.20,3.44,10],
+ ["front contact guide",3.85,5.75,3.46,10],
+ ["right vending/arcade",5.30,12,-3.10,-.55],
+ ["right entrance",4.09,12,-.55,2.50],
+ ["rear door",-2.0,.05,-10,-2.85],
+ ["left arcades",-12,-4.60,-1.70,.90],
+];
+let approachChecks=0;
+for(const mesh of props.filter(m=>m.castShadow)){
+ mesh.geometry.computeBoundingBox();
+ const m=new T.Matrix4();
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,m);
+  const b=mesh.geometry.boundingBox.clone().applyMatrix4(m).applyMatrix4(mesh.matrixWorld);
+  for(const [name,x0,x1,z0,z1] of corridors){
+   approachChecks++;
+   assert(!(b.min.x<x1&&b.max.x>x0&&b.min.z<z1&&b.max.z>z0),`${mesh.name} intersected ${name} (${i})`);
+  }
+ }
+}
 // Real geometry coverage, not simply an area inferred from a bounding box.
 const stones=courtyard.root.getObjectByName("Courtyard · contiguous irregular flagstones");
 const grout=courtyard.root.getObjectByName("Courtyard · connected grout bed");
@@ -75,7 +98,7 @@ assert(areaRatio>3.5,"genuine variation between small and large slabs instead of
 assert(new Set(stones.userData.cellColors).size>60,"natural non-repeating warm stone colours");
 let floorSamples=0,floorCovered=0,stoneCovered=0;
 const vertical=new T.Raycaster();
-for(let z=-8;z<8;z+=.32)for(let x=-11;x<10;x+=.32){
+for(let z=-10;z<10;z+=.32)for(let x=-13;x<13;x+=.32){
  if(!courtyardInside(x,z,.90))continue;
  floorSamples++;vertical.set(v(x,2,z),v(0,-1,0));
  const a=[],b=[];T.Mesh.prototype.raycast.call(stones,vertical,a);T.Mesh.prototype.raycast.call(grout,vertical,b);
@@ -112,8 +135,29 @@ const projected=courtyardPerimeter().map(p=>v(p.x,0,p.z).project(camera));
 const perimeterVisible=projected.filter(p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1).length;
 const groundWidth=(Math.max(...projected.map(p=>p.x))-Math.min(...projected.map(p=>p.x)))/2;
 const groundHeight=(Math.max(...projected.map(p=>p.y))-Math.min(...projected.map(p=>p.y)))/2;
-assert.equal(perimeterVisible,projected.length,"whole oval perimeter inside unchanged desktop view");
-assert(groundWidth>.66&&groundHeight>.20,"courtyard is visually broad, not perimeter strips");
+assert(perimeterVisible>0&&perimeterVisible<projected.length,"the deliberately expanded land exceeds unchanged default overview");
+assert(groundWidth>1.2&&groundHeight>.30,"courtyard extends outside the default scene edges");
+const perimeter=courtyardPerimeter();
+const extents=points=>({x:Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x)),z:Math.max(...points.map(p=>p.z))-Math.min(...points.map(p=>p.z))});
+const previous=Array.from({length:72},(_,i)=>{const a=i/72*Math.PI*2,r=1+.017*Math.cos(3*a+.5)+.012*Math.sin(5*a+.35)+.018*Math.cos(2*a-.55)+.013*Math.sin(9*a+1.3)+.007*Math.cos(15*a-.5);return {x:-.55+10.55*Math.cos(a)*r,z:.36+7.68*Math.sin(a)*r}});
+const old=extents(previous),expanded=extents(perimeter),landScale={x:expanded.x/old.x,z:expanded.z/old.z};
+assert(Math.abs(landScale.x-2)<.15&&Math.abs(landScale.z-1.6)<.12,"independent land footprint expansion approximately 2 × 1.6");
+function visibleAt(yaw,pitch,zoom){
+ const h=half*(.83*1.12)/zoom;
+ camera.left=-h;camera.right=h;camera.top=h/aspect;camera.bottom=-h/aspect;
+ camera.position.copy(home).add(v(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(Math.max(4,size.length()*3)));
+ camera.lookAt(home);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ return perimeter.filter(p=>{const q=v(p.x,0,p.z).project(camera);return Math.abs(q.x)<=1&&Math.abs(q.y)<=1}).length;
+}
+const initialVisible=visibleAt(initialYaw,initialPitch,.83),minZoomVisible=visibleAt(settledYaw,settledPitch,.85/1.3);
+const minAcrossOrbit=Array.from({length:36},(_,i)=>visibleAt(i*Math.PI/18,settledPitch,.85/1.3));
+assert(initialVisible<perimeter.length,"intro default also does not show the full enlarged land");
+const turf=courtyard.root.getObjectByName("Courtyard · unbroken grassy foundation");
+// Large sections of grass have different widths and pigments (not a
+// uniform band): actual terrain vertex color diversity in the geometry.
+const turfColor=turf.geometry.attributes.color,grassPigments=new Set();
+for(let i=0;i<turfColor.count;i++)if(turfColor.getW(i)>.95)grassPigments.add([turfColor.getX(i),turfColor.getY(i),turfColor.getZ(i)].map(c=>Math.round(c*255)).join(","));
+assert(grassPigments.size>50,"asymmetric grass/soil pigmentation");
 const pathLight=courtyard.root.getObjectByName("Courtyard · amber path light");
 assert(pathLight.material.emissiveIntensity>0,"low garden bollards remain lit initially");
 for(const dark of [true,false,true]){
@@ -155,4 +199,4 @@ const base=mat.color.clone(),emission=lit.color.clone(),trans=glass.color.clone(
 apply(true);const warm=mat.color.clone();assert(!warm.equals(base));apply(true);assert(mat.color.equals(warm),"reapply is stable");
 assert(lit.color.equals(emission)&&glass.color.equals(trans),"emission and glass must stay unchanged");
 apply(false);assert(mat.color.equals(base),"day palette restored");
-console.log(JSON.stringify({objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+console.log(JSON.stringify({objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));

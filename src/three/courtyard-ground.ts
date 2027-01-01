@@ -4,9 +4,12 @@ import {createStoneTextures,createGrassTexture} from "./courtyard-textures.ts";
 type P={x:number;z:number};
 type Site=P&{r:number;weight:number};
 const TAU=Math.PI*2;
-const CX=-.55,CZ=.36,XR=10.55,ZR=7.68,SEG=72;
+const CX=-.55,CZ=.36,XR=12.0,ZR=8.5,SEG=72;
+// Land expands independently of the paving scale: V57's 10.55 × 7.68
+// radii become 21.1 × 12.288, without scaling the house or any stone.
+const LAND_XR=21.10,LAND_ZR=12.288;
 export const COURTYARD_FLOOR=0.068;
-// Same footprint and scale, but no perfectly regular circular band. Low
+// Paver footprint keeps human-scale slabs and no perfectly regular band. Low
 // frequency variation sets the contour, small scallops suggest uneven soil.
 function radius(a:number){return 1+.017*Math.cos(3*a+.5)+.012*Math.sin(5*a+.35)+.018*Math.cos(2*a-.55)+.013*Math.sin(9*a+1.3)+.007*Math.cos(15*a-.5)}
 function innerRatio(a:number){return .923+.022*Math.sin(2*a+.78)+.014*Math.cos(5*a+.2)+.009*Math.sin(11*a+1.3)}
@@ -19,8 +22,22 @@ function rim(a:number,ratio:number):P{
  const r=boundary(a,ratio);return{x:CX+Math.cos(a)*XR*r,z:CZ+Math.sin(a)*ZR*r};
 }
 const outline=(ratio:number)=>Array.from({length:SEG},(_,i)=>rim(i/SEG*TAU,ratio));
-const inner=outline(.923),outer=outline(1);
-export const courtyardPerimeter=()=>outer.map(p=>({...p}));
+const inner=outline(.923);
+// The land contour deliberately does not follow the paving ellipse. Its
+// larger lobes and off-axis bends leave unequal grass widths on every side.
+function landRim(a:number):P{
+ const r=1+.049*Math.sin(a+.59)+.048*Math.cos(2*a+.68)+.056*Math.sin(3*a-.83)+.026*Math.cos(5*a+.34)+.010*Math.sin(11*a+1);
+ return{x:CX+Math.cos(a)*LAND_XR*r,z:CZ+Math.sin(a)*LAND_ZR*r};
+}
+const land=Array.from({length:SEG},(_,i)=>landRim(i/SEG*TAU));
+export const courtyardPerimeter=()=>land.map(p=>({...p}));
+function between(a:number,t:number):P{
+ const p=rim(a,.923),q=landRim(a);
+ return {x:T.MathUtils.lerp(p.x,q.x,t),z:T.MathUtils.lerp(p.z,q.z,t)};
+}
+function grassField(p:P){
+ return T.MathUtils.clamp(.49+.21*Math.sin(p.x*.43+p.z*.26)+.16*Math.cos(p.z*.71-p.x*.19)+.12*Math.sin(p.x*.92-p.z*.67),0,1);
+}
 export function courtyardInside(x:number,z:number,ratio=1) {
  const dx=(x-CX)/XR,dz=(z-CZ)/ZR;return Math.hypot(dx,dz)<=boundary(Math.atan2(dz,dx),ratio);
 }
@@ -42,7 +59,7 @@ function clip(poly:P[],a:Site,b:Site):P[]{
  * medium slabs and a smaller number of chocks fill suitable gaps. */
 function stoneSites(random:()=>number):Site[]{
  const sites:Site[]=[];
- for(const tier of [{count:70,min:.55,max:.86},{count:116,min:.34,max:.53},{count:72,min:.18,max:.31}]){
+ for(const tier of [{count:88,min:.55,max:.86},{count:142,min:.34,max:.53},{count:90,min:.18,max:.31}]){
   let added=0;
   for(let tries=0;tries<9000&&added<tier.count;tries++){
    const a:Site={x:CX+(random()*2-1)*XR*1.15,z:CZ+(random()*2-1)*ZR*1.15,r:tier.min+random()*(tier.max-tier.min),weight:0};
@@ -100,22 +117,25 @@ export function createCourtyardGround(groundY:number) {
  // boundary into the mauve stage with varying density and color.
  const turf=buffer(),grout=buffer(),turfColors:number[]=[];
  const grassA=new T.Color(0x718047),grassB=new T.Color(0x999451),soilEdge=new T.Color(0x9a866d);
- const soilPatch=outer.map((_,i)=>T.MathUtils.clamp(.18+.22*Math.cos(i/SEG*TAU*7+.1)+.11*Math.sin(i/SEG*TAU*13),0,.65));
- const grassColors=outer.map((_,i)=>grassA.clone().lerp(grassB,.45+.28*Math.sin(i/SEG*TAU*3+.2)+.12*Math.cos(i/SEG*TAU*7)).lerp(soilEdge,soilPatch[i]));
  const center={x:CX,z:CZ};
- const rings=[{r:.88,a:1},{r:.923,a:1},{r:.970,a:.96},{r:1,a:0}].map(({r,a})=>({p:outline(r),a}));
- function turfVertex(p:P,i:number,alpha:number){
-  const c=grassColors[i].clone().lerp(soilEdge,(1-alpha)*.68);
+ // Subdivide the wide fringe at four interior bands: the pigment is a
+ // spatial field, not a radial gradient or a symmetric ring.
+ const rings=[0,.19,.41,.68,.86,.96,1].map(t=>({t,p:Array.from({length:SEG},(_,i)=>between(i/SEG*TAU,t))}));
+ function turfVertex(p:P,i:number,t:number){
+  const a=i/SEG*TAU,f=grassField(p);
+  const fadeStart=.90+.042*Math.sin(a*3+.25)+.027*Math.cos(a*5-.8);
+  const alpha=1-T.MathUtils.smoothstep(t,fadeStart,1);
+  const exposedSoil=T.MathUtils.clamp((f-.56)*.92+.19*Math.sin(a*4+.91)*Math.sin(t*3.1)+.24*(1-alpha),0,.73);
+  const c=grassA.clone().lerp(grassB,f).lerp(soilEdge,exposedSoil);
   add(turf,p,groundY+.023,c);turfColors.push(c.r,c.g,c.b,alpha);
  }
  for(let i=0;i<SEG;i++){
   const j=(i+1)%SEG;
-  turfVertex(center,i,1);turfVertex(rings[0].p[j],j,1);turfVertex(rings[0].p[i],i,1);
+  turfVertex(center,i,0);turfVertex(rings[0].p[j],j,0);turfVertex(rings[0].p[i],i,0);
   for(let k=1;k<rings.length;k++){
    const a=rings[k-1],b=rings[k];
-   const alpha=(r:{a:number},i:number)=>r.a>0&&r.a<1?r.a*(1-soilPatch[i]*.26):r.a;
-   turfVertex(a.p[i],i,alpha(a,i));turfVertex(b.p[j],j,alpha(b,j));turfVertex(b.p[i],i,alpha(b,i));
-   turfVertex(a.p[i],i,alpha(a,i));turfVertex(a.p[j],j,alpha(a,j));turfVertex(b.p[j],j,alpha(b,j));
+   turfVertex(a.p[i],i,a.t);turfVertex(b.p[j],j,b.t);turfVertex(b.p[i],i,b.t);
+   turfVertex(a.p[i],i,a.t);turfVertex(a.p[j],j,a.t);turfVertex(b.p[j],j,b.t);
   }
  }
  const turfMat=new T.MeshStandardMaterial({name:"Courtyard · soft soil-to-grass fringe",vertexColors:true,map:grassMap,roughness:.98,transparent:true,depthWrite:false});
@@ -174,11 +194,13 @@ export function createCourtyardGround(groundY:number) {
  // A single tiny blade batch along the outside ring. Layer the foreground
  // with muted grasses rather than filling the courtyard with new props.
  const blades=buffer(),leafColors=[0x687a40,0x7b8b49,0x939858,0xa49b63,0x6c7b45].map(c=>new T.Color(c));
- for(let i=0;i<2150;i++){
-  const a=random()*TAU,rat=.914+random()*.079;
-  const density=T.MathUtils.clamp(.74+.24*Math.sin(5*a+.4)+.17*Math.cos(9*a-.8),.25,1);
-  if(random()>density||(rat<.923&&random()>.20))continue;
-  const p=rim(a,rat),softness=1-T.MathUtils.smoothstep(rat,.962,1.0),angle=random()*TAU;
+ // Keep the count bounded despite wider land: irregular clumps at the
+ // paving edge and in a few turf islands, not a wall of evenly spaced blades.
+ for(let i=0;i<2300;i++){
+  const a=random()*TAU,t=random()<.68?Math.pow(random(),2)*.29:random()*.86;
+  const p=between(a,t),f=grassField(p),density=T.MathUtils.clamp(.36+.48*f+.19*Math.sin(a*3.1+.4),.12,.94);
+  if(random()>density)continue;
+  const softness=1-T.MathUtils.smoothstep(t,.70,1.0),angle=random()*TAU;
   const l=(.07+random()*.09)*(.54+.46*softness),w=.006+random()*.012;
   const dx=Math.cos(angle),dz=Math.sin(angle),c=leafColors[Math.floor(random()*leafColors.length)];
   const start=groundY+.024,tip={x:p.x+dx*l*.66,z:p.z+dz*l*.66};

@@ -21,6 +21,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const box=track(new T.BoxGeometry(1,1,1));
  const cylinder=track(new T.CylinderGeometry(1,1,1,10));
  const tapered=track(new T.CylinderGeometry(.52,1,1,9));
+ const pebble=track(new T.DodecahedronGeometry(1,0));
  const ring=track(new T.TorusGeometry(1,.075,6,28));
  const rimRing=track(new T.TorusGeometry(1,.035,6,28));
  // Curved asymmetric blade: broad shoulders, narrow petiole and pointed
@@ -48,6 +49,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  const oak=standard("Courtyard · oiled oak grain",0xffffff,1);oak.map=oakMaps.albedo;oak.bumpMap=oakMaps.micro;oak.bumpScale=.006;oak.roughnessMap=oakMaps.micro;
  const steel=standard("Courtyard · satin graphite steel",0x3a4043,.52,.35);
  const terracotta=standard("Courtyard · earthenware",0xb56d4a,.83);
+ const stone=standard("Courtyard · low weathered garden stones",0xffffff,.98);
  const bike=standard("Courtyard · warm ivory painted enamel",0xd4c5a5,.43,.10);
  const rubber=standard("Courtyard · matte dark rubber",0x292829,.97);
  const alloy=standard("Courtyard · brushed light alloy",0xb8b5ab,.35,.48);
@@ -81,6 +83,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // underneath the authored plinth. It has its own grass/grout/stone geometry
  // and never touches model bounds, screen picks or camera calculations.
  const ground=createCourtyardGround(groundY);root.add(ground.root);
+ stone.map=ground.stoneMaps.albedo;stone.bumpMap=ground.stoneMaps.micro;stone.bumpScale=.008;
  border.map=ground.stoneMaps.albedo;border.bumpMap=ground.stoneMaps.micro;border.bumpScale=.009;border.roughnessMap=ground.stoneMaps.micro;
 
  // Two fuller layered clusters, with a low foreground trough and a taller
@@ -124,22 +127,23 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
    foliage(top,10,.19,.28,1.1);
   }
  }
- // At the foreground left a deliberately low planting group protects the
- // lowest wayfinding board even from the shallowest existing orbit.
- planter(-3.40,6.15,2.10,.91,true);
- planter(7.72,-2.55,1.95,.88);
+ // Both planting groups are on the rear/claw side away from doors,
+ // screens, machine aisles and the front wayfinding approach.
+ const lowPlanter={x:-8.1,z:-5.1},tallPlanter={x:-5.9,z:-6.0};
+ planter(lowPlanter.x,lowPlanter.z,2.10,.91,true);
+ planter(tallPlanter.x,tallPlanter.z,1.95,.88);
  function pot(x:number,z:number,r:number,height:number,leaves:number) {
   const geo=track(new T.CylinderGeometry(r,r*.73,height,12));
   item(geo,terracotta,v(x,groundY+.067+height/2,z),v(1,1,1));
   item(cylinder,soil,v(x,groundY+.067+height,z),v(r*.87,.016,r*.87));
   foliage(v(x,groundY+.07+height,z),leaves,r*.9,r*1.75,1.04);
  }
- pot(-2.15,6.21,.22,.31,12);pot(-1.69,6.18,.17,.18,9);
- pot(6.68,-2.81,.25,.35,13);pot(6.48,-2.25,.17,.21,9);
+ const pots=[[-6.84,-5.06,.22,.31,12],[-6.39,-5.07,.17,.18,9],[-5.0,-6.3,.25,.35,13],[-4.65,-5.8,.17,.21,9]] as const;
+ for(const [x,z,r,h,n] of pots)pot(x,z,r,h,n);
 
  // A broadside bench facing the original overview camera, not hidden
  // edge-on by the angle of the right wall. It stays outside click corridors.
- const bx=7.43,bz=.6;
+ const bx=-8.3,bz=-3.8;
  for(let i=0;i<4;i++)at(oak,bx,.47,bz-.22+i*.14,1.88,.068,.128,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
  for(let i=0;i<3;i++)at(oak,bx,.57+i*.10,bz-.29,1.88,.085,.068,choose([0xb88e66,0xaa805a,0xb68b64]));
  for(const x of [bx-.73,bx+.73]){
@@ -148,7 +152,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  }
  // A slim parked city bicycle, viewed broadside from the street. No ride
  // mechanics, user actions, animated wheels or added collision.
- const cx=7.15,cz=3.16, wheelR=.39, wheelY=groundY+.46;
+ const cx=-3.25,cz=-7.0, wheelR=.39, wheelY=groundY+.46;
  const wheelQ=new T.Quaternion();
  const back=v(cx-.65,wheelY,cz),front=v(cx+.65,wheelY,cz);
  for(const centre of [back,front]){
@@ -169,9 +173,48 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  at(rubber,cx+.04,.34,cz+.13,.12,.029,.10);
  rod(steel,crank,p(.071,-.17,.16),.013); // kickstand
 
+ // The wider land has three asymmetrical, low natural rest pockets.
+ // No extra tall props or interaction objects. Curated concentrations,
+ // with an open path between the house and every actual entrance.
+ const turfPockets=[
+  {x:-12.35,z:5.4,turn:.62,scale:1.00},
+  {x:10.2,z:6.6,turn:2.33,scale:1.08},
+  {x:10.4,z:-7.15,turn:-.42,scale:.93},
+ ];
+ for(const {x,z,turn,scale} of turfPockets){
+  const dx=Math.cos(turn),dz=Math.sin(turn);
+  for(let n=0;n<4;n++){
+   const along=(n-1.5)*.37*scale,side=(rnd()-.5)*.32;
+   const p=v(x+dx*along-dz*side,groundY+.082,z+dz*along+dx*side);
+   const q=new T.Quaternion().setFromAxisAngle(v(0,1,0),turn+.6*rnd());
+   item(pebble,stone,p,v((.23+.07*rnd())*scale,.079+.045*rnd(),.135+.09*rnd()),q,choose([0x9f8b74,0xb5a391,0xa29a8a,0x907d6e]));
+  }
+  for(const d of [-.40,.11,.51]){
+   const x1=x+dx*d*scale-dz*.22,z1=z+dz*d*scale+dx*.22;
+   // Leaf-only clumps share existing veined foliage assets, with shorter
+   // stems and asymmetrical leaf posture; not a new asset pack.
+   for(let i=0;i<8;i++){
+    const a=i*2.399+rnd()*.28,l=(.11+rnd()*.12)*scale,tilt=.45+rnd()*.87;
+    const dir=v(Math.cos(a)*Math.sin(tilt),Math.cos(tilt),Math.sin(a)*Math.sin(tilt));
+    const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),dir).multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),a));
+    item(leaf,leafMat,v(x1,groundY+.027,z1),v(l*.57,l,l*.78),q,choose(leafColors));
+   }
+  }
+ }
+ // Low secondary oak seat on the right-front grass pocket, parallel to
+ // its elongated stone/plant bed. It is lower than the house step, and
+ // deliberately removed from both the guide and door approach corridors.
+ const rest={x:9.7,z:7.55,turn:.27},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
+ function restPart(mat:T.Material,dx:number,y:number,dz:number,w:number,h:number,d:number,color?:number){
+  const pos=v(dx,0,dz).applyQuaternion(restQ).add(v(rest.x,groundY+y,rest.z));
+  item(box,mat,pos,v(w,h,d),restQ,color);
+ }
+ for(let k=0;k<3;k++)restPart(oak,0,.32,(k-1)*.135,1.28,.075,.122,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
+ for(const dx of [-.46,.46])restPart(border,dx,.16,0,.145,.27,.36);
+
  // Three small warm bollards, paired with painted light pools only.
  // No new light sources/shadow-map passes or render-loop work.
- const lampPositions=[[-.50,6.52],[6.12,5.85],[-3.58,-6.16]] as const;
+ const lampPositions=[[-9.7,-3.1],[7.7,-4.8],[8.1,4.8]] as const;
  for(const [x,z] of lampPositions){
   item(cylinder,steel,v(x,groundY+.092,z),v(.114,.085,.114));
   item(cylinder,steel,v(x,groundY+.215,z),v(.079,.21,.079));
@@ -201,13 +244,13 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // One batched transparent plane set per effect, not a draw per light or
  // contact shadow. These are already-grounded static lighting accents.
  const poolData=new Map<T.Material,T.Matrix4[]>();
- function pool(mat:T.Material,x:number,z:number,w:number,d:number,angle=0) {
+ function pool(mat:T.Material,x:number,z:number,w:number,d:number,angle=0,height=COURTYARD_FLOOR) {
   let matrices=poolData.get(mat);if(!matrices){matrices=[];poolData.set(mat,matrices)}
   const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.PI/2).multiply(new T.Quaternion().setFromAxisAngle(v(0,0,1),angle));
-  matrices.push(new T.Matrix4().compose(v(x,groundY+COURTYARD_FLOOR+.002,z),q,v(w,d,1)));
+  matrices.push(new T.Matrix4().compose(v(x,groundY+height+.002,z),q,v(w,d,1)));
  }
  for(const [x,z] of lampPositions){pool(glow,x,z,1.65,1.65);pool(contact,x,z,.35,.35);}
- for(const [x,z,w,d] of [[bx,bz,2.1,.95],[cx,cz,2.1,.62],[-3.4,6.15,2.35,1.08],[7.72,-2.55,2.25,1.1]]){
+ for(const [x,z,w,d] of [[bx,bz,2.1,.95],[cx,cz,2.1,.62],[lowPlanter.x,lowPlanter.z,2.35,1.08],[tallPlanter.x,tallPlanter.z,2.25,1.1]]){
   pool(contact,x,z,w,d);
   pool(longShadow,x+.35,z-.39,w*1.24,d*1.46,.64);
  }
@@ -215,7 +258,11 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // keep the existing furniture from looking like floating primitives.
  for(const x of [bx-.73,bx+.73])for(const z of [bz-.22,bz+.22])pool(contact,x,z,.24,.24);
  for(const x of [cx-.65,cx+.65])pool(contact,x,cz,.31,.19);
- for(const [x,z,r] of [[-2.15,6.21,.22],[-1.69,6.18,.17],[6.68,-2.81,.25],[6.48,-2.25,.17]])pool(contact,x,z,r*3,r*3);
+ for(const [x,z,r] of pots)pool(contact,x,z,r*3,r*3);
+ // A slightly broader, soft shadow under each garden bed and low
+ // oak seat grounds them on the grass plane instead of the paving height.
+ for(const {x,z,turn,scale} of turfPockets)pool(contact,x,z,1.85*scale,.82*scale,turn,.023);
+ pool(contact,rest.x,rest.z,1.65,.73,rest.turn,.023);
  for(const [mat,matrices] of poolData){
   const batch=new T.InstancedMesh(poolGeo,mat,matrices.length);matrices.forEach((m,i)=>batch.setMatrixAt(i,m));
   batch.name=mat.name;batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.raycast=()=>{};batch.renderOrder=mat===glow?3:2;root.add(batch);
