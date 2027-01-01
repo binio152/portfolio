@@ -403,10 +403,9 @@
 .tx-device-story>.tx-floating-controls>.tx-web-return:focus-visible{outline:2px solid #91e8e3;outline-offset:2px}
 
 
-/* Quiet nighttime stage; the pink/cyan pools are now attached to the
-   world-space practicals rather than screen-space halves of the viewport. */
+/* Experimental sunset stage; the authored camera and device overlays are untouched. */
 .tx-device-story[data-mode=dark] .tx-device-viewport[data-status=ready][data-started=true]{
- background:radial-gradient(ellipse 88% 93% at 50% 56%,#111c27 0%,#090f17 47%,#020408 90%,#000 100%);
+ background:radial-gradient(ellipse 105% 125% at 4% 14%,#d79377 0%,#a47679 28%,#71606f 54%,#403b4d 82%,#282737 100%);
 }
 
 /* BINIO arcade: original tiny local block font for ASCII app names only.

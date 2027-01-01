@@ -117,7 +117,7 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  }
  const shade=new T.MeshStandardMaterial({color:0x293843,metalness:.5,roughness:.48});
  const trim=new T.MeshStandardMaterial({color:0x768691,metalness:.62,roughness:.44});
- const bulb=new T.MeshStandardMaterial({color:0xfff0f1,emissive:0xffabc1,emissiveIntensity:.86,roughness:.46});
+ const bulb=new T.MeshStandardMaterial({color:0xffedcf,emissive:0xffc286,emissiveIntensity:.86,roughness:.46});
  materials.add(shade);materials.add(trim);materials.add(bulb);
  // Small continuous support above the first guide plate, exactly at the
  // two original top figures' foot height (4.366). Both stand on the bar
@@ -140,8 +140,8 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
   for(const [geo,mat,y] of [[dome,shade,4.66],[ring,trim,4.65],[lens,bulb,4.64]] as const){
    const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,3.055);root.add(mesh);
   }
-  const light=new T.SpotLight(0xf58cb2,0,7.0,.81,.90,2);
-  light.name="Guide shade · soft pink practical";light.position.set(x,4.43,3.055);
+  const light=new T.SpotLight(0xffd2a4,0,7.0,.81,.90,2);
+  light.name="Guide shade · soft amber practical";light.position.set(x,4.43,3.055);
   light.target.position.set(x-.16,.15,3.6);root.add(light,light.target);lamps.push(light);
  }
  // Object-anchored light sources: the right cabinets share a single cyan
@@ -168,19 +168,19 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
   const mat=new T.MeshBasicMaterial({map:texture,color,transparent:true,depthWrite:false,opacity:0,toneMapped:false});materials.add(mat);
   const mesh=new T.Mesh(poolGeo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);mesh.renderOrder=-1.5;root.add(mesh);pools.push({mat,opacity});
  }
- // Wide soft areas, strongest near the lamps/cabinets. Background remains
- // charcoal-blue; avoid bright solid halves or a camera-locked wash.
- pool(-5.43+guideOffset,3.22,12.2*1.5,10.2*1.5,0xa85282,.54);
- pool(5.7,-1.65,13*1.5,12.4*1.5,0x347689,.48);
- pool(-5.62,-1.35,7.4*1.5,8*1.5,0x966b69,.19);
+ // Restrained local pools near the lamps/cabinets; the sunset key should
+ // carry the scene without oversized pink/cyan halves.
+ pool(-5.43+guideOffset,3.22,7.2,6.1,0xce9874,.13);
+ pool(5.7,-1.65,7.0,6.3,0x78b7b6,.15);
+ pool(-5.62,-1.35,5.3,5.0,0xa67c65,.11);
  // Small reflected pools at cabinet feet, on top of the new paving.
  pool(5.72,-1.63,2.1,2.75,0xabe2e3,.28,.329);
  pool(-5.70,-1.18,2.3,3.1,0xe9c8a9,.30,.329);
- pool(1.4,-2.5,9*1.5,6.4*1.5,0x334f6a,.20);
+ pool(1.4,-2.5,5.7,4.4,0x9f8590,.09);
  // Street lamps light the actual slabs and cabinets; their subtler
  // warm-neutral bounced pools extend outward into the surrounding stage.
- pool(6.75,-1.98,11.4*1.5,12*1.5,0xc4ad92,.12);
- pool(-6.75,-1.98,11.4*1.5,12*1.5,0xc4ad92,.12);
+ pool(6.75,-1.98,6.3,6.4,0xc4ad92,.11);
+ pool(-6.75,-1.98,6.3,6.4,0xc4ad92,.11);
  return{
   setTheme(dark:boolean){bulb.emissiveIntensity=dark?1.8:.72;for(const l of lamps)l.intensity=dark?72:8;for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
   dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},

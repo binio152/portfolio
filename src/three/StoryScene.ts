@@ -6,6 +6,8 @@ import {createIdleDevices} from "./idle-devices";
 import {createStreetLamp} from "./StreetLamp";
 import {refineInteriorMaterials} from "./interior-materials";
 import {refineExteriorDetails} from "./exterior-details";
+import {createCourtyard} from "./courtyard";
+import {sunsetFinishes} from "./sunset-materials";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
 export type Theme="light"|"dark";
@@ -64,6 +66,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let idleDevices:ReturnType<typeof createIdleDevices>|undefined;
  let streetLamp:ReturnType<typeof createStreetLamp>|undefined,leftStreetLamp:ReturnType<typeof createStreetLamp>|undefined;
  let exterior:ReturnType<typeof refineExteriorDetails>|undefined;
+ let courtyard:ReturnType<typeof createCourtyard>|undefined,applySunset:ReturnType<typeof sunsetFinishes>|undefined;
  let interactive=options.initiallyInteractive!==false;
  // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
  // and constant overview frustum remain the exact destination.
@@ -444,13 +447,13 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   });
  }
  function setTheme(theme:Theme){currentTheme=theme;const dark=theme==="dark";streetLamp?.setTheme(dark);leftStreetLamp?.setTheme(dark);
-  // Cool readable night fill plus the authored warm practicals and cyan /
-  // lilac device accents. Day maintains previous lighting parameters.
-  ambient.intensity=dark?1.03:1.25;ambient.color.setHex(dark?0xb9c8df:0xedf3fa);ambient.groundColor.setHex(dark?0x8991a1:0xb7b9b5);
-  key.intensity=dark?.72:1.7;key.color.setHex(dark?0xd5dce5:0xfffaf3);
-  rim.intensity=dark?.32:.28;rim.color.setHex(dark?0x92adc7:0xc4dcf0);
-  groundMaterial.color.setHex(dark?0x243545:0x2b3a45);groundMaterial.opacity=dark?.83:.83;shadowMaterial.opacity=dark?.37:.28;
-  exterior?.setTheme(dark);
+  // Sunset experiment: a neutral warm fill, soft apricot key, subtle
+  // mauve rim. Day keeps its previous lighting and device parameters.
+  ambient.intensity=dark?1.28:1.25;ambient.color.setHex(dark?0xffe5d8:0xedf3fa);ambient.groundColor.setHex(dark?0xaf9390:0xb7b9b5);
+  key.intensity=dark?1.73:1.7;key.color.setHex(dark?0xffc799:0xfffaf3);
+  rim.intensity=dark?.45:.28;rim.color.setHex(dark?0xc5c0d8:0xc4dcf0);
+  groundMaterial.color.setHex(dark?0x65545c:0x2b3a45);groundMaterial.opacity=dark?.58:.83;shadowMaterial.opacity=dark?.30:.28;
+  exterior?.setTheme(dark);courtyard?.setTheme(dark);applySunset?.(dark);
   if(room){ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);}
   // Authored screen maps are self-lit in the night scene. Tune their
   // existing emission without postprocessing or extra light/shadow passes.
@@ -462,16 +465,16 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   for(const {light,base,distance,night,nightDistance} of roofWashes){
    light.intensity=base*(dark?night:.78);light.distance=dark?nightDistance:distance;
   }
-  if(billboardWash)billboardWash.intensity=dark?19:0;
+  if(billboardWash)billboardWash.intensity=dark?10:0;
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
-   light.intensity=base*(dark?4.54:.78);light.target.updateMatrixWorld();
+   light.intensity=base*(dark?4.2:.78);light.target.updateMatrixWorld();
   }
   // Interior warm white practical: RGB strips are restrained accents only.
   if(deskWash){const {light,dayColor,base,distance}=deskWash;
-   if(dark)light.color.setHex(0xfff0d9);else light.color.copy(dayColor);
-   light.intensity=base*(dark?4.70:.78);light.distance=dark?4.6:distance;
+   if(dark)light.color.setHex(0xffe3bd);else light.color.copy(dayColor);
+   light.intensity=base*(dark?4.30:.78);light.distance=dark?4.6:distance;
   }
   idleDevices?.setTheme(dark);
   renderer.shadowMap.needsUpdate=true;request()
@@ -611,7 +614,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",touchPointerUp);canvas.addEventListener("lostpointercapture",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("click",click);canvas.addEventListener("wheel",wheel,{passive:false});canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  document.addEventListener("visibilitychange",visibility);window.addEventListener("keydown",escape);reduced.addEventListener("change",motionChanged);canvas.style.cursor="grab";
  let loadTimer=0;
- function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();exterior?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
+ function dispose(){if(disposed)return;disposed=true;clearTimeout(loadTimer);controller.abort();cancel();stop();observer.disconnect();sizes.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",touchPointerUp);canvas.removeEventListener("lostpointercapture",end);canvas.removeEventListener("pointercancel",end);canvas.removeEventListener("click",click);canvas.removeEventListener("wheel",wheel);canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("keydown",escape);reduced.removeEventListener("change",motionChanged);screenEmissions.clear();if(billboardWash){scene.remove(billboardWash,billboardWash.target);billboardWash.dispose()}idleDevices?.dispose();courtyard?.dispose();exterior?.dispose();streetLamp?.dispose();leftStreetLamp?.dispose();room?.dispose();groundGeometry.dispose();groundMaterial.dispose();shadowMaterial.dispose();groundTexture.dispose();key.shadow.dispose();renderer.dispose()}
  // Keep a finite 15s inactivity timeout, but do not abort a slow transfer
  // that is actively receiving bytes. The absolute asset budget stays 55s.
  const loadStarted=performance.now();let lastLoaded=0;
@@ -629,6 +632,8 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   ground.scale.set(size.x*1.55,size.z*1.82,1);contactShadow.scale.copy(ground.scale);ground.visible=contactShadow.visible=true;
   exterior=refineExteriorDetails(asset,scene,floor);
   refineInteriorMaterials(asset.root);
+  applySunset=sunsetFinishes(asset.root);
+  courtyard=createCourtyard(scene,floor);
   const shelfAnchor=asset.root.getObjectByName("light_interior_shelf")?.getWorldPosition(new T.Vector3());
   const deskAnchor=asset.root.getObjectByName("light_interior")?.getWorldPosition(new T.Vector3());
   const crtAnchor=asset.root.getObjectByName("screen_about")?.getWorldPosition(new T.Vector3());
