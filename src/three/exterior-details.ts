@@ -148,8 +148,8 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  // practical and the left three cabinets share one gentler accent. No
  // camera-dependent switching; pools stay at their actual source positions.
  const fixtureLights=[
-  {light:new T.PointLight(0x70d6d4,0,4.2,2),position:new T.Vector3(5.72,.58,-1.63),night:6,day:1},
-  {light:new T.PointLight(0xd0a5b3,0,3.6,2),position:new T.Vector3(-5.35,1.72,-1.2),night:9,day:1.5},
+  {light:new T.PointLight(0xf7d5b7,0,3.0,2),position:new T.Vector3(5.72,.58,-1.63),night:1.3,day:1,dayColor:0x70d6d4,sunsetColor:0xf7d5b7,dayDistance:4.2,sunsetDistance:3.0},
+  {light:new T.PointLight(0xf4d4bc,0,2.8,2),position:new T.Vector3(-5.35,1.72,-1.2),night:1.6,day:1.5,dayColor:0xd0a5b3,sunsetColor:0xf4d4bc,dayDistance:3.6,sunsetDistance:2.8},
  ];
  for(const fixture of fixtureLights){fixture.light.position.copy(fixture.position);root.add(fixture.light)}
  // One 64px feather texture reused by six low-cost static world-space quads.
@@ -170,15 +170,15 @@ export function refineExteriorDetails(asset:RoomAsset,scene:T.Scene,groundY:numb
  }
  // Keep only the unrelated cabinet/roof pools. The guide and both tall
  // street fixtures are unlit: no directed light, emissive lens or spill.
- pool(5.7,-1.65,7.0,6.3,0x78b7b6,.15);
- pool(-5.62,-1.35,5.3,5.0,0xa67c65,.11);
+ pool(5.7,-1.65,7.0,6.3,0xf1c8aa,.035);
+ pool(-5.62,-1.35,5.3,5.0,0xd9bb9d,.035);
  // Small reflected pools at cabinet feet, on top of the new paving.
- pool(5.72,-1.63,2.1,2.75,0xabe2e3,.28,.329);
- pool(-5.70,-1.18,2.3,3.1,0xe9c8a9,.30,.329);
- pool(1.4,-2.5,5.7,4.4,0x9f8590,.09);
+ pool(5.72,-1.63,2.1,2.75,0xf8dabd,.07,.329);
+ pool(-5.70,-1.18,2.3,3.1,0xf6d9bf,.07,.329);
+ pool(1.4,-2.5,5.7,4.4,0xe8c4ad,.035);
 
  return{
-  setTheme(dark:boolean){bulb.emissiveIntensity=0;for(const l of lamps){l.intensity=0;l.visible=false;}for(const f of fixtureLights)f.light.intensity=dark?f.night:f.day;for(const p of pools)p.mat.opacity=dark?p.opacity:0},
+  setTheme(dark:boolean){bulb.emissiveIntensity=0;for(const l of lamps){l.intensity=0;l.visible=false;}for(const f of fixtureLights){f.light.intensity=dark?f.night:f.day;f.light.color.setHex(dark?f.sunsetColor:f.dayColor);f.light.distance=dark?f.sunsetDistance:f.dayDistance;}for(const p of pools)p.mat.opacity=dark?p.opacity:0},
   dispose(){root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());texture.dispose();for(const l of lamps)l.dispose();for(const f of fixtureLights)f.light.dispose();root.clear()},
  };
 }

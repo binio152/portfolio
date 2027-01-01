@@ -16,14 +16,14 @@ export function createIdleDevices(room:RoomAsset,scene:T.Scene,mobile=false){
  const counts=new Map<T.Material,number>();
  room.root.traverse(o=>{if(o instanceof T.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])counts.set(m,(counts.get(m)??0)+1)});
  const targets=[
-  ["PriorArtShelfLabelDetails",1,4100,.13,.23],
-  ["DirectionalStationSignalStatus",1,3600,.61,.25],
-  ["BillboardTourCyanStatus",1,5200,.36,.24],
-  ["BillboardTourWarmStatus",1,6200,.81,.20],
-  ["GamingWorkstationCyanStrip",2.6,5700,.12,.13],
-  ["GamingWorkstationLilacStrip",2.8,5700,.58,.13],
-  ["DesktopPCChairCyanAccents",1.55,5700,.12,.10],
-  ["DesktopPCChairLilacAccents",1.55,5700,.58,.10],
+  ["PriorArtShelfLabelDetails",.42,4100,.13,.23],
+  ["DirectionalStationSignalStatus",.42,3600,.61,.25],
+  ["BillboardTourCyanStatus",.42,5200,.36,.24],
+  ["BillboardTourWarmStatus",.42,6200,.81,.20],
+  ["GamingWorkstationCyanStrip",.58,5700,.12,.13],
+  ["GamingWorkstationLilacStrip",.58,5700,.58,.13],
+  ["DesktopPCChairCyanAccents",.58,5700,.12,.10],
+  ["DesktopPCChairLilacAccents",.58,5700,.58,.10],
  ] as const;
  for(const [name,night,period,offset,amplitude] of targets){
   const object=room.root.getObjectByName(name);if(!object)continue;

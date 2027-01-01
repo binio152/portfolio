@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as T from "three";
 import {createCourtyard} from "../src/three/courtyard.ts";
-import {sunsetFinishes} from "../src/three/sunset-materials.ts";
-import {courtyardInside,courtyardPerimeter} from "../src/three/courtyard-ground.ts";
+import {sunsetFinishes,sunsetDeviceShells} from "../src/three/sunset-materials.ts";
+import {courtyardInside,courtyardPerimeter,courtyardPavedPerimeter} from "../src/three/courtyard-ground.ts";
 import {createStreetLamp} from "../src/three/StreetLamp.ts";
 import {refineExteriorDetails} from "../src/three/exterior-details.ts";
 const v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -33,7 +33,7 @@ courtyard.root.traverse(o=>{
 });
 assert.equal(lights,0,"no new light/shadow passes");
 assert(staticCasters>0&&staticCasters<=24,"cached key shadows for static courtyard props only");
-assert(objects<=40&&triangles<=34000,"small static geometry budget");
+assert(objects<=40&&triangles<=42000,"small static geometry budget");
 const pick=new T.Raycaster(v(0,3,4.5),v(0,-1,0));
 assert.equal(pick.intersectObject(courtyard.root,true).length,0,"all courtyard geometry must be decorative");
 
@@ -91,14 +91,14 @@ for(const mesh of props.filter(m=>m.castShadow)){
 // Real geometry coverage, not simply an area inferred from a bounding box.
 const stones=courtyard.root.getObjectByName("Courtyard · contiguous irregular flagstones");
 const grout=courtyard.root.getObjectByName("Courtyard · connected grout bed");
-assert(stones.userData.cells>=150&&stones.userData.cells<=300,"natural mix of roughly half as many differently sized stones");
+assert(stones.userData.cells>=330&&stones.userData.cells<=480,"natural mix of human-scale differently sized stones");
 const areas=stones.userData.cellAreas.slice().sort((a,b)=>a-b),q=t=>areas[Math.floor(t*(areas.length-1))];
 const areaRatio=q(.90)/q(.10);
 assert(areaRatio>3.5,"genuine variation between small and large slabs instead of a near-uniform tessellation");
 assert(new Set(stones.userData.cellColors).size>60,"natural non-repeating warm stone colours");
 let floorSamples=0,floorCovered=0,stoneCovered=0;
 const vertical=new T.Raycaster();
-for(let z=-10;z<10;z+=.32)for(let x=-13;x<13;x+=.32){
+for(let z=-13;z<13;z+=.38)for(let x=-21;x<21;x+=.38){
  if(!courtyardInside(x,z,.90))continue;
  floorSamples++;vertical.set(v(x,2,z),v(0,-1,0));
  const a=[],b=[];T.Mesh.prototype.raycast.call(stones,vertical,a);T.Mesh.prototype.raycast.call(grout,vertical,b);
@@ -141,7 +141,7 @@ const perimeter=courtyardPerimeter();
 const extents=points=>({x:Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x)),z:Math.max(...points.map(p=>p.z))-Math.min(...points.map(p=>p.z))});
 const previous=Array.from({length:72},(_,i)=>{const a=i/72*Math.PI*2,r=1+.017*Math.cos(3*a+.5)+.012*Math.sin(5*a+.35)+.018*Math.cos(2*a-.55)+.013*Math.sin(9*a+1.3)+.007*Math.cos(15*a-.5);return {x:-.55+10.55*Math.cos(a)*r,z:.36+7.68*Math.sin(a)*r}});
 const old=extents(previous),expanded=extents(perimeter),landScale={x:expanded.x/old.x,z:expanded.z/old.z};
-assert(Math.abs(landScale.x-2)<.15&&Math.abs(landScale.z-1.6)<.12,"independent land footprint expansion approximately 2 × 1.6");
+assert(Math.abs(landScale.x-1.8)<.06&&Math.abs(landScale.z-1.5)<.06,"independent land footprint expansion approximately 1.8 × 1.5");
 function visibleAt(yaw,pitch,zoom){
  const h=half*(.83*1.12)/zoom;
  camera.left=-h;camera.right=h;camera.top=h/aspect;camera.bottom=-h/aspect;
@@ -152,12 +152,26 @@ function visibleAt(yaw,pitch,zoom){
 const initialVisible=visibleAt(initialYaw,initialPitch,.83),minZoomVisible=visibleAt(settledYaw,settledPitch,.85/1.3);
 const minAcrossOrbit=Array.from({length:36},(_,i)=>visibleAt(i*Math.PI/18,settledPitch,.85/1.3));
 assert(initialVisible<perimeter.length,"intro default also does not show the full enlarged land");
-const turf=courtyard.root.getObjectByName("Courtyard · unbroken grassy foundation");
+const turf=courtyard.root.getObjectByName("Courtyard · asymmetric grass perimeter");
 // Large sections of grass have different widths and pigments (not a
 // uniform band): actual terrain vertex color diversity in the geometry.
 const turfColor=turf.geometry.attributes.color,grassPigments=new Set();
 for(let i=0;i<turfColor.count;i++)if(turfColor.getW(i)>.95)grassPigments.add([turfColor.getX(i),turfColor.getY(i),turfColor.getZ(i)].map(c=>Math.round(c*255)).join(","));
 assert(grassPigments.size>50,"asymmetric grass/soil pigmentation");
+const polyArea=points=>Math.abs(points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p.x*q.z-q.x*p.z},0))/2;
+const pavedRatio=polyArea(courtyardPavedPerimeter())/polyArea(perimeter);
+assert(pavedRatio>=.75&&pavedRatio<=.85,"flagstones occupy 75–85% of land, turf only the perimeter");
+let grassInteriorHits=0,grassRimHits=0,grassRimSamples=0;
+for(let z=-13;z<13;z+=.5)for(let x=-21;x<21;x+=.5){
+ if(!courtyardInside(x,z,1))continue;
+ vertical.set(v(x,2,z),v(0,-1,0));const hits=[];
+ T.Mesh.prototype.raycast.call(turf,vertical,hits);
+ if(courtyardInside(x,z,.90)&&hits.length)grassInteriorHits++;
+ if(!courtyardInside(x,z,.945)&&courtyardInside(x,z,.985)){grassRimSamples++;if(hits.length)grassRimHits++;}
+}
+assert.equal(grassInteriorHits,0,"no grass surface inside the paved courtyard");
+assert(grassRimHits/grassRimSamples>.95,"the terrain rim is continuously grass outside the stones");
+
 const pathLight=courtyard.root.getObjectByName("Courtyard · amber path light");
 assert(pathLight.material.emissiveIntensity>0,"low garden bollards remain lit initially");
 for(const dark of [true,false,true]){
@@ -184,8 +198,8 @@ for(const dark of [true,false,true]){
  exScene.traverse(o=>{
   if(o instanceof T.SpotLight&&o.name==="Guide shade · inactive practical"){lamps++;assert.equal(o.intensity,0);assert.equal(o.visible,false);}
   if(o instanceof T.Mesh&&o.material.name==="Guide shade · unlit diffuser"){lenses++;assert.equal(o.material.emissiveIntensity,0);assert.equal(o.material.emissive.getHex(),0);}
-  if(o instanceof T.PointLight){deviceLights++;assert(o.intensity>0,"cabinet practical remains active");}
-  if(o.name==="Cabinet or roof · retained spill")spills++;
+  if(o instanceof T.PointLight){deviceLights++;assert(o.intensity>0&&o.intensity<=1.6,"cabinet practical remains only a subtle accent");if(dark)assert([0xf7d5b7,0xf4d4bc].includes(o.color.getHex()),"sunset practicals warm and not cyan");}
+  if(o.name==="Cabinet or roof · retained spill"){spills++;assert(o.material.opacity<=.07,"no large nightclub spill");}
  });
  assert.equal(lamps,2);assert.equal(lenses,2);assert.equal(deviceLights,2);assert.equal(spills,5,"only independent cabinet/roof pools remain");
 }
@@ -199,4 +213,17 @@ const base=mat.color.clone(),emission=lit.color.clone(),trans=glass.color.clone(
 apply(true);const warm=mat.color.clone();assert(!warm.equals(base));apply(true);assert(mat.color.equals(warm),"reapply is stable");
 assert(lit.color.equals(emission)&&glass.color.equals(trans),"emission and glass must stay unchanged");
 apply(false);assert(mat.color.equals(base),"day palette restored");
-console.log(JSON.stringify({objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));
+// Shell emission is distinct from screens or warm indoor practicals and
+// toggling themes restores values exactly.
+const deviceRoot=new T.Group();
+const shell=new T.MeshStandardMaterial({name:"BYTE JUICE · vivid teal enamel",emissive:0x33ffff,emissiveIntensity:2});
+const screen=new T.MeshStandardMaterial({name:"BYTE JUICE · original selection screen and plaque",emissive:0x33ffff,emissiveIntensity:2});
+const indoor=new T.MeshStandardMaterial({name:"CustomLamp · warm frosted diffuser",emissive:0xffaa44,emissiveIntensity:2});
+const neon=new T.MeshStandardMaterial({name:"Billboard neon · cyan glass tube",emissive:0x66ffff,emissiveIntensity:2});
+for(const m of [shell,screen,indoor,neon])deviceRoot.add(new T.Mesh(new T.BoxGeometry(),m));
+const shells=sunsetDeviceShells(deviceRoot);
+for(const dark of [true,false,true]){
+ shells(dark);assert.equal(shell.emissiveIntensity,dark?.56:2);assert.equal(neon.emissiveIntensity,dark?.84:2);
+ assert.equal(screen.emissiveIntensity,2);assert.equal(indoor.emissiveIntensity,2);
+}
+console.log(JSON.stringify({pavedRatio,grassInteriorHits,grassRimHits,grassRimSamples,deviceShellLightingReduced:true,objects,instances,triangles,staticCasters,addedLights:lights,visibleSurfaceRaySamples:checked,blocked:0,cells:stones.userData.cells,areaP10:q(.1),areaP90:q(.9),areaRatio,distinctColors:new Set(stones.userData.cellColors).size,streetAndGuideOff:true,bollardsAndDevicesOn:true,floorSamples,floorCovered,stoneCovered,perimeterVisible,initialVisible,minZoomVisible,minOrbitVisibility:Math.min(...minAcrossOrbit),maxOrbitVisibility:Math.max(...minAcrossOrbit),landScale,expanded,grassPigments:grassPigments.size,approachChecks,groundWidth,groundHeight,boundsIndependent:true,pickingDisabled:true,themeStable:true,cleanup:true},null,2));

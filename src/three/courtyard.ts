@@ -177,9 +177,9 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // No extra tall props or interaction objects. Curated concentrations,
  // with an open path between the house and every actual entrance.
  const turfPockets=[
-  {x:-12.35,z:5.4,turn:.62,scale:1.00},
-  {x:10.2,z:6.6,turn:2.33,scale:1.08},
-  {x:10.4,z:-7.15,turn:-.42,scale:.93},
+  {x:-15.13,z:7.94,turn:.64,scale:1.00},
+  {x:12.70,z:8.57,turn:2.65,scale:1.08},
+  {x:10.66,z:-7.92,turn:.62,scale:.93},
  ];
  for(const {x,z,turn,scale} of turfPockets){
   const dx=Math.cos(turn),dz=Math.sin(turn);
@@ -204,9 +204,9 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // Low secondary oak seat on the right-front grass pocket, parallel to
  // its elongated stone/plant bed. It is lower than the house step, and
  // deliberately removed from both the guide and door approach corridors.
- const rest={x:9.7,z:7.55,turn:.27},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
+ const rest={x:9.7,z:7.15,turn:.27},restQ=new T.Quaternion().setFromAxisAngle(v(0,1,0),rest.turn);
  function restPart(mat:T.Material,dx:number,y:number,dz:number,w:number,h:number,d:number,color?:number){
-  const pos=v(dx,0,dz).applyQuaternion(restQ).add(v(rest.x,groundY+y,rest.z));
+  const pos=v(dx,0,dz).applyQuaternion(restQ).add(v(rest.x,groundY+y+COURTYARD_FLOOR-.023,rest.z));
   item(box,mat,pos,v(w,h,d),restQ,color);
  }
  for(let k=0;k<3;k++)restPart(oak,0,.32,(k-1)*.135,1.28,.075,.122,choose([0xa97e55,0xb68b64,0xb88e66,0xaa805a]));
@@ -262,7 +262,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  // A slightly broader, soft shadow under each garden bed and low
  // oak seat grounds them on the grass plane instead of the paving height.
  for(const {x,z,turn,scale} of turfPockets)pool(contact,x,z,1.85*scale,.82*scale,turn,.023);
- pool(contact,rest.x,rest.z,1.65,.73,rest.turn,.023);
+ pool(contact,rest.x,rest.z,1.65,.73,rest.turn,COURTYARD_FLOOR);
  for(const [mat,matrices] of poolData){
   const batch=new T.InstancedMesh(poolGeo,mat,matrices.length);matrices.forEach((m,i)=>batch.setMatrixAt(i,m));
   batch.name=mat.name;batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.raycast=()=>{};batch.renderOrder=mat===glow?3:2;root.add(batch);
@@ -270,7 +270,7 @@ export function createCourtyard(scene:T.Scene,groundY:number) {
  let disposed=false;
  return {
   root,
-  setTheme(dark:boolean){glass.emissiveIntensity=dark?2.6:.43;glow.opacity=dark?.33:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
+  setTheme(dark:boolean){glass.emissiveIntensity=dark?.75:.43;glow.opacity=dark?.11:.08;contact.opacity=dark?.42:.29;longShadow.opacity=dark?.09:.06},
   dispose(){if(disposed)return;disposed=true;root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});ground.dispose();root.removeFromParent();root.clear();for(const g of geos)g.dispose();for(const m of mats)m.dispose();glowMap.dispose();contactMap.dispose();oakMaps.albedo.dispose();oakMaps.micro.dispose();leafMap.dispose()},
  };
 }

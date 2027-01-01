@@ -33,3 +33,23 @@ export function sunsetFinishes(root:T.Object3D) {
   for(const [mat,{base,gain}] of selected){mat.color.copy(base);if(sunset)mat.color.multiply(gain)}
  };
 }
+
+/** Sunset is a sunlit exterior, not a night-club. Shell/trim emission
+ * is selectively attenuated while the printed atlas and interactive
+ * screens keep their own independent, readable screen treatment.
+ * Excludes indoor warm diffusers, glass, and guide sign artwork.
+ */
+export function sunsetDeviceShells(root:T.Object3D) {
+ const selected=new Map<T.MeshStandardMaterial,{base:number;factor:number}>();
+ root.traverse(o=>{
+  if(!(o instanceof T.Mesh))return;
+  for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   if(!(m instanceof T.MeshStandardMaterial)||selected.has(m)||m.emissive.getHex()===0||m.emissiveMap)continue;
+   const name=m.name;
+   const factor=/^(Machines · (?!original printed)|BYTE JUICE · (?!original selection|visible display LED)|Prize cabinet · (?!warm frosted)|Original left arcade · (?!powered static atlas))/.test(name)?.28:
+     /^(Billboard neon ·|Signal Halo ·|Projector · frosted cyan|Rooftop · cyan signal)/.test(name)?.42:undefined;
+   if(factor!==undefined)selected.set(m,{base:m.emissiveIntensity,factor});
+  }
+ });
+ return (sunset:boolean)=>{for(const [m,{base,factor}] of selected)m.emissiveIntensity=base*(sunset?factor:1)};
+}

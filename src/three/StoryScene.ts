@@ -7,7 +7,7 @@ import {createStreetLamp} from "./StreetLamp";
 import {refineInteriorMaterials} from "./interior-materials";
 import {refineExteriorDetails} from "./exterior-details";
 import {createCourtyard} from "./courtyard";
-import {sunsetFinishes} from "./sunset-materials";
+import {sunsetFinishes,sunsetDeviceShells} from "./sunset-materials";
 import {loadRoom,type RoomAsset,type ScreenSurface,type RoomLoadProgress} from "./room-asset";
 import {isScreenId,type ScreenId,type ScreenProjection,type SceneSelectionSource} from "./screen-types";
 export type Theme="light"|"dark";
@@ -66,7 +66,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
  let idleDevices:ReturnType<typeof createIdleDevices>|undefined;
  let streetLamp:ReturnType<typeof createStreetLamp>|undefined,leftStreetLamp:ReturnType<typeof createStreetLamp>|undefined;
  let exterior:ReturnType<typeof refineExteriorDetails>|undefined;
- let courtyard:ReturnType<typeof createCourtyard>|undefined,applySunset:ReturnType<typeof sunsetFinishes>|undefined;
+ let courtyard:ReturnType<typeof createCourtyard>|undefined,applySunset:ReturnType<typeof sunsetFinishes>|undefined,applyDeviceSunset:ReturnType<typeof sunsetDeviceShells>|undefined;
  let interactive=options.initiallyInteractive!==false;
  // Start is a one-time, 2.5 s exterior reveal. Existing default yaw/pitch
  // and constant overview frustum remain the exact destination.
@@ -453,7 +453,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   key.intensity=dark?2.04:1.7;key.color.setHex(dark?0xffd9b7:0xfffaf3);
   rim.intensity=dark?.39:.28;rim.color.setHex(dark?0xc5c0d8:0xc4dcf0);
   groundMaterial.color.setHex(dark?0x65545c:0x2b3a45);groundMaterial.opacity=dark?.58:.83;shadowMaterial.opacity=dark?.30:.28;
-  exterior?.setTheme(dark);courtyard?.setTheme(dark);applySunset?.(dark);
+  exterior?.setTheme(dark);courtyard?.setTheme(dark);applySunset?.(dark);applyDeviceSunset?.(dark);
   if(room){
    ground.scale.set(size.x*(dark?2.36*1.5:1.55),size.z*(dark?2.52*1.5:1.82),1);
    // Warm sunlight comes farther from the upper-left in sunset mode,
@@ -471,7 +471,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
   for(const {light,base,distance,night,nightDistance} of roofWashes){
    light.intensity=base*(dark?night:.78);light.distance=dark?nightDistance:distance;
   }
-  if(billboardWash)billboardWash.intensity=dark?10:0;
+  if(billboardWash)billboardWash.intensity=dark?1.8:0;
   // Existing shelf ceiling spot: reach the CRT/books rather than only the rear wall.
   if(shelfWash){const {light,dayTarget,nightTarget,distance,base}=shelfWash;
    light.target.position.copy(dark?nightTarget:dayTarget);light.distance=dark?4.6:distance;
@@ -659,7 +659,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    scene.add(light);practicalLights.push({light,base:fixture.intensity});
    if(fixture.kind==="projector"){
     roofWashes.push({light,base:fixture.intensity,distance:fixture.distance,
-     night:2.5,nightDistance:3.5});
+     night:.75,nightDistance:2.6});
    }
   }
   // Existing artist-authored billboard fixture is a small static LED
@@ -682,7 +682,7 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
    const isolate=(m:T.Material)=>m instanceof T.MeshStandardMaterial&&m.emissiveMap?m.clone():m;
    o.material=Array.isArray(o.material)?o.material.map(isolate):isolate(o.material);
   }});
-  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",2.2],["screen_arcade",2.35],["screen_certificates",2.05],["screen_contact",1.85]] as const){
+  for(const [name,night] of [["screen_about",4.2],["screen_experience",1.9],["screen_skills",1.9],["screen_projects",1.20],["screen_arcade",1.20],["screen_certificates",1.15],["screen_contact",1.18]] as const){
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){for(const material of Array.isArray(o.material)?o.material:[o.material]){
     if(material instanceof T.MeshStandardMaterial&&material.emissiveMap&&Number.isFinite(material.emissiveIntensity)){
      const prior=screenEmissions.get(material);if(prior)prior.night=Math.max(prior.night,night);else screenEmissions.set(material,{base:material.emissiveIntensity,night});
@@ -695,18 +695,19 @@ export function createStoryScene(canvas:HTMLCanvasElement,onReady:(ready:boolean
     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
      screenEmissions.set(material,{base:material.emissiveIntensity,night:1.35});
   }});
-  for(const [name,night] of [["GamingWorkstationCyanStrip",2.6],["GamingWorkstationLilacStrip",2.8]] as const)
+  for(const [name,night] of [["GamingWorkstationCyanStrip",.58],["GamingWorkstationLilacStrip",.58]] as const)
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh){
     for(const material of Array.isArray(o.material)?o.material:[o.material])
      if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
       screenEmissions.set(material,{base:material.emissiveIntensity,night});
    }});
-  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",2.8],["ByteJuiceV2DisplayLight",1.8],["LeftPrizeCabinet_lamp",2.0],["BinioStudioBrandLights",1.7]] as const)
+  for(const [name,night] of [["LeftArcadePair_DecorativeScreens",1.15],["ByteJuiceV2DisplayLight",.45],["LeftPrizeCabinet_lamp",.52],["BinioStudioBrandLights",.85]] as const)
    asset.root.getObjectByName(name)?.traverse(o=>{if(o instanceof T.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material])
     if(material instanceof T.MeshStandardMaterial&&material.emissive.getHex()!==0&&!screenEmissions.has(material))
      screenEmissions.set(material,{base:material.emissiveIntensity,night});
    });
   idleDevices=createIdleDevices(asset,scene,mobile);
+  applyDeviceSunset=sunsetDeviceShells(asset.root);
   setTheme(currentTheme);
   Object.assign(view,position(home.clone().add(vectorFor(settledYaw,settledPitch))),target(home));
   for(const x of [asset.bounds.min.x,asset.bounds.max.x])for(const y of [asset.bounds.min.y,asset.bounds.max.y])for(const z of [asset.bounds.min.z,asset.bounds.max.z])corners.push(new T.Vector3(x,y,z));
